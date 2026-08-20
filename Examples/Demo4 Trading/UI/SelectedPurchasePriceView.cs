@@ -14,9 +14,11 @@ namespace UDND.Examples.Trading
     {
         [Header("UI")]
         [SerializeField]
-        // Replace to TMP Support
-        // private TMPro.TMP_Text _totalPriceText;
         private Text _totalPriceText;
+#if UDND_TMP
+        [SerializeField]
+        private TMPro.TMP_Text _totalPriceTextTMP;
+#endif
 
         [Header("Text Format")]
         [SerializeField] private string _prefix = "Buy Total: ";
@@ -85,10 +87,14 @@ namespace UDND.Examples.Trading
 
         private void UpdateText(int totalPrice)
         {
-            if (_totalPriceText == null)
-                return;
+            string value = $"{_prefix}{totalPrice}{_suffix}";
 
-            _totalPriceText.text = $"{_prefix}{totalPrice}{_suffix}";
+            if (_totalPriceText != null)
+                _totalPriceText.text = value;
+#if UDND_TMP
+            if (_totalPriceTextTMP != null)
+                _totalPriceTextTMP.text = value;
+#endif
         }
     }
 }

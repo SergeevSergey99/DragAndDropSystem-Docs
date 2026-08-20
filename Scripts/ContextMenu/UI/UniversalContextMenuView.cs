@@ -9,9 +9,10 @@ namespace UDND.ContextMenu.UI
 {
     public class UniversalContextMenuView : ContextMenuViewBase
     {
-        // Replace to TMP Support
-        // [SerializeField] private TMPro.TextMeshProUGUI label;
         [SerializeField] private Text label;
+#if UDND_TMP
+        [SerializeField] private TMPro.TMP_Text labelTMP;
+#endif
         [SerializeField] private Transform entriesContainer;
         [SerializeField] private ContextMenuEntryView entryViewPrefab;
         
@@ -24,12 +25,12 @@ namespace UDND.ContextMenu.UI
             gameObject.SetActive(true);
             try
             {
-                label.text = ctx.BaseSlot.Stack.DisplayName;
-                label.gameObject.SetActive(true);
+                SetLabelText(ctx.BaseSlot.Stack.DisplayName);
+                SetLabelActive(true);
             }
             catch (Exception)
             {
-                label.gameObject.SetActive(false);
+                SetLabelActive(false);
             }
 
             for (int i = entryViews.Count; i < entries.Count; i++)
@@ -93,6 +94,28 @@ namespace UDND.ContextMenu.UI
             {
                 slotInputAdapter.navigation = lastSlotNavigation;
             }
+        }
+
+        /// <summary>Writes the header text into the legacy Text and the TMP label, whichever is assigned.</summary>
+        private void SetLabelText(string value)
+        {
+            if (label != null)
+                label.text = value;
+#if UDND_TMP
+            if (labelTMP != null)
+                labelTMP.text = value;
+#endif
+        }
+
+        /// <summary>Shows or hides every assigned header label.</summary>
+        private void SetLabelActive(bool active)
+        {
+            if (label != null)
+                label.gameObject.SetActive(active);
+#if UDND_TMP
+            if (labelTMP != null)
+                labelTMP.gameObject.SetActive(active);
+#endif
         }
 
         private void PositionMenu(ContextMenuContext ctx)

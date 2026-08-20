@@ -15,9 +15,10 @@ namespace UDND.UI
         [SerializeField] private Image _iconImage;
         [SerializeField] private GameObject _countParent;
         
-        // Replace to TMP Support
-        // [SerializeField] private TMPro.TMP_Text _countText;
         [SerializeField] private Text _countText;
+#if UDND_TMP
+        [SerializeField] private TMPro.TMP_Text _countTextTMP;
+#endif
 
         [Header("Settings")]
         [SerializeField] private bool _showCount = true;
@@ -42,12 +43,12 @@ namespace UDND.UI
             _iconImage.color = _normalColor;
             _iconImage.rectTransform.localEulerAngles = ToEulerAngles(entry);
 
-            if (_showCount && _countText != null)
+            if (_showCount && HasCountText)
             {
                 if (stack.Count > 1)
                 {
                     _countParent.gameObject.SetActive(true);
-                    _countText.text = stack.Count.ToString();
+                    SetCountText(stack.Count.ToString());
                 }
                 else
                 {
@@ -61,6 +62,32 @@ namespace UDND.UI
         public override void Hide()
         {
             gameObject.SetActive(false);
+        }
+
+        /// <summary>True when at least one counter label (legacy Text or TMP) is assigned.</summary>
+        private bool HasCountText
+        {
+            get
+            {
+                if (_countText != null)
+                    return true;
+#if UDND_TMP
+                if (_countTextTMP != null)
+                    return true;
+#endif
+                return false;
+            }
+        }
+
+        /// <summary>Writes the counter value into the legacy Text and the TMP label, whichever is assigned.</summary>
+        private void SetCountText(string value)
+        {
+            if (_countText != null)
+                _countText.text = value;
+#if UDND_TMP
+            if (_countTextTMP != null)
+                _countTextTMP.text = value;
+#endif
         }
 
         private static Vector3 ToEulerAngles(DragEntry entry)

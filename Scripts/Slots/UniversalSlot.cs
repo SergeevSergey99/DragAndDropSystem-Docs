@@ -16,9 +16,10 @@ namespace UDND.Slots
     {
         [Header("Visual Components")]
         [SerializeField] protected Image _iconImage;
-        // Replace to TMP Support
-        // [SerializeField] private TMPro.TMP_Text _countText;
         [SerializeField] private Text _countText;
+#if UDND_TMP
+        [SerializeField] private TMPro.TMP_Text _countTextTMP;
+#endif
         [SerializeField] private GameObject _countContainer;
         [SerializeField, Tooltip("Optional explicit graphic used for slot-level hover/drop preview. If empty, a non-raycast runtime overlay is created.")]
         private Graphic _highlightGraphic;
@@ -66,8 +67,8 @@ namespace UDND.Slots
                 bool shouldShow = !IsEmpty && count > 1;
                 _countContainer.SetActive(shouldShow);
 
-                if (shouldShow && _countText != null)
-                    _countText.text = count.ToString();
+                if (shouldShow)
+                    SetCountText(count.ToString());
             }
             else
             {
@@ -87,8 +88,19 @@ namespace UDND.Slots
             bool shouldShow = !IsEmpty && Stack.Count > 1;
             _countContainer.SetActive(shouldShow);
 
-            if (shouldShow && _countText != null)
-                _countText.text = Stack.Count.ToString();
+            if (shouldShow)
+                SetCountText(Stack.Count.ToString());
+        }
+
+        /// <summary>Writes the counter value into the legacy Text and the TMP label, whichever is assigned.</summary>
+        protected void SetCountText(string value)
+        {
+            if (_countText != null)
+                _countText.text = value;
+#if UDND_TMP
+            if (_countTextTMP != null)
+                _countTextTMP.text = value;
+#endif
         }
 
         public override void Highlight(bool highlight)

@@ -24,14 +24,18 @@ namespace UDND.Examples.Trading
         private string _merchantId;
 
         [FoldoutGroup("UI References")] [SerializeField, Tooltip("Text for displaying the merchant's name")]
-        // Replace to TMP Support
-        // private TMPro.TMP_Text _merchantNameText;
         private Text _merchantNameText;
+#if UDND_TMP
+        [FoldoutGroup("UI References")] [SerializeField, Tooltip("TextMeshPro text for displaying the merchant's name")]
+        private TMPro.TMP_Text _merchantNameTextTMP;
+#endif
 
         [FoldoutGroup("UI References")] [SerializeField, Tooltip("Text for displaying the merchant's money")]
-        // Replace to TMP Support
-        // private TMPro.TMP_Text _moneyText;
         private Text _moneyText;
+#if UDND_TMP
+        [FoldoutGroup("UI References")] [SerializeField, Tooltip("TextMeshPro text for displaying the merchant's money")]
+        private TMPro.TMP_Text _moneyTextTMP;
+#endif
 
         [FoldoutGroup("Settings")] [SerializeField, Tooltip("Prefix for displaying money (e.g. 'Gold: ')")]
         private string _moneyPrefix = "Gold: ";
@@ -71,7 +75,7 @@ namespace UDND.Examples.Trading
             if (MerchantData != null)
             {
                 MerchantData.OnMoneyChanged += UpdateMoneyUI;
-                _merchantNameText.text = MerchantData.DisplayName;
+                SetMerchantNameText(MerchantData.DisplayName);
             }
 
             UpdateMoneyUI();
@@ -95,10 +99,32 @@ namespace UDND.Examples.Trading
 
         private void UpdateMoneyUI()
         {
-            if (_moneyText != null && MerchantData != null)
-            {
-                _moneyText.text = $"{_moneyPrefix}{MerchantData.Money}{_moneySuffix}";
-            }
+            if (MerchantData == null)
+                return;
+
+            SetMoneyText($"{_moneyPrefix}{MerchantData.Money}{_moneySuffix}");
+        }
+
+        /// <summary>Writes the merchant name into the legacy Text and the TMP label, whichever is assigned.</summary>
+        private void SetMerchantNameText(string value)
+        {
+            if (_merchantNameText != null)
+                _merchantNameText.text = value;
+#if UDND_TMP
+            if (_merchantNameTextTMP != null)
+                _merchantNameTextTMP.text = value;
+#endif
+        }
+
+        /// <summary>Writes the money value into the legacy Text and the TMP label, whichever is assigned.</summary>
+        private void SetMoneyText(string value)
+        {
+            if (_moneyText != null)
+                _moneyText.text = value;
+#if UDND_TMP
+            if (_moneyTextTMP != null)
+                _moneyTextTMP.text = value;
+#endif
         }
     }
 }

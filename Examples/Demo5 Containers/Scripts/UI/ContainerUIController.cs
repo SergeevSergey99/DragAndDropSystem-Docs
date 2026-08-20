@@ -9,9 +9,10 @@ namespace UDND.Examples.Containers.UI
         [FormerlySerializedAs("_openedContainerBinding")] [SerializeField] private ContainerInventoryDataBinding containerBinding;
         [SerializeField] private GameObject _containerPanel;
         
-        // Replace to TMP Support
-        // [SerializeField] private TMPro.TMP_Text _titleText;
         [SerializeField] private Text _titleText;
+#if UDND_TMP
+        [SerializeField] private TMPro.TMP_Text _titleTextTMP;
+#endif
         
         [SerializeField] private string _emptyTitle = "Open Container";
 
@@ -55,10 +56,21 @@ namespace UDND.Examples.Containers.UI
 
         private void UpdateLabels()
         {
-            if (_titleText != null && _currentContainer != null)
-                _titleText.text = _currentContainer.GetItem().DisplayName;
-            else 
-                _titleText.text = _emptyTitle;
+            if (_currentContainer != null)
+                SetTitleText(_currentContainer.GetItem().DisplayName);
+            else
+                SetTitleText(_emptyTitle);
+        }
+
+        /// <summary>Writes the title into the legacy Text and the TMP label, whichever is assigned.</summary>
+        private void SetTitleText(string value)
+        {
+            if (_titleText != null)
+                _titleText.text = value;
+#if UDND_TMP
+            if (_titleTextTMP != null)
+                _titleTextTMP.text = value;
+#endif
         }
     }
 }

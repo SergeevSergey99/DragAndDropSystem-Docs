@@ -44,9 +44,9 @@ La implementación integrada `DefaultTooltipView` muestra:
 Aquí `IDescribable` es una extensión opcional del adapter para la UI.
 El inventario principal no depende de ello. Consulta [Optional Interfaces](../reference/optional-interfaces.md) para más detalles.
 
-Por defecto, el paquete ahora usa componentes `UnityEngine.UI.Text` normales en lugar de TMP. Esto mantiene el setup principal más simple y evita una dependencia fuerte con TextMeshPro.
+Por defecto, el paquete usa componentes `UnityEngine.UI.Text` normales, así que no hay dependencia fuerte con TextMeshPro.
 
-Si prefieres TMP, las clases de UI están diseñadas intencionadamente para poder sustituirse fácilmente: busca en el codebase `Replace to TMP Support` y reemplaza los campos `Text` correspondientes por `TMP_Text` / `TextMeshProUGUI` en tu fork específico del proyecto.
+Si TextMeshPro está instalado (paquete `com.unity.textmeshpro`, o `com.unity.ugui` 2.0+), los asmdef activan el define `UDND_TMP` y cada componente de UI expone un campo TMP adicional junto a su campo `Text`, con el sufijo `TMP`: por ejemplo `_itemNameTextTMP` e `_itemDescriptionTextTMP` en `DefaultTooltipView`, `_countTextTMP` en `UniversalSlot` y en los visuales de arrastre, `labelTMP` en los menús. Ambos campos funcionan en paralelo: asigna en el Inspector el que uses (o los dos) y el componente escribe el texto en todas las etiquetas asignadas.
 
 ---
 
@@ -76,7 +76,7 @@ public class RPGTooltipView : BaseTooltipView
 }
 ```
 
-Si hace falta, este ejemplo puede cambiarse a TMP exactamente en los mismos lugares siguiendo los marcadores `Replace to TMP Support` de las vistas integradas.
+Un tooltip propio consigue TMP igual: declara el campo TMP bajo `#if UDND_TMP` junto al campo `Text` normal, tal como hacen las vistas integradas.
 
 Asigna tu prefab en `TooltipManager` en lugar del prefab por defecto.
 

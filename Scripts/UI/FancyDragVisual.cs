@@ -15,9 +15,10 @@ namespace UDND.UI
         [Header("Components")]
         [SerializeField] private Image _iconImage;
         [SerializeField] private GameObject _countParent;
-        // Replace to TMP Support
-        // [SerializeField] private TMPro.TMP_Text _countText;
         [SerializeField] private Text _countText;
+#if UDND_TMP
+        [SerializeField] private TMPro.TMP_Text _countTextTMP;
+#endif
         [SerializeField] private GameObject _rotatingObject;
         [SerializeField] private Image _glowEffect;
 
@@ -64,8 +65,7 @@ namespace UDND.UI
                 if (entry.Stack.Count > 1)
                 {
                     _countParent.SetActive(true);
-                    if (_countText != null)
-                        _countText.text = entry.Stack.Count.ToString();
+                    SetCountText(entry.Stack.Count.ToString());
                 }
                 else
                 {
@@ -109,6 +109,17 @@ namespace UDND.UI
             }
 
             _bobTimer += Time.deltaTime;
+        }
+
+        /// <summary>Writes the counter value into the legacy Text and the TMP label, whichever is assigned.</summary>
+        private void SetCountText(string value)
+        {
+            if (_countText != null)
+                _countText.text = value;
+#if UDND_TMP
+            if (_countTextTMP != null)
+                _countTextTMP.text = value;
+#endif
         }
     }
 }

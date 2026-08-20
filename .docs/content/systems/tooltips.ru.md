@@ -44,9 +44,9 @@ flowchart TD
 `IDescribable` здесь является именно optional расширением adapter'а для UI.
 Core inventory не зависит от него. Подробнее — в разделе [Опциональные интерфейсы](../reference/optional-interfaces.md).
 
-По умолчанию пакет теперь использует обычные `UnityEngine.UI.Text`, а не TMP. Это упрощает базовую установку и убирает жёсткую зависимость от TextMeshPro.
+По умолчанию пакет использует обычные `UnityEngine.UI.Text` — жёсткой зависимости от TextMeshPro нет.
 
-Если нужен TMP, UI-слой специально оставлен легко заменяемым: ищите по коду маркер `Replace to TMP Support` и меняйте соответствующие поля `Text` на `TMP_Text` / `TextMeshProUGUI` в своей версии проекта.
+Если в проекте установлен TextMeshPro (пакет `com.unity.textmeshpro` или `com.unity.ugui` 2.0+), asmdef автоматически поднимает дефайн `UDND_TMP`, и во всех UI-компонентах рядом с полем `Text` появляется TMP-поле с суффиксом `TMP` — например `_itemNameTextTMP` и `_itemDescriptionTextTMP` у `DefaultTooltipView`, `_countTextTMP` у `UniversalSlot` и drag-визуалов, `labelTMP` у меню. Поля работают параллельно: назначьте в инспекторе то, которое используете (или оба), — компонент пишет текст во все назначенные лейблы.
 
 ---
 
@@ -76,7 +76,7 @@ public class RPGTooltipView : BaseTooltipView
 }
 ```
 
-При необходимости этот пример так же легко перевести на TMP, ориентируясь на маркеры `Replace to TMP Support` во встроенных UI-компонентах.
+В своём тултипе TMP-поле добавляется так же: объявите его под `#if UDND_TMP` рядом с обычным `Text`, как это сделано во встроенных UI-компонентах.
 
 Назначьте свой префаб в `TooltipManager` вместо стандартного.
 

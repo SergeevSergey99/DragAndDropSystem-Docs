@@ -12,9 +12,10 @@ namespace UDND.Interaction
     /// </summary>
     public class HoldDragPreviewDisplay : MonoBehaviour
     {
-        // Replace to TMP Support
-        // [SerializeField] private TMPro.TMP_Text _countText;
         [SerializeField] private Text _countText;
+#if UDND_TMP
+        [SerializeField] private TMPro.TMP_Text _countTextTMP;
+#endif
         [SerializeField] private GameObject _container;
         [SerializeField] private Vector2 _offset = new Vector2(0, 40f);
 
@@ -49,8 +50,7 @@ namespace UDND.Interaction
         {
             _trackedBaseSlot = baseSlot;
 
-            if (_countText != null)
-                _countText.text = amount.ToString();
+            SetCountText(amount.ToString());
 
             if (_container != null)
                 _container.SetActive(true);
@@ -82,6 +82,17 @@ namespace UDND.Interaction
                 return;
 
             _rectTransform.position = slotTransform.position + (Vector3)_offset;
+        }
+
+        /// <summary>Writes the amount into the legacy Text and the TMP label, whichever is assigned.</summary>
+        private void SetCountText(string value)
+        {
+            if (_countText != null)
+                _countText.text = value;
+#if UDND_TMP
+            if (_countTextTMP != null)
+                _countTextTMP.text = value;
+#endif
         }
     }
 }

@@ -17,14 +17,18 @@ namespace UDND.UI
     {
         [Header("UI Elements")]
         [SerializeField, Tooltip("Item name text")] 
-        // Replace to TMP Support
-        // private TMPro.TMP_Text _itemNameText;
         private Text _itemNameText;
+#if UDND_TMP
+        [SerializeField, Tooltip("Item name text (TextMeshPro)")]
+        private TMPro.TMP_Text _itemNameTextTMP;
+#endif
 
         [SerializeField, Tooltip("Item description text")]
-        // Replace to TMP Support
-        // private TMPro.TMP_Text _itemDescriptionText;
         private Text _itemDescriptionText;
+#if UDND_TMP
+        [SerializeField, Tooltip("Item description text (TextMeshPro)")]
+        private TMPro.TMP_Text _itemDescriptionTextTMP;
+#endif
 
         [SerializeField, Tooltip("Item icon")]
         private Image _itemIcon;
@@ -37,20 +41,33 @@ namespace UDND.UI
             if (_itemIcon != null)
                 _itemIcon.sprite = itemAdapter.Icon;
             
-            if (_itemNameText != null)
-                _itemNameText.text = itemAdapter.DisplayName;
+            SetItemNameText(itemAdapter.DisplayName);
             
+            SetItemDescriptionText(itemAdapter is IDescribable describableItem
+                ? describableItem.Description
+                : string.Empty);
+        }
+
+        /// <summary>Writes the item name into the legacy Text and the TMP label, whichever is assigned.</summary>
+        private void SetItemNameText(string value)
+        {
+            if (_itemNameText != null)
+                _itemNameText.text = value;
+#if UDND_TMP
+            if (_itemNameTextTMP != null)
+                _itemNameTextTMP.text = value;
+#endif
+        }
+
+        /// <summary>Writes the item description into the legacy Text and the TMP label, whichever is assigned.</summary>
+        private void SetItemDescriptionText(string value)
+        {
             if (_itemDescriptionText != null)
-            {
-                if (itemAdapter is IDescribable describableItem)
-                {
-                    _itemDescriptionText.text = describableItem.Description;
-                }
-                else
-                {
-                    _itemDescriptionText.text = string.Empty;
-                }
-            }
+                _itemDescriptionText.text = value;
+#if UDND_TMP
+            if (_itemDescriptionTextTMP != null)
+                _itemDescriptionTextTMP.text = value;
+#endif
         }
     }
 }

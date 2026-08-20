@@ -11,9 +11,11 @@ namespace UDND.Examples.Trading.UI
         private string _moneyPrefix = "Gold: ";
         
         [SerializeField, Tooltip("Text for displaying the player's money")]
-        // Replace to TMP Support
-        // private TMPro.TMP_Text _moneyText;
         private Text _moneyText;
+#if UDND_TMP
+        [SerializeField, Tooltip("TextMeshPro text for displaying the player's money")]
+        private TMPro.TMP_Text _moneyTextTMP;
+#endif
 
         [SerializeField, Tooltip("Suffix for displaying money")]
         private string _moneySuffix = "g";
@@ -32,8 +34,18 @@ namespace UDND.Examples.Trading.UI
 
         private void UpdateMoneyUI()
         {
+            SetMoneyText($"{_moneyPrefix}{TradingEconomyManager.AutoCreateInstance.PlayerData.Money}{_moneySuffix}");
+        }
+
+        /// <summary>Writes the money value into the legacy Text and the TMP label, whichever is assigned.</summary>
+        private void SetMoneyText(string value)
+        {
             if (_moneyText != null)
-                _moneyText.text = $"{_moneyPrefix}{TradingEconomyManager.AutoCreateInstance.PlayerData.Money}{_moneySuffix}";
+                _moneyText.text = value;
+#if UDND_TMP
+            if (_moneyTextTMP != null)
+                _moneyTextTMP.text = value;
+#endif
         }
     }
 }
