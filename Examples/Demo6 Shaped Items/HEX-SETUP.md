@@ -1,8 +1,19 @@
 # Hexagonal shaped inventories
 
-Demo 6 can run on a hex grid instead of a square one. Placement, rotation, swapping, previews and
-the transfer pipeline are unchanged — only the topology behind the slot indices differs, so the same
-items, adapters and data binding work in both.
+Demo 6 runs a hex grid next to the square one. Placement, rotation, swapping, previews and the
+transfer pipeline are unchanged — only the topology behind the slot indices differs, so the same
+items, adapters and data binding work in both, and items drag freely between them.
+
+## In the scene
+
+`Canvas/Area1` now holds two inventories:
+
+- `Inventory` — the original 8x8 square grid, in the upper 70% of the area
+- `HexInventory` — a 7x3 pointy-top hex grid (21 slots, `OddRow`) along the bottom, seeded with
+  Metal, Sword and Shield
+
+Making room for it shrank the square grid: its panel band is now `[0.30 .. 1]` of Area1 and its cell
+size went from 100 to 71, so the 8x8 grid keeps the same proportion inside its smaller panel.
 
 ## What changed
 
@@ -13,11 +24,13 @@ items, adapters and data binding work in both.
 | `Grid Kind` / `Hex Offset Layout` inventory settings | `Scripts/Inventories/UniversalInventory.cs` |
 | `HexGridLayoutGroup` (hex counterpart of `GridLayoutGroup`) | `Scripts/UI/HexGridLayoutGroup.cs` |
 | Per-item hex footprint | `HexFootprintDefinition.cs` + its inspector in `Editor/` |
+| Hexagon-shaped pointer hit area | `HexSlotAlphaHitArea.cs` |
+| Generated hexagon slot sprite | `HexSlot.png` |
 
-## Setting up a hex inventory in the scene
+## Setting up another hex inventory
 
-1. Duplicate the existing shaped-items panel (or build a new one the same way: a slot container with
-   a `UniversalInventory`, a `PlacementOverlay`, an `InventoryDropArea` and a data binding).
+1. Duplicate `HexInventory` (or any shaped-items panel: a slot container with a `UniversalInventory`,
+   a `PlacementOverlay` and a data binding).
 2. On the `UniversalInventory`, under **Placement**:
    - **Use Grid Topology**: on
    - **Grid Topology**: the hex grid's columns and rows
@@ -29,9 +42,11 @@ items, adapters and data binding work in both.
      and staggering are then read from the inventory so the layout can never drift from the topology
    - set **Cell Size** to the bounding box of the hex slot sprite (the layout applies the
      three-quarter overlap between lines itself)
-4. Give the slot prefab a hexagonal sprite. For pixel-accurate hover, enable
-   `Read/Write` on the sprite and set `Image.alphaHitTestMinimumThreshold` so the rectangular
-   corners of neighbouring slots do not swallow clicks.
+4. Give the slots a hexagonal sprite (`HexSlot.png` ships with the demo) and add
+   `HexSlotAlphaHitArea` to each one. Hex cells interlock, so a slot's rectangular bounds overlap
+   the rows above and below; the component narrows hover and clicks to the visible hexagon. It has
+   to be a component because uGUI does not serialize `Image.alphaHitTestMinimumThreshold` — setting
+   it from an editor script alone is silently lost on reload. The sprite needs `Read/Write` enabled.
 
 Grid placement requires fixed slot management; the inventory enforces that automatically.
 

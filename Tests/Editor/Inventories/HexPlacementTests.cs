@@ -161,9 +161,45 @@ namespace UDND.Tests.Inventories
         public void PlacementShape_PrefersAnAuthoredHexFootprint()
         {
             var hexShape = new HexPlacementShape(new[] { Vector2Int.zero, new Vector2Int(0, 1) });
-            var provider = new HexShapeAdapterShape(new RectPlacementShape(3, 3), hexShape);
+            var provider = new DualTopologyPlacementShape(new RectPlacementShape(3, 3), hexShape);
 
             Assert.AreSame(hexShape, HexPlacementShape.Resolve(provider));
+        }
+
+        [Test]
+        public void AuthoredHexFootprint_SurvivesResolutionThroughTheItemAdapter()
+        {
+            // The topology never sees the adapter, only the shape it resolves to. An authored hex
+            // footprint therefore has to be reachable from that shape, or a hex inventory silently
+            // falls back to reinterpreting the square-grid footprint.
+            var adapter = new HexShapeAdapter(
+                "torch",
+                new[] { Vector2Int.zero, new Vector2Int(1, 0), new Vector2Int(2, 0) });
+
+            var resolvedShape = PlacementShapeUtility.Resolve(adapter);
+            var offsets = new HexGridTopology(6, 6).GetPlacementOffsets(resolvedShape, 0);
+
+            CollectionAssert.AreEqual(
+                new[] { Vector2Int.zero, new Vector2Int(1, 0), new Vector2Int(2, 0) },
+                offsets);
+        }
+
+        [Test]
+        public void DualTopologyShape_BehavesLikeItsSquareGridShapeOnARectGrid()
+        {
+            var squareShape = new RectPlacementShape(2, 3);
+            var paired = new DualTopologyPlacementShape(
+                squareShape,
+                new HexPlacementShape(new[] { Vector2Int.zero }));
+
+            var topology = new RectGridTopology(8, 8);
+            for (int orientation = 0; orientation < 4; orientation++)
+            {
+                CollectionAssert.AreEqual(
+                    topology.GetPlacementOffsets(squareShape, orientation),
+                    topology.GetPlacementOffsets(paired, orientation),
+                    $"Orientation {orientation} diverged from the square-grid footprint");
+            }
         }
 
         [Test]
@@ -400,37 +436,24 @@ namespace UDND.Tests.Inventories
             return (Mathf.Abs(x) + Mathf.Abs(y) + Mathf.Abs(z)) / 2;
         }
 
-        private sealed class HexShapeAdapter : IItemAdapter, IItemPlacementShapeProvider, IHexPlacementShapeProvider
+        // Mirrors ShapedItemAdapter: the hex footprint rides on the shape, which is the only thing
+        // a topology is handed when it resolves covered cells.
+        private sealed class HexShapeAdapter : IItemAdapter, IItemPlacementShapeProvider
         {
             public HexShapeAdapter(string itemId, IReadOnlyList<Vector2Int> axialCells)
             {
                 ItemId = itemId;
                 DisplayName = itemId;
-                PlacementShape = RectPlacementShape.One;
-                HexShape = new HexPlacementShape(axialCells);
+                PlacementShape = new DualTopologyPlacementShape(
+                    RectPlacementShape.One,
+                    new HexPlacementShape(axialCells));
             }
 
             public string ItemId { get; }
             public string DisplayName { get; }
             public Sprite Icon => null;
             public IPlacementShape PlacementShape { get; }
-            public IPlacementShape HexShape { get; }
         }
 
-        private sealed class HexShapeAdapterShape : IPlacementShape, IHexPlacementShapeProvider
-        {
-            private readonly IPlacementShape _rectShape;
-
-            public HexShapeAdapterShape(IPlacementShape rectShape, IPlacementShape hexShape)
-            {
-                _rectShape = rectShape;
-                HexShape = hexShape;
-            }
-
-            public IPlacementShape HexShape { get; }
-
-            public IReadOnlyList<Vector2Int> GetOffsets(int orientation) => _rectShape.GetOffsets(orientation);
-            public bool SupportsOrientation(int orientation) => _rectShape.SupportsOrientation(orientation);
-        }
     }
 }

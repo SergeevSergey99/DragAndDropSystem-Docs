@@ -11,10 +11,39 @@ namespace UDND.Core
     /// item that must look right in both kinds of inventory carries both and lets the target
     /// topology pick: <see cref="RectGridTopology"/> uses the shape itself,
     /// <see cref="HexGridTopology"/> uses the <see cref="HexPlacementShape"/> behind <see cref="HexShape"/>.
+    ///
+    /// This belongs on the <b>shape</b>, not on the item adapter: a topology is only ever handed an
+    /// <see cref="IPlacementShape"/> and cannot reach back to the adapter. Adapters that describe
+    /// both footprints pair them with <see cref="DualTopologyPlacementShape"/>.
     /// </summary>
     public interface IHexPlacementShapeProvider
     {
         IPlacementShape HexShape { get; }
+    }
+
+    /// <summary>
+    /// Pairs an item's square-grid footprint with its hexagonal one in a single shape, so the same
+    /// item can be placed in either kind of inventory and each topology reads the footprint meant
+    /// for it. Behaves exactly like the square-grid shape it wraps for everything else.
+    /// </summary>
+    public sealed class DualTopologyPlacementShape : IPlacementShape, IHexPlacementShapeProvider
+    {
+        private readonly IPlacementShape _squareGridShape;
+
+        public DualTopologyPlacementShape(IPlacementShape squareGridShape, IPlacementShape hexShape)
+        {
+            _squareGridShape = squareGridShape ?? RectPlacementShape.One;
+            HexShape = hexShape ?? HexPlacementShape.One;
+        }
+
+        public IPlacementShape SquareGridShape => _squareGridShape;
+        public IPlacementShape HexShape { get; }
+
+        public IReadOnlyList<Vector2Int> GetOffsets(int orientation)
+            => _squareGridShape.GetOffsets(orientation);
+
+        public bool SupportsOrientation(int orientation)
+            => _squareGridShape.SupportsOrientation(orientation);
     }
 
     /// <summary>
