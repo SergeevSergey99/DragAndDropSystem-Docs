@@ -1,115 +1,142 @@
 # Compilation And Test Verification
 
-**Last Updated**: 2026-06-13
+**Last Updated**: 2026-08-25
 
 Use this procedure after changing runtime code, editor code, tests, examples, serialized assets,
 or assembly definitions.
 
-## Working Directories
+## Environment
 
-The plugin repository is:
+| Thing | Value |
+| --- | --- |
+| Unity project root | `C:\Users\serge\Documents\UnityProjects\GuildMaster` |
+| Plugin repository | `Assets/Plugins/DragAndDropSystem` (this is the git repo) |
+| Unity | `6000.0.68f1` — always re-check `ProjectSettings/ProjectVersion.txt` |
+| Unity executable | `C:/Program Files/Unity/Hub/Editor/6000.0.68f1/Editor/Unity.exe` |
+| EditMode test assembly | `DragAndDropSystem.Tests.Editor` (contains the whole suite) |
 
-```text
-Assets/Plugins/UniversalDragAndDrop
-```
+The shell is Git Bash on Windows, not WSL: use `/c/Program Files/...` or Windows paths, never
+`/mnt/c/...`.
 
-Unity-generated `.csproj` files are located at the Unity project root:
+**Only the .NET runtime is installed, not the SDK.** `dotnet build` and `dotnet run` fail with
+"No .NET SDKs were found". Do not put them in a verification plan.
 
-```text
-/mnt/e/UnityProjects/UniversalDragAndDropAsset
-```
+Unity CLI batchmode is available and the user is fine with it being driven directly. It is the
+authoritative check: it compiles every assembly and runs the tests that need real GameObjects.
 
-Run `dotnet build` from the Unity project root, not from the plugin directory.
+## Unity EditMode Tests
 
-## Compilation
+The Editor must be closed. Check `Temp/UnityLockfile` first; the Hub itself may keep running.
 
-Run these builds sequentially:
-
-```bash
-'/mnt/c/Program Files/dotnet/dotnet.exe' build UDND.Runtime.csproj --no-restore
-'/mnt/c/Program Files/dotnet/dotnet.exe' build DragAndDropSystem.Tests.Editor.csproj --no-restore
-'/mnt/c/Program Files/dotnet/dotnet.exe' build UDND.Examples.csproj --no-restore
-```
-
-Required result for each command:
-
-```text
-0 Warning(s)
-0 Error(s)
-```
-
-Build additional projects when the changed files belong to them, for example:
+Run the whole suite:
 
 ```bash
-'/mnt/c/Program Files/dotnet/dotnet.exe' build UDND.Editor.csproj --no-restore
-'/mnt/c/Program Files/dotnet/dotnet.exe' build UDND.Examples.Craft.Editor.csproj --no-restore
-'/mnt/c/Program Files/dotnet/dotnet.exe' build UDND.Examples.Minecraft.Editor.csproj --no-restore
+'/c/Program Files/Unity/Hub/Editor/6000.0.68f1/Editor/Unity.exe' -batchmode -nographics -projectPath 'C:/Users/serge/Documents/UnityProjects/GuildMaster' -runTests -testPlatform EditMode -testResults '<scratchpad>/tests.xml' -logFile '<scratchpad>/tests.log'
 ```
 
-Do not use `dotnet test`: these are Unity test assemblies, not standalone .NET test projects.
+Run a focused fixture first while iterating (`-testFilter` takes a fully qualified fixture or test):
+
+```bash
+'/c/Program Files/Unity/Hub/Editor/6000.0.68f1/Editor/Unity.exe' -batchmode -nographics -projectPath 'C:/Users/serge/Documents/UnityProjects/GuildMaster' -runTests -testPlatform EditMode -testFilter 'UDND.Tests.Inventories.HexPlacementTests' -testResults '<scratchpad>/tests.xml' -logFile '<scratchpad>/tests.log'
+```
+
+`-assemblyNames 'DragAndDropSystem.Tests.Editor'` also works, but every EditMode test in the project
+already belongs to that assembly, so it is identical to an unfiltered run.
+
+A full run takes roughly 40 seconds, most of it import and compilation.
+
+Read the results out of the XML, not the log:
+
+```bash
+head -c 400 tests.xml | grep -o 'total="[0-9]*" passed="[0-9]*" failed="[0-9]*"'
+grep -o '<test-case[^>]*result="Failed"[^>]*' tests.xml | grep -o 'fullname="[^"]*"' | sort -u
+```
+
+**Never pass `-quit` together with `-runTests`.** The Editor then shuts down before the test runner
+starts: Unity compiles, logs `Exiting batchmode successfully now!`, returns exit code 0 and writes no
+result file. That reads like a green run while nothing executed. The test runner ends the batch
+session itself, so `-quit` is unnecessary as well as harmful.
+
+Treat the XML as authoritative. A successful build is not a successful test run, and exit code 0 on
+its own is not either — a run that never started the runner also exits 0. If the result file is
+missing, the tests did not run: report that, do not report a pass.
+
+## Compilation Without Unity
+
+Useful as a fast syntax pass between Unity runs; it is not a substitute for `-runTests`.
+
+Extract the `<HintPath>` entries from the Unity-generated `.csproj` at the project root into
+`/reference:"..."` lines, then compile with Unity's bundled Roslyn:
+
+```bash
+dotnet exec '/c/Program Files/Unity/Hub/Editor/6000.0.68f1/Editor/Data/DotNetSdkRoslyn/csc.dll' '@build.rsp'
+```
+
+with `/target:library /nostdlib+ /langversion:9.0` plus the source list.
+
+Pick the csproj by grepping for the source path, not by name: the root holds both
+`UniversalDragAndDrop.*.csproj` and stale `DragAndDropSystem.*.csproj`. Currently
+`UniversalDragAndDrop.Runtime.csproj` covers `Scripts/`, `UniversalDragAndDrop.Examples.csproj`
+covers `Examples/`, and `UniversalDragAndDrop.Tests.Helpers.csproj` carries the NUnit reference.
+
+Do **not** define `UDND_TMP`: the csproj reference list has no TextMeshPro DLL, and those code paths
+are already guarded.
 
 ### Generated Project Caveat
 
 Unity owns the `.csproj` files. After adding, deleting, or moving `.cs` files, the generated project
-may be stale until Unity refreshes the project files.
+may be stale until Unity refreshes it.
 
 - Do not edit generated `.csproj` files as the permanent fix.
-- If an old deleted file is still explicitly included, let Unity refresh before relying on the build.
 - If a new file is missing from the project, compilation success does not prove that file compiles.
 - When this happens, report the stale generated project explicitly.
 
-## Unity EditMode Tests
+## Running Editor Code In Batchmode
 
-Check `ProjectSettings/ProjectVersion.txt` and use the matching Unity executable. The current project
-uses Unity `2022.3.62f3`.
-
-Never pass `-quit` together with `-runTests`. The Editor then shuts down before the test runner
-starts: Unity compiles the project, logs `Exiting batchmode successfully now!`, returns exit code 0
-and writes no result file. That reads like a green run while nothing was executed. The test runner
-ends the batch session by itself, so `-quit` is unnecessary as well as harmful.
-
-Run a focused fixture first:
+To inspect or modify scenes, prefabs, or assets, drop a temporary static class in
+`Assets/_Something/Editor/`. Plain scripts under `Assets/` land in `Assembly-CSharp-Editor`, which
+automatically sees `UDND.Runtime` and `UDND.Examples` (both `autoReferenced`).
 
 ```bash
-'/mnt/c/Program Files/Unity/Hub/Editor/2022.3.62f3/Editor/Unity.exe' \
-  -batchmode \
-  -nographics \
-  -projectPath 'E:\UnityProjects\UniversalDragAndDropAsset' \
-  -runTests \
-  -testPlatform EditMode \
-  -testFilter 'UDND.Tests.Inventories.ShapedItemPlacementTests' \
-  -testResults 'E:\UnityProjects\UniversalDragAndDropAsset\Temp\udnd-editmode-tests.xml' \
-  -logFile -
+'/c/Program Files/Unity/Hub/Editor/6000.0.68f1/Editor/Unity.exe' -batchmode -quit -nographics -projectPath 'C:/Users/serge/Documents/UnityProjects/GuildMaster' -executeMethod MyTool.Run -logFile '<scratchpad>/run.log'
 ```
 
-Replace `-testFilter` with the narrowest affected fixture or fully qualified test name. Examples:
+`-quit` is correct here (it is only harmful with `-runTests`). `Debug.Log` output lands in the log.
+Delete the temporary folder *and* its `.meta` when finished.
 
-```text
-UDND.Tests.Inventories.InventoryTransferServiceTests
-UDND.Tests.Inventories.StackableItemStrategyTests
-UDND.Tests.Inventories.SeparableStacksStrategyTests
-UDND.Tests.Inventories.ShapedItemPlacementTests
-```
+Rules for scene or asset mutation:
 
-After focused tests pass, run the complete plugin EditMode assembly for broad or architectural
-changes:
+- back the file up first, and confirm `git status` is clean for it so `git checkout` can restore it;
+- prefer duplicating an existing wired object over building one from scratch — `Object.Instantiate`
+  remaps references inside the duplicated hierarchy, so the copy gets its own slots and overlay;
+- verify by reopening the saved scene and reading the state back, not by trusting the writes.
+  Some properties are not serialized at all (`Image.alphaHitTestMinimumThreshold`, for one), so a
+  successful assignment can silently vanish on reload.
+
+## Batchmode Side Effects
+
+Importing the project can rewrite files you did not touch. Duplicate asset GUIDs are the common
+case: Unity resolves the conflict by assigning fresh GUIDs, which breaks every reference pointing at
+the old one.
+
+Always run `git status` after a batchmode session and account for unexpected changes. To find the
+cause before it bites:
 
 ```bash
-'/mnt/c/Program Files/Unity/Hub/Editor/2022.3.62f3/Editor/Unity.exe' \
-  -batchmode \
-  -nographics \
-  -projectPath 'E:\UnityProjects\UniversalDragAndDropAsset' \
-  -runTests \
-  -testPlatform EditMode \
-  -assemblyNames 'DragAndDropSystem.Tests.Editor' \
-  -testResults 'E:\UnityProjects\UniversalDragAndDropAsset\Temp\udnd-editmode-all.xml' \
-  -logFile -
+find Assets -name '*.meta' -exec grep -H '^guid: ' {} \; | sed 's/:guid: /\t/' | awk -F'\t' '{print $2"\t"$1}' | sort | awk -F'\t' '{if($1==prev){print "DUP "$1"\n  "prevfile"\n  "$2} prev=$1; prevfile=$2}'
 ```
 
-Treat the XML test result as authoritative, not the exit code. A successful assembly build is not a
-successful test run, and neither is exit code 0 on its own: a run that never started the test runner
-also exits 0. If the result file is missing, the tests did not run — report that, do not report a
-pass.
+## Verification Scope
+
+Use the narrowest meaningful scope, then broaden according to risk:
+
+- strategy or placement change: strategy fixture plus shaped-placement fixture;
+- transfer pipeline, rollback, policy, events, or conversion: transfer service fixture plus related
+  integration fixtures;
+- topology or `IPlacementInventory` change: all shaped-placement and hex-placement tests;
+- DataBinding change: binding tests plus transfer integration tests;
+- serialized policy, example, or scene change: full suite plus a batchmode read-back of the scene;
+- shared architecture change: full suite.
 
 ## Open Unity Editor
 
@@ -123,33 +150,22 @@ then:
 
 - do not kill or close the user's Editor;
 - do not claim that tests passed;
-- report that compilation succeeded but Unity tests were blocked by the open Editor;
-- leave the exact fixture/assembly command ready to rerun after the Editor is closed.
+- report that the run was blocked by the open Editor;
+- leave the exact command ready to rerun after the Editor is closed.
 
 The lock failure is an environment limitation, not a test failure.
-
-## Verification Scope
-
-Use the narrowest meaningful scope, then broaden according to risk:
-
-- strategy or placement change: strategy fixture plus shaped-placement fixture;
-- transfer pipeline, rollback, policy, events, or conversion: transfer service fixture plus related
-  integration fixtures;
-- topology or `IPlacementInventory` change: all shaped-placement tests;
-- DataBinding change: binding tests plus transfer integration tests;
-- serialized policy or example change: runtime, tests, examples builds and relevant demo smoke check;
-- shared architecture change: full plugin EditMode assembly.
 
 ## Final Report
 
 Always distinguish:
 
-1. projects that compiled;
-2. Unity fixtures or assemblies that actually ran;
-3. tests blocked by an open Editor or another environment problem;
-4. remaining manual checks.
+1. what compiled;
+2. which fixtures or assemblies actually ran, with the counts from the XML;
+3. runs blocked by an open Editor or another environment problem;
+4. remaining manual checks;
+5. files changed as a side effect of a batchmode run.
 
-Never summarize `dotnet build` as "tests passed".
+Never summarize a compile as "tests passed".
 
 Before the final report, also run:
 

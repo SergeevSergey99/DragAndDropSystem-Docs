@@ -329,11 +329,12 @@ Before reporting completion, follow
 
 At minimum:
 
-1. build runtime, editor test assembly, and examples sequentially;
-2. run the narrowest affected Unity EditMode fixture;
-3. run the full plugin EditMode assembly for architectural changes;
+1. run the narrowest affected Unity EditMode fixture via `-testFilter`;
+2. run the full EditMode suite for architectural changes (`DragAndDropSystem.Tests.Editor` holds all of it);
+3. read pass/fail counts out of the results XML, never out of the exit code or log;
 4. if the project is open in Unity, report the lock and do not claim tests passed;
-5. distinguish compilation from executed tests in the final report.
+5. run `git status` afterwards — batchmode can rewrite unrelated files;
+6. distinguish compilation from executed tests in the final report.
 
 **Cross-check all skills**:
 
