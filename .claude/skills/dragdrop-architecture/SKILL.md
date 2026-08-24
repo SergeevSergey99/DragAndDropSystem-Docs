@@ -63,3 +63,8 @@ Transfer architecture is centered on:
     reads the resulting `DropVerdict` and never probes on its own.
 19. Validate both directions of a swap. The counterpart must be allowed to leave its slot and to land
     in the source slot, in `Probe` as well as in execution.
+20. Keep cell coordinates topology-private. `ToCell`/`TryToIndex`/`GetPlacementOffsets` define one
+    cell space per topology and shared code only adds offsets to anchors inside it: `RectGridTopology`
+    uses row/column, `HexGridTopology` uses axial coordinates because staggered hex offset
+    coordinates are not translation invariant. Never convert a cell to screen space, parity, or an
+    index outside the topology.

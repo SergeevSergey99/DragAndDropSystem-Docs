@@ -29,7 +29,7 @@ Main benefits:
 - batch is sequential best-effort and each entry sees mutations from previous entries
 - explicit target validation does not enumerate or order all candidates
 - topology-owned footprints work for single-cell and shaped items
-- topology-owned orientation steps support four-direction rect grids and future six-direction hex grids
+- topology-owned orientation steps support four-direction rect grids and six-direction hex grids
 - swap and alternative placement remain in the same transfer service
 - asynchronous domain checks cannot be bypassed by synchronous execution
 
@@ -66,6 +66,7 @@ Main benefits:
 - `IAsyncTransferDomainHandler`
   - optional server-backed or user-defined transfer-wide check invoked once before mutation
 - `IInventoryTopology`
+  - implemented by `SlotTopology`, `RectGridTopology`, and `HexGridTopology` (`Scripts/Core/Models/`)
   - owns orientation count, rotation, visual angle, grab-offset transform, and footprint projection
 
 ## Policy Model

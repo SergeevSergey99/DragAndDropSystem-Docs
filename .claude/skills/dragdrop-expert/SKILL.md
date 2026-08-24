@@ -24,7 +24,7 @@ description: Expert guidance for reviewing and extending UniversalDragAndDrop wi
 11. Keep `IAsyncTransferDomainHandler` optional and transfer-wide; invoke it once before any
     mutation through the asynchronous execution path.
 12. Keep orientation topology-defined; manager, UI, snapshots, and placement code must not assume
-    four 90-degree rotations.
+    four 90-degree rotations. `HexGridTopology` has six 60-degree steps.
 13. Let `RuleEvaluationService.ValidateEntryDrop` own the adapter-domain boundary. Drop rules receive
     the target-domain entry; never call a converter from a rule or a binding check.
 14. Resolve adapters through the drag's `TransferConversionSession` so preview and commit share one
@@ -46,6 +46,7 @@ description: Expert guidance for reviewing and extending UniversalDragAndDrop wi
 - No duplicate or premature event emission.
 - Async transfer-wide veto is not bypassed by a synchronous execution path.
 - Orientation is normalized and projected by the active topology.
+- Footprint offsets stay in the topology's own cell space (axial for hex), never screen or staggered coordinates.
 
 ## Critical Files
 

@@ -43,6 +43,15 @@ namespace UDND.Examples.ShapedItems.Editor
 
             DrawGrid(width, height, cellsProp, iconProp.objectReferenceValue as Sprite);
 
+            // The hex footprint is a separate authoring sheet: a square-grid mask says nothing about
+            // which hexes an item covers, so it gets its own grid (drawn by HexFootprintDefinitionDrawer).
+            var hexFootprintProp = serializedObject.FindProperty("_hexFootprint");
+            if (hexFootprintProp != null)
+            {
+                EditorGUILayout.Space();
+                EditorGUILayout.PropertyField(hexFootprintProp, true);
+            }
+
             serializedObject.ApplyModifiedProperties();
         }
 

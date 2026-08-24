@@ -37,7 +37,7 @@ Because of that separation, the asset can work with:
 - `Demo3 Craft`: slot-indexed inventory and crafting grid
 - `Demo4 Trading`: trading, equipment slots, converters, and money checks
 - `Demo5 Containers`: nested inventories and container items
-- `Demo6 Shaped Items`: items that take up more than one slot
+- `Demo6 Shaped Items`: items that take up more than one slot, on square or hexagonal grids
 
 ## Package Layout
 

@@ -62,6 +62,14 @@ namespace UDND.Inventories
         private GridTopology _gridTopology = new GridTopology(1, 1);
 
         [FoldoutGroup("Placement")]
+        [SerializeField, Tooltip("Cell shape of the placement grid. Hexagonal staggers every other line and turns items in 60-degree steps instead of 90."), ShowIf(nameof(_useGridTopology))]
+        private PlacementGridKind _gridKind = PlacementGridKind.Rectangular;
+
+        [FoldoutGroup("Placement")]
+        [SerializeField, Tooltip("Which hex line is shifted by half a cell. Row layouts are pointy-top hexes, Column layouts are flat-top."), ShowIf(nameof(UsesHexGridTopology))]
+        private HexOffsetLayout _hexOffsetLayout = HexOffsetLayout.OddRow;
+
+        [FoldoutGroup("Placement")]
         [SerializeReference, ManagedReferencePicker, InlineProperty, HideLabel, Tooltip("Controls how a hovered grid slot is converted to a shaped-item placement anchor."), ShowIf(nameof(_useGridTopology))]
         private ShapedPlacementAnchorStrategyBase _shapedPlacementAnchorStrategy = new RotatedGrabOffsetAnchorStrategy();
 
@@ -73,6 +81,8 @@ namespace UDND.Inventories
         private PlacementStore _placementStore;
         private bool _placementStoreUsesGrid;
         private GridTopology _placementStoreGridTopology;
+        private PlacementGridKind _placementStoreGridKind;
+        private HexOffsetLayout _placementStoreHexOffsetLayout;
         private DropPreviewController _dropPreviewController;
 
         public override IReadOnlyList<BaseSlot> Slots => _slots.AsReadOnly();
@@ -84,6 +94,23 @@ namespace UDND.Inventories
         /// for shaped inventories key their inspector visibility off this.
         /// </summary>
         public bool UsesGridTopology => _useGridTopology;
+
+        /// <summary>
+        /// Cell shape of the placement grid. Only meaningful while <see cref="UsesGridTopology"/> is on.
+        /// </summary>
+        public PlacementGridKind GridKind => _gridKind;
+
+        /// <summary>
+        /// Whether placement runs on a hex grid. Layout components and editors key their hex-only
+        /// behaviour off this so a rectangular inventory is never laid out as hexes.
+        /// </summary>
+        public bool UsesHexGridTopology => _useGridTopology && _gridKind == PlacementGridKind.Hexagonal;
+
+        /// <summary>Staggering of the hex grid. Only meaningful while <see cref="UsesHexGridTopology"/> is on.</summary>
+        public HexOffsetLayout HexOffsetLayout => _hexOffsetLayout;
+
+        /// <summary>Authored grid dimensions, whichever cell shape they describe.</summary>
+        public GridTopology GridDimensions => _gridTopology.Normalized();
 
         public IInventoryTopology Topology => EnsurePlacementStore().Topology;
         public InventoryRuleValidator RuleValidator => _ruleValidator;
@@ -406,7 +433,18 @@ namespace UDND.Inventories
                 _slotManagementSettings?.GetType().AssemblyQualifiedName,
                 _slotManagementSettings?.CaptureConfigurationJson(),
                 _useGridTopology,
-                _gridTopology.Normalized().ToString());
+                DescribeGridConfiguration());
+        }
+
+        // Part of the strategy configuration fingerprint: switching cell shape or hex staggering
+        // changes which cells a footprint covers, so the strategy has to be rebuilt like it is for
+        // a dimension change.
+        private string DescribeGridConfiguration()
+        {
+            var dimensions = _gridTopology.Normalized().ToString();
+            return _gridKind == PlacementGridKind.Hexagonal
+                ? $"Hex {dimensions} ({_hexOffsetLayout})"
+                : dimensions;
         }
 
         /// <summary>
@@ -777,6 +815,8 @@ namespace UDND.Inventories
             bool settingsChanged =
                 _placementStore == null ||
                 _placementStoreUsesGrid != _useGridTopology ||
+                _placementStoreGridKind != _gridKind ||
+                _placementStoreHexOffsetLayout != _hexOffsetLayout ||
                 !_placementStoreGridTopology.Equals(normalizedGrid);
 
             if (!settingsChanged)
@@ -788,6 +828,8 @@ namespace UDND.Inventories
             _placementStore = new PlacementStore(CreatePlacementTopology(normalizedGrid));
             _placementStoreUsesGrid = _useGridTopology;
             _placementStoreGridTopology = normalizedGrid;
+            _placementStoreGridKind = _gridKind;
+            _placementStoreHexOffsetLayout = _hexOffsetLayout;
 
             if (previousPlacements != null)
             {
@@ -832,16 +874,25 @@ namespace UDND.Inventories
         private IInventoryTopology CreatePlacementTopology(GridTopology normalizedGrid)
         {
             return _useGridTopology
-                ? (IInventoryTopology)new SlotCountLimitedTopology(new RectGridTopology(normalizedGrid), () => _slots?.Count ?? 0)
-                : new SlotTopology(() => _slots?.Count ?? 0);
+                ? new SlotCountLimitedTopology(CreateGridTopology(normalizedGrid), () => _slots?.Count ?? 0)
+                : (IInventoryTopology)new SlotTopology(() => _slots?.Count ?? 0);
         }
 
         private IInventoryTopology CreatePlacementTopology(GridTopology normalizedGrid, int slotCount)
         {
             slotCount = Mathf.Max(0, slotCount);
             return _useGridTopology
-                ? (IInventoryTopology)new SlotCountLimitedTopology(new RectGridTopology(normalizedGrid), slotCount)
-                : new SlotTopology(slotCount);
+                ? new SlotCountLimitedTopology(CreateGridTopology(normalizedGrid), slotCount)
+                : (IInventoryTopology)new SlotTopology(slotCount);
+        }
+
+        // The cell shape only changes which topology backs the grid: indices stay row-major and the
+        // rest of the placement pipeline is written against IInventoryTopology, not against squares.
+        private IInventoryTopology CreateGridTopology(GridTopology normalizedGrid)
+        {
+            return _gridKind == PlacementGridKind.Hexagonal
+                ? new HexGridTopology(normalizedGrid, _hexOffsetLayout)
+                : (IInventoryTopology)new RectGridTopology(normalizedGrid);
         }
 
         private void ResetPlacementState()

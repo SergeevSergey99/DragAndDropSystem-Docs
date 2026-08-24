@@ -1,0 +1,436 @@
+using System.Collections.Generic;
+using System.Linq;
+using NUnit.Framework;
+using UnityEngine;
+using UDND.Core;
+using UDND.Inventories;
+
+namespace UDND.Tests.Inventories
+{
+    [TestFixture]
+    public class HexPlacementTests
+    {
+        private static readonly HexOffsetLayout[] AllLayouts =
+        {
+            HexOffsetLayout.OddRow,
+            HexOffsetLayout.EvenRow,
+            HexOffsetLayout.OddColumn,
+            HexOffsetLayout.EvenColumn
+        };
+
+        [Test]
+        public void HexCoordinates_RoundTripBetweenOffsetAndAxial()
+        {
+            foreach (var layout in AllLayouts)
+            {
+                // Negative coordinates matter: a footprint anchored near an edge is resolved by
+                // adding offsets that can point outside the grid before the bounds check runs.
+                for (int row = -4; row <= 4; row++)
+                {
+                    for (int column = -4; column <= 4; column++)
+                    {
+                        var offsetCell = new Vector2Int(column, row);
+                        var axial = HexCoordinateUtility.ToAxial(offsetCell, layout);
+
+                        Assert.AreEqual(
+                            offsetCell,
+                            HexCoordinateUtility.ToOffset(axial, layout),
+                            $"Round trip failed for {offsetCell} in {layout}");
+                    }
+                }
+            }
+        }
+
+        [Test]
+        public void HexRotation_SixStepsReturnToOrigin()
+        {
+            var cell = new Vector2Int(2, -3);
+
+            Assert.AreEqual(cell, HexCoordinateUtility.Rotate(cell, 6));
+            Assert.AreEqual(cell, HexCoordinateUtility.Rotate(cell, -6));
+            Assert.AreNotEqual(cell, HexCoordinateUtility.Rotate(cell, 1));
+        }
+
+        [Test]
+        public void HexRotation_PreservesDistanceFromOrigin()
+        {
+            var cell = new Vector2Int(2, 1);
+            int expectedDistance = AxialDistance(cell);
+
+            for (int steps = 1; steps < 6; steps++)
+                Assert.AreEqual(expectedDistance, AxialDistance(HexCoordinateUtility.Rotate(cell, steps)));
+        }
+
+        [Test]
+        public void Topology_IndexAndCellAgreeInBothDirections()
+        {
+            foreach (var layout in AllLayouts)
+            {
+                var topology = new HexGridTopology(5, 4, layout);
+
+                for (int index = 0; index < topology.CellCount; index++)
+                {
+                    var cell = topology.ToCell(index);
+                    Assert.IsTrue(topology.TryToIndex(cell, out int roundTripped), $"Cell {cell} is out of bounds in {layout}");
+                    Assert.AreEqual(index, roundTripped);
+                }
+            }
+        }
+
+        [Test]
+        public void Topology_RejectsCellsOutsideTheGrid()
+        {
+            var topology = new HexGridTopology(3, 3);
+
+            Assert.IsFalse(topology.TryToIndex(HexCoordinateUtility.ToAxial(new Vector2Int(3, 0), HexOffsetLayout.OddRow), out _));
+            Assert.IsFalse(topology.TryToIndex(HexCoordinateUtility.ToAxial(new Vector2Int(0, 3), HexOffsetLayout.OddRow), out _));
+            Assert.IsFalse(topology.TryToIndex(HexCoordinateUtility.ToAxial(new Vector2Int(-1, 0), HexOffsetLayout.OddRow), out _));
+        }
+
+        [Test]
+        public void Topology_HasSixOrientationsWithMatchingVisualAngles()
+        {
+            var topology = new HexGridTopology(4, 4);
+
+            Assert.AreEqual(6, topology.OrientationCount);
+            for (int orientation = 0; orientation < 6; orientation++)
+            {
+                float angle = topology.GetVisualAngleDegrees(orientation);
+                Assert.AreEqual(-60f * orientation, angle, 0.001f);
+                Assert.AreEqual(orientation, topology.GetOrientationForVisualAngleDegrees(angle));
+            }
+
+            Assert.AreEqual(0, topology.Rotate(5, 1));
+        }
+
+        [Test]
+        public void PlacementShape_KeepsCellCountAcrossAllOrientations()
+        {
+            var shape = new HexPlacementShape(new[]
+            {
+                new Vector2Int(0, 0),
+                new Vector2Int(1, 0),
+                new Vector2Int(0, 1)
+            });
+
+            for (int orientation = 0; orientation < 6; orientation++)
+            {
+                var offsets = shape.GetOffsets(orientation);
+                Assert.AreEqual(3, offsets.Count, $"Orientation {orientation} lost cells");
+                Assert.AreEqual(3, offsets.Distinct().Count(), $"Orientation {orientation} has duplicate cells");
+                // Every footprint is anchored at its own first occupied cell.
+                Assert.AreEqual(Vector2Int.zero, offsets[0], $"Orientation {orientation} is not anchored");
+            }
+        }
+
+        [Test]
+        public void PlacementShape_OrientationsAreOrderedRowMajor()
+        {
+            var shape = new HexPlacementShape(new[]
+            {
+                new Vector2Int(0, 0),
+                new Vector2Int(1, 0),
+                new Vector2Int(2, 0),
+                new Vector2Int(0, 1)
+            });
+
+            for (int orientation = 0; orientation < 6; orientation++)
+            {
+                var offsets = shape.GetOffsets(orientation);
+                for (int i = 1; i < offsets.Count; i++)
+                {
+                    Assert.LessOrEqual(
+                        HexPlacementShape.CompareCells(offsets[i - 1], offsets[i]),
+                        0,
+                        $"Orientation {orientation} is not row-major ordered");
+                }
+            }
+        }
+
+        [Test]
+        public void PlacementShape_ResolvesRectangularShapeAsAxialCells()
+        {
+            var resolved = HexPlacementShape.Resolve(new RectPlacementShape(2, 1));
+
+            CollectionAssert.AreEqual(
+                new[] { Vector2Int.zero, new Vector2Int(1, 0) },
+                resolved.GetOffsets(0));
+        }
+
+        [Test]
+        public void PlacementShape_PrefersAnAuthoredHexFootprint()
+        {
+            var hexShape = new HexPlacementShape(new[] { Vector2Int.zero, new Vector2Int(0, 1) });
+            var provider = new HexShapeAdapterShape(new RectPlacementShape(3, 3), hexShape);
+
+            Assert.AreSame(hexShape, HexPlacementShape.Resolve(provider));
+        }
+
+        [Test]
+        public void RotateOffset_MapsEveryCellOfTheFootprintOntoTheRotatedOne()
+        {
+            var topology = new HexGridTopology(8, 8);
+            var shape = new HexPlacementShape(new[]
+            {
+                new Vector2Int(0, 0),
+                new Vector2Int(1, 0),
+                new Vector2Int(0, 1)
+            });
+
+            for (int from = 0; from < 6; from++)
+            {
+                for (int to = 0; to < 6; to++)
+                {
+                    var sourceOffsets = topology.GetPlacementOffsets(shape, from);
+                    var targetOffsets = topology.GetPlacementOffsets(shape, to);
+                    var mapped = new HashSet<Vector2Int>();
+
+                    foreach (var offset in sourceOffsets)
+                    {
+                        var rotated = topology.RotateOffset(offset, shape, from, to);
+                        Assert.Contains(
+                            rotated,
+                            targetOffsets.ToList(),
+                            $"{offset} rotated from {from} to {to} left the footprint");
+                        Assert.IsTrue(mapped.Add(rotated), $"Rotation {from}->{to} is not injective");
+                    }
+
+                    Assert.AreEqual(targetOffsets.Count, mapped.Count);
+                }
+            }
+        }
+
+        [Test]
+        public void SnapshotRestoredFootprint_CoversTheSameCellsItWasCapturedOn()
+        {
+            var topology = new HexGridTopology(6, 6);
+            var shape = new HexPlacementShape(new[]
+            {
+                new Vector2Int(0, 0),
+                new Vector2Int(1, 0),
+                new Vector2Int(0, 1)
+            });
+            const int anchorIndex = 14;
+
+            for (int orientation = 0; orientation < 6; orientation++)
+            {
+                var original = GetCoveredIndices(topology, shape, anchorIndex, orientation);
+                Assert.AreEqual(3, original.Count, $"Orientation {orientation} lost cells before capture");
+
+                // PlacementSnapshotCodec rebuilds a placement from the cell offsets it was stored
+                // with, as a shape that only supports that one orientation. Deriving those cells
+                // from orientation 0 again would turn the footprint a second time.
+                var restoredShape = new OffsetPlacementShape(
+                    topology.GetPlacementOffsets(shape, orientation),
+                    orientation);
+
+                CollectionAssert.AreEqual(
+                    original,
+                    GetCoveredIndices(topology, restoredShape, anchorIndex, orientation),
+                    $"Restored placement moved at orientation {orientation}");
+            }
+        }
+
+        [Test]
+        public void Inventory_PlacesHexItemOnTheStaggeredNeighbourCells()
+        {
+            var inventory = new InventoryBuilder()
+                .WithHexGridTopology(4, 3)
+                .WithFixedSlots(12)
+                .Build();
+
+            try
+            {
+                // A pair of hexes side by side: axial (0,0) and (1,0) are horizontal neighbours,
+                // which on an odd-row sheet are simply the next column of the same row.
+                var stack = ItemStackBuilder.Of(new HexShapeAdapter(
+                    "torch",
+                    new[] { Vector2Int.zero, new Vector2Int(1, 0) }));
+
+                Assert.IsTrue(inventory.TryPlace(new PlacementRequest(stack, 4), out var placement));
+                CollectionAssert.AreEqual(new[] { 4, 5 }, placement.CoveredIndices);
+                Assert.AreSame(placement, inventory.GetPlacementAt(5));
+            }
+            finally
+            {
+                InventoryBuilder.Destroy(inventory);
+            }
+        }
+
+        [Test]
+        public void Inventory_RotatedHexItemFollowsTheRowStagger()
+        {
+            var inventory = new InventoryBuilder()
+                .WithHexGridTopology(4, 3)
+                .WithFixedSlots(12)
+                .Build();
+
+            try
+            {
+                var stack = ItemStackBuilder.Of(new HexShapeAdapter(
+                    "torch",
+                    new[] { Vector2Int.zero, new Vector2Int(1, 0) }));
+
+                // One 60-degree turn sends the second cell to the south-east neighbour. Anchored on
+                // row 0 (unshifted on an odd-row sheet) that neighbour is the same column one row down.
+                Assert.IsTrue(inventory.TryPlace(new PlacementRequest(stack, 1, 1), out var placement));
+                CollectionAssert.AreEqual(new[] { 1, 5 }, placement.CoveredIndices);
+            }
+            finally
+            {
+                InventoryBuilder.Destroy(inventory);
+            }
+        }
+
+        [Test]
+        public void Inventory_RotatedHexItemLeansTheOtherWayOnAShiftedRow()
+        {
+            var inventory = new InventoryBuilder()
+                .WithHexGridTopology(4, 3)
+                .WithFixedSlots(12)
+                .Build();
+
+            try
+            {
+                var stack = ItemStackBuilder.Of(new HexShapeAdapter(
+                    "torch",
+                    new[] { Vector2Int.zero, new Vector2Int(1, 0) }));
+
+                // Index 6 sits on row 1, which an odd-row sheet shifts half a cell to the right, so
+                // its south-east neighbour is the *next* column of row 2 rather than the same one.
+                // Straight index arithmetic would get this wrong; the axial cell space does not.
+                Assert.IsTrue(inventory.TryPlace(new PlacementRequest(stack, 6, 1), out var placement));
+                CollectionAssert.AreEqual(new[] { 6, 11 }, placement.CoveredIndices);
+            }
+            finally
+            {
+                InventoryBuilder.Destroy(inventory);
+            }
+        }
+
+        [Test]
+        public void Inventory_RejectsOverlappingHexFootprints()
+        {
+            var inventory = new InventoryBuilder()
+                .WithHexGridTopology(4, 3)
+                .WithFixedSlots(12)
+                .Build();
+
+            try
+            {
+                var first = ItemStackBuilder.Of(new HexShapeAdapter(
+                    "torch",
+                    new[] { Vector2Int.zero, new Vector2Int(1, 0) }));
+                var second = ItemStackBuilder.Of(new HexShapeAdapter(
+                    "gem",
+                    new[] { Vector2Int.zero }));
+
+                Assert.IsTrue(inventory.TryPlace(new PlacementRequest(first, 4), out _));
+                Assert.IsFalse(inventory.CanPlace(new PlacementRequest(second, 5)));
+                Assert.IsTrue(inventory.CanPlace(new PlacementRequest(second, 6)));
+            }
+            finally
+            {
+                InventoryBuilder.Destroy(inventory);
+            }
+        }
+
+        [Test]
+        public void Inventory_RejectsFootprintsRunningOffTheGridEdge()
+        {
+            var inventory = new InventoryBuilder()
+                .WithHexGridTopology(4, 3)
+                .WithFixedSlots(12)
+                .Build();
+
+            try
+            {
+                var stack = ItemStackBuilder.Of(new HexShapeAdapter(
+                    "torch",
+                    new[] { Vector2Int.zero, new Vector2Int(1, 0) }));
+
+                // Index 3 is the last column of row 0; its eastern neighbour is outside the grid and
+                // must not wrap onto the next row.
+                Assert.IsFalse(inventory.CanPlace(new PlacementRequest(stack, 3)));
+            }
+            finally
+            {
+                InventoryBuilder.Destroy(inventory);
+            }
+        }
+
+        [Test]
+        public void Inventory_ExposesHexTopologyThroughThePlacementContract()
+        {
+            var inventory = new InventoryBuilder()
+                .WithHexGridTopology(4, 3, HexOffsetLayout.EvenRow)
+                .WithFixedSlots(12)
+                .Build();
+
+            try
+            {
+                Assert.IsTrue(inventory.UsesHexGridTopology);
+                Assert.AreEqual(PlacementGridKind.Hexagonal, inventory.GridKind);
+                Assert.AreEqual(6, inventory.Topology.OrientationCount);
+                Assert.AreEqual(HexOffsetLayout.EvenRow, inventory.HexOffsetLayout);
+            }
+            finally
+            {
+                InventoryBuilder.Destroy(inventory);
+            }
+        }
+
+        private static IReadOnlyList<int> GetCoveredIndices(
+            HexGridTopology topology,
+            IPlacementShape shape,
+            int anchorIndex,
+            int orientation)
+            => PlacementCellUtility.GetCoveredIndices(
+                anchorIndex,
+                shape,
+                orientation,
+                topology,
+                PlacementBoundsMode.RequireAllInBounds);
+
+        private static int AxialDistance(Vector2Int axial)
+        {
+            int x = axial.x;
+            int z = axial.y;
+            int y = -x - z;
+            return (Mathf.Abs(x) + Mathf.Abs(y) + Mathf.Abs(z)) / 2;
+        }
+
+        private sealed class HexShapeAdapter : IItemAdapter, IItemPlacementShapeProvider, IHexPlacementShapeProvider
+        {
+            public HexShapeAdapter(string itemId, IReadOnlyList<Vector2Int> axialCells)
+            {
+                ItemId = itemId;
+                DisplayName = itemId;
+                PlacementShape = RectPlacementShape.One;
+                HexShape = new HexPlacementShape(axialCells);
+            }
+
+            public string ItemId { get; }
+            public string DisplayName { get; }
+            public Sprite Icon => null;
+            public IPlacementShape PlacementShape { get; }
+            public IPlacementShape HexShape { get; }
+        }
+
+        private sealed class HexShapeAdapterShape : IPlacementShape, IHexPlacementShapeProvider
+        {
+            private readonly IPlacementShape _rectShape;
+
+            public HexShapeAdapterShape(IPlacementShape rectShape, IPlacementShape hexShape)
+            {
+                _rectShape = rectShape;
+                HexShape = hexShape;
+            }
+
+            public IPlacementShape HexShape { get; }
+
+            public IReadOnlyList<Vector2Int> GetOffsets(int orientation) => _rectShape.GetOffsets(orientation);
+            public bool SupportsOrientation(int orientation) => _rectShape.SupportsOrientation(orientation);
+        }
+    }
+}

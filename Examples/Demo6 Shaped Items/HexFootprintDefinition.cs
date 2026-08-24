@@ -1,0 +1,126 @@
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+using UDND.Core;
+
+namespace UDND.Examples.ShapedItems
+{
+    /// <summary>
+    /// How a shaped item looks on a hexagonal grid, authored as a cell mask over a
+    /// <c>Columns x Rows</c> staggered sheet (index = row * Columns + column, same row-major order
+    /// as the rectangular mask).
+    ///
+    /// The mask is converted to axial coordinates before it reaches the placement system, so the
+    /// sheet's staggering is only an authoring convention: it decides which drawn cells are
+    /// neighbours, not where the item may be placed. Pick the staggering the inventory uses and
+    /// what you draw is what you get.
+    ///
+    /// While <see cref="OverrideFootprint"/> is off the item has no hex footprint of its own and
+    /// its rectangular size is reused instead.
+    /// </summary>
+    [Serializable]
+    public class HexFootprintDefinition
+    {
+        [SerializeField, Tooltip("Author an explicit hex footprint. Off reuses the item's rectangular size.")]
+        private bool _overrideFootprint;
+
+        [SerializeField, Min(1), Tooltip("Cells across the authoring sheet.")]
+        private int _columns = 1;
+
+        [SerializeField, Min(1), Tooltip("Cells down the authoring sheet.")]
+        private int _rows = 1;
+
+        [SerializeField, Tooltip("Staggering of the authoring sheet. Row layouts are pointy-top hexes, Column layouts are flat-top.")]
+        private HexOffsetLayout _sheetLayout = HexOffsetLayout.OddRow;
+
+        [SerializeField] private bool[] _cells;
+
+        public bool OverrideFootprint => _overrideFootprint;
+        public int Columns => Mathf.Max(1, _columns);
+        public int Rows => Mathf.Max(1, _rows);
+        public HexOffsetLayout SheetLayout => _sheetLayout;
+
+        public bool GetCell(int column, int row)
+        {
+            int index = CellIndex(column, row);
+            // Unset mask cells default to occupied so a freshly authored footprint is the full sheet.
+            return _cells == null || index < 0 || index >= _cells.Length || _cells[index];
+        }
+
+        /// <summary>Axial cells of the authored mask. Empty when nothing is marked as occupied.</summary>
+        public IReadOnlyList<Vector2Int> GetAxialCells()
+        {
+            var result = new List<Vector2Int>();
+            for (int row = 0; row < Rows; row++)
+            {
+                for (int column = 0; column < Columns; column++)
+                {
+                    if (GetCell(column, row))
+                        result.Add(HexCoordinateUtility.ToAxial(new Vector2Int(column, row), _sheetLayout));
+                }
+            }
+
+            return result;
+        }
+
+        /// <summary>
+        /// Reads a rectangular footprint as if it had been drawn on this sheet, which is what an
+        /// item without an authored hex footprint falls back to.
+        /// </summary>
+        public IReadOnlyList<Vector2Int> ConvertToAxial(IReadOnlyList<Vector2Int> rectangularCells)
+        {
+            if (rectangularCells == null || rectangularCells.Count == 0)
+                return new[] { Vector2Int.zero };
+
+            var result = new Vector2Int[rectangularCells.Count];
+            for (int i = 0; i < rectangularCells.Count; i++)
+                result[i] = HexCoordinateUtility.ToAxial(rectangularCells[i], _sheetLayout);
+
+            return result;
+        }
+
+        /// <summary>
+        /// Resizes the mask to Columns * Rows, preserving overlapping cells and defaulting newly
+        /// exposed ones to occupied.
+        /// </summary>
+        public void EnsureMaskSize()
+        {
+            _columns = Mathf.Max(1, _columns);
+            _rows = Mathf.Max(1, _rows);
+
+            int expected = Columns * Rows;
+            if (_cells != null && _cells.Length == expected)
+                return;
+
+            int previousColumns = _cells != null && _cells.Length > 0 ? Mathf.Max(1, _cells.Length / Rows) : 0;
+            int previousRows = previousColumns > 0 ? _cells.Length / previousColumns : 0;
+
+            var resized = new bool[expected];
+            for (int i = 0; i < expected; i++)
+                resized[i] = true;
+
+            if (previousColumns > 0)
+            {
+                for (int row = 0; row < Mathf.Min(Rows, previousRows); row++)
+                {
+                    for (int column = 0; column < Mathf.Min(Columns, previousColumns); column++)
+                    {
+                        int previousIndex = row * previousColumns + column;
+                        if (previousIndex < _cells.Length)
+                            resized[row * Columns + column] = _cells[previousIndex];
+                    }
+                }
+            }
+
+            _cells = resized;
+        }
+
+        private int CellIndex(int column, int row)
+        {
+            if (column < 0 || column >= Columns || row < 0 || row >= Rows)
+                return -1;
+
+            return row * Columns + column;
+        }
+    }
+}

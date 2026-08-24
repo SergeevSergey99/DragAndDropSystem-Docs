@@ -2,7 +2,8 @@
   "name": "UDND.Examples.ShapedItems.Editor",
   "rootNamespace": "UDND.Examples.ShapedItems.Editor",
   "references": [
-    "UDND.Examples"
+    "UDND.Examples",
+    "UDND.Runtime"
   ],
   "includePlatforms": [
     "Editor"

@@ -31,6 +31,8 @@ namespace UDND.Tests
         private SlotManagementSettingsBase _slotManagementSettings = new FixedSlotManagementSettings();
         private bool _useGridTopology;
         private GridTopology _gridTopology = new GridTopology(1, 1);
+        private PlacementGridKind _gridKind = PlacementGridKind.Rectangular;
+        private HexOffsetLayout _hexOffsetLayout = HexOffsetLayout.OddRow;
         private string _name = "TestInventory";
         private int _preexistingSlotCount;
         private bool _invokeLifecycleStart = true;
@@ -74,7 +76,20 @@ namespace UDND.Tests
         public InventoryBuilder WithGridTopology(int columns, int rows)
         {
             _useGridTopology = true;
+            _gridKind = PlacementGridKind.Rectangular;
             _gridTopology = new GridTopology(columns, rows);
+            return this;
+        }
+
+        public InventoryBuilder WithHexGridTopology(
+            int columns,
+            int rows,
+            HexOffsetLayout offsetLayout = HexOffsetLayout.OddRow)
+        {
+            _useGridTopology = true;
+            _gridKind = PlacementGridKind.Hexagonal;
+            _gridTopology = new GridTopology(columns, rows);
+            _hexOffsetLayout = offsetLayout;
             return this;
         }
 
@@ -144,6 +159,8 @@ namespace UDND.Tests
             SetField(inventory, "_slotManagementSettings", _slotManagementSettings);
             SetField(inventory, "_useGridTopology", _useGridTopology);
             SetField(inventory, "_gridTopology", _gridTopology);
+            SetField(inventory, "_gridKind", _gridKind);
+            SetField(inventory, "_hexOffsetLayout", _hexOffsetLayout);
             if (_dropPolicy != null)
                 SetField(inventory, "_dropPolicy", _dropPolicy);
 
