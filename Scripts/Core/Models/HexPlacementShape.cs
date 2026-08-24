@@ -67,8 +67,9 @@ namespace UDND.Core
 
         private readonly IReadOnlyList<Vector2Int>[] _offsetsByOrientation;
 
-        public HexPlacementShape(IReadOnlyList<Vector2Int> axialCells)
+        public HexPlacementShape(IReadOnlyList<Vector2Int> axialCells, float spriteAngleOffsetDegrees = 0f)
         {
+            SpriteAngleOffsetDegrees = spriteAngleOffsetDegrees;
             var current = CopyCells(axialCells);
             _offsetsByOrientation = new IReadOnlyList<Vector2Int>[OrientationSteps];
 
@@ -85,6 +86,14 @@ namespace UDND.Core
         }
 
         public static HexPlacementShape One { get; } = new HexPlacementShape(new[] { Vector2Int.zero });
+
+        /// <summary>
+        /// Rotation applied to the item's artwork on top of its orientation angle, in degrees.
+        /// A footprint that runs diagonally across the hex grid — anything derived from a square
+        /// grid rectangle, for one — is drawn from a sprite that was never tilted to match, and
+        /// this is the correction. It affects drawing only, never which cells are covered.
+        /// </summary>
+        public float SpriteAngleOffsetDegrees { get; }
 
         /// <summary>
         /// Hex footprint to use for an arbitrary placement shape. Shapes that carry an authored hex

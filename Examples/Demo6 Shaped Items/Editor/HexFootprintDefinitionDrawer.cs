@@ -29,6 +29,7 @@ namespace UDND.Examples.ShapedItems.Editor
             var overrideProp = property.FindPropertyRelative("_overrideFootprint");
             float lineStep = EditorGUIUtility.singleLineHeight + EditorGUIUtility.standardVerticalSpacing;
             height += lineStep; // override toggle
+            height += lineStep; // sprite angle, which a derived footprint needs just as much
             if (!overrideProp.boolValue)
                 return height + lineStep; // help box
 
@@ -53,12 +54,17 @@ namespace UDND.Examples.ShapedItems.Editor
                 line.y += lineStep;
                 EditorGUI.PropertyField(line, overrideProp);
 
+                // Artwork rotation applies to derived footprints too — in fact those need it most,
+                // since a square-grid rectangle always lands diagonally on a hex grid.
+                line.y += lineStep;
+                EditorGUI.PropertyField(line, property.FindPropertyRelative("_spriteAngleOffset"));
+
                 if (!overrideProp.boolValue)
                 {
                     line.y += lineStep;
                     EditorGUI.LabelField(
                         line,
-                        "Derived from the rectangular size.",
+                        "Footprint derived from the rectangular size.",
                         EditorStyles.miniLabel);
                     return;
                 }

@@ -170,7 +170,7 @@ namespace UDND.UI
         public float GetRotation(Placement placement)
         {
             var topology = GetPlacementTopology();
-            return topology.GetVisualAngleDegrees(placement.Orientation);
+            return topology.GetSpriteAngleDegrees(placement.Shape, placement.Orientation);
         }
 
         /// <summary>

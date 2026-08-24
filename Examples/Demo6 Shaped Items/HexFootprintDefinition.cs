@@ -33,12 +33,21 @@ namespace UDND.Examples.ShapedItems
         [SerializeField, Tooltip("Staggering of the authoring sheet. Row layouts are pointy-top hexes, Column layouts are flat-top.")]
         private HexOffsetLayout _sheetLayout = HexOffsetLayout.OddRow;
 
+        [SerializeField, Range(-180f, 180f), Tooltip("Rotates the item's sprite on a hex grid only. A footprint derived from a square-grid rectangle runs diagonally, so upright artwork needs about -30 degrees to line up with its cells.")]
+        private float _spriteAngleOffset;
+
         [SerializeField] private bool[] _cells;
 
         public bool OverrideFootprint => _overrideFootprint;
         public int Columns => Mathf.Max(1, _columns);
         public int Rows => Mathf.Max(1, _rows);
         public HexOffsetLayout SheetLayout => _sheetLayout;
+
+        /// <summary>
+        /// Extra rotation for the item's artwork in hex inventories, in degrees. Placement is not
+        /// affected: this only turns the sprite so it follows the cells the item actually covers.
+        /// </summary>
+        public float SpriteAngleOffset => _spriteAngleOffset;
 
         public bool GetCell(int column, int row)
         {

@@ -17,7 +17,9 @@ namespace UDND.Examples.ShapedItems
             _placementShape = item != null
                 ? new DualTopologyPlacementShape(
                     new ComplexPlacementShape(item.GetOccupiedCells()),
-                    new HexPlacementShape(item.GetHexOccupiedCells()))
+                    new HexPlacementShape(
+                        item.GetHexOccupiedCells(),
+                        item.HexFootprint.SpriteAngleOffset))
                 : RectPlacementShape.One;
         }
 

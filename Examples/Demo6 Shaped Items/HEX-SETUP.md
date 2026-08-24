@@ -64,6 +64,31 @@ Every `ShapedItemExampleSO` (and `ComplexShapedItemExampleSO`) has a **Hex Footp
 An item carries both footprints at once; the target inventory's topology picks the one it needs, so
 the same asset can be dragged between a square inventory and a hex one.
 
+## Lining the artwork up with the cells
+
+Hex footprints often run diagonally. A square-grid 1x2 derives into a pair leaning south-east, which
+sits 60 degrees off horizontal, while the sprite was drawn pointing straight down — so the item
+covers two cells at an angle but looks upright.
+
+**Sprite Angle Offset** in the Hex Footprint section fixes that: it rotates the artwork on hex grids
+only, on top of the orientation, and never changes which cells are covered. It applies to derived
+footprints as well as authored ones, which is why it sits outside the Override toggle.
+
+For pointy-top (`Row`) layouts:
+
+| Artwork | Footprint runs | Offset |
+| --- | --- | --- |
+| upright (a 1xN rectangle) | south-east, 60 degrees | `30` |
+| horizontal (an Nx1 rectangle) | east, 0 degrees | `0` |
+| single cell or symmetric | no direction | `0` |
+
+The demo's Sword is set to `30`. Positive values turn the sprite counter-clockwise, matching Unity's
+Z rotation; the value follows the item as it is rotated, so one setting covers all six orientations.
+
+Under the hood this is `IInventoryTopology.GetSpriteAngleDegrees`, which only drawing code calls.
+`GetVisualAngleDegrees` stays untouched because orientations are projected between topologies by it,
+and artwork corrections must not leak into that.
+
 ## Rotation
 
 Hex inventories have six orientations of 60 degrees instead of four of 90. `RotateDragAction` is

@@ -53,7 +53,7 @@ namespace UDND.UI
             _iconImage.sprite = stack.Icon;
             _iconImage.color = _normalColor;
             _orientationAngle = entry.OrientationTopology
-                .GetVisualAngleDegrees(entry.Orientation);
+                .GetSpriteAngleDegrees(entry.Shape, entry.Orientation);
 
             if (_glowEffect != null)
             {

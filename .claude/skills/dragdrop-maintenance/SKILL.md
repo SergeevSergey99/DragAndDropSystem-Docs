@@ -150,7 +150,7 @@ grep -r "public.*interface\|public.*class" Scripts/Core/ Scripts/Inventories/ Sc
 - `Scripts/Inventories/IPlacementInventory.cs` - Topology-neutral placement contract
 - `Scripts/Core/Models/InventoryTopology.cs` - Slot and rect-grid topologies, orientation step utility
 - `Scripts/Core/Models/HexTopology.cs` - Hex topology and axial/offset coordinate conversions
-- `Scripts/Core/Models/HexPlacementShape.cs` - Hex footprints and their six 60-degree orientations
+- `Scripts/Core/Models/HexPlacementShape.cs` - Hex footprints and their six 60-degree orientations plus the sprite-angle correction
 - `Scripts/Inventories/Strategies/IStrategy.cs` - Explicit and automatic candidate contract
 - `Scripts/Inventories/InventoryRuntimeCapabilities.cs` - Runtime capabilities such as dynamic slot lifecycle
 - `Scripts/DataBinding/InventoryDataBindingBase.cs` - DataBinding base (direct notifications, sync, conversion)

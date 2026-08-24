@@ -16,6 +16,18 @@ namespace UDND.Core
         int Rotate(int orientation, int steps);
         float GetVisualAngleDegrees(int orientation);
         int GetOrientationForVisualAngleDegrees(float angle);
+
+        /// <summary>
+        /// Angle the item's artwork should be drawn at, which is not always the orientation angle:
+        /// on a hex grid a footprint can run diagonally while the sprite was drawn for a square
+        /// grid, so the shape may carry a correction on top of the orientation.
+        ///
+        /// Deliberately separate from <see cref="GetVisualAngleDegrees"/>, which defines the
+        /// orientation step itself and is what orientations are projected between topologies by —
+        /// artwork corrections must never leak into that. Only drawing code calls this.
+        /// </summary>
+        float GetSpriteAngleDegrees(IPlacementShape shape, int orientation)
+            => GetVisualAngleDegrees(orientation);
         Vector2Int RotateOffset(
             Vector2Int offset,
             IPlacementShape shape,
@@ -269,6 +281,9 @@ namespace UDND.Core
 
         public int GetOrientationForVisualAngleDegrees(float angle)
             => _inner.GetOrientationForVisualAngleDegrees(angle);
+
+        public float GetSpriteAngleDegrees(IPlacementShape shape, int orientation)
+            => _inner.GetSpriteAngleDegrees(shape, orientation);
 
         public Vector2Int RotateOffset(
             Vector2Int offset,

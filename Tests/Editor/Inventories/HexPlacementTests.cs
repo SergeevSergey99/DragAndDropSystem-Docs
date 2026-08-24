@@ -104,6 +104,91 @@ namespace UDND.Tests.Inventories
         }
 
         [Test]
+        public void SpriteAngle_AddsTheFootprintCorrectionOnTopOfTheOrientation()
+        {
+            var topology = new HexGridTopology(6, 6);
+            // A square-grid 1x2 derives into a pair leaning south-east, which sits 60 degrees off
+            // horizontal while the artwork points straight down; +30 turns the sprite onto it.
+            var shape = new HexPlacementShape(
+                new[] { Vector2Int.zero, new Vector2Int(0, 1) },
+                spriteAngleOffsetDegrees: 30f);
+
+            for (int orientation = 0; orientation < 6; orientation++)
+            {
+                Assert.AreEqual(
+                    -60f * orientation + 30f,
+                    topology.GetSpriteAngleDegrees(shape, orientation),
+                    0.001f,
+                    $"Orientation {orientation} lost the sprite correction");
+            }
+        }
+
+        [Test]
+        public void SpriteAngle_LeavesOrientationProjectionAlone()
+        {
+            var topology = new HexGridTopology(6, 6);
+            var tilted = new HexPlacementShape(new[] { Vector2Int.zero }, spriteAngleOffsetDegrees: 30f);
+
+            // The artwork correction must not leak into the angle orientations are projected by,
+            // or an item would drift a step every time it crossed between topologies.
+            for (int orientation = 0; orientation < 6; orientation++)
+            {
+                Assert.AreEqual(-60f * orientation, topology.GetVisualAngleDegrees(orientation), 0.001f);
+                Assert.AreEqual(
+                    orientation,
+                    OrientationStepUtility.Project(topology, orientation, topology),
+                    $"Orientation {orientation} did not survive a round trip");
+            }
+
+            Assert.AreEqual(30f, topology.GetSpriteAngleDegrees(tilted, 0), 0.001f);
+        }
+
+        [Test]
+        public void SpriteAngle_DefaultsToTheOrientationAngleWithoutACorrection()
+        {
+            var hexTopology = new HexGridTopology(6, 6);
+            var plainHexShape = new HexPlacementShape(new[] { Vector2Int.zero, new Vector2Int(1, 0) });
+
+            Assert.AreEqual(
+                hexTopology.GetVisualAngleDegrees(2),
+                hexTopology.GetSpriteAngleDegrees(plainHexShape, 2),
+                0.001f);
+
+            // Square grids have no notion of a tilted footprint and fall back to the interface default.
+            IInventoryTopology rectTopology = new RectGridTopology(4, 4);
+            Assert.AreEqual(
+                rectTopology.GetVisualAngleDegrees(1),
+                rectTopology.GetSpriteAngleDegrees(new RectPlacementShape(2, 1), 1),
+                0.001f);
+        }
+
+        [Test]
+        public void SpriteAngle_SurvivesTheSlotCountLimitedWrapper()
+        {
+            // Inventories always wrap their topology, so the correction has to be forwarded or it
+            // would work in isolation and vanish in a real inventory.
+            IInventoryTopology wrapped = new SlotCountLimitedTopology(new HexGridTopology(6, 6), 36);
+            var shape = new HexPlacementShape(new[] { Vector2Int.zero }, spriteAngleOffsetDegrees: 30f);
+
+            Assert.AreEqual(30f, wrapped.GetSpriteAngleDegrees(shape, 0), 0.001f);
+            Assert.AreEqual(-30f, wrapped.GetSpriteAngleDegrees(shape, 1), 0.001f);
+        }
+
+        [Test]
+        public void SpriteAngle_ReachesTheTopologyThroughTheItemAdapter()
+        {
+            var adapter = new HexShapeAdapter(
+                "sword",
+                new[] { Vector2Int.zero, new Vector2Int(0, 1) },
+                spriteAngleOffsetDegrees: 30f);
+
+            IInventoryTopology topology = new SlotCountLimitedTopology(new HexGridTopology(6, 6), 36);
+            var shape = PlacementShapeUtility.Resolve(adapter);
+
+            Assert.AreEqual(30f, topology.GetSpriteAngleDegrees(shape, 0), 0.001f);
+        }
+
+        [Test]
         public void PlacementShape_KeepsCellCountAcrossAllOrientations()
         {
             var shape = new HexPlacementShape(new[]
@@ -440,13 +525,16 @@ namespace UDND.Tests.Inventories
         // a topology is handed when it resolves covered cells.
         private sealed class HexShapeAdapter : IItemAdapter, IItemPlacementShapeProvider
         {
-            public HexShapeAdapter(string itemId, IReadOnlyList<Vector2Int> axialCells)
+            public HexShapeAdapter(
+                string itemId,
+                IReadOnlyList<Vector2Int> axialCells,
+                float spriteAngleOffsetDegrees = 0f)
             {
                 ItemId = itemId;
                 DisplayName = itemId;
                 PlacementShape = new DualTopologyPlacementShape(
                     RectPlacementShape.One,
-                    new HexPlacementShape(axialCells));
+                    new HexPlacementShape(axialCells, spriteAngleOffsetDegrees));
             }
 
             public string ItemId { get; }

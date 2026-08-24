@@ -100,7 +100,7 @@ namespace UDND.UI
                 _iconImage.rectTransform.localEulerAngles = new Vector3(
                     0f,
                     0f,
-                    entry.OrientationTopology.GetVisualAngleDegrees(entry.Orientation));
+                    entry.OrientationTopology.GetSpriteAngleDegrees(entry.Shape, entry.Orientation));
             }
         }
 
