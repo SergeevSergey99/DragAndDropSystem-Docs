@@ -85,6 +85,11 @@ For pointy-top (`Row`) layouts:
 The demo's Sword is set to `30`. Positive values turn the sprite counter-clockwise, matching Unity's
 Z rotation; the value follows the item as it is rotated, so one setting covers all six orientations.
 
+With **Override Footprint** on, the inspector previews the result: the hex cells stay put and the
+icon turns over them, the same way slots sit on the lattice while the sprite rotates in game. Dial
+the offset until the artwork covers the cells you painted. With Override off there is no hex grid to
+preview against, so check that case in the scene.
+
 Under the hood this is `IInventoryTopology.GetSpriteAngleDegrees`, which only drawing code calls.
 `GetVisualAngleDegrees` stays untouched because orientations are projected between topologies by it,
 and artwork corrections must not leak into that.

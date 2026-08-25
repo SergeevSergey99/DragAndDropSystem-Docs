@@ -35,7 +35,7 @@ namespace UDND.Examples.ShapedItems.Editor
 
             height += lineStep * 3; // columns, rows, sheet layout
             height += lineStep; // section label
-            height += GetGridSize(property).y + EditorGUIUtility.standardVerticalSpacing;
+            height += GetPreviewSize(property).y + EditorGUIUtility.standardVerticalSpacing;
             return height;
         }
 
@@ -90,13 +90,18 @@ namespace UDND.Examples.ShapedItems.Editor
 
                 var layout = (HexOffsetLayout)sheetLayoutProp.enumValueIndex;
                 var gridSize = GetGridSize(layout, columns, rows);
+                float spriteAngle = property.FindPropertyRelative("_spriteAngleOffset").floatValue;
+
+                // A turned icon sweeps a larger box than the sheet; the reserved row grows to fit it
+                // so the preview cannot spill over the controls below.
+                var previewSize = GetPreviewSize(gridSize, spriteAngle);
                 var gridRect = new Rect(
-                    EditorGUI.IndentedRect(line).x,
-                    line.y + lineStep,
+                    EditorGUI.IndentedRect(line).x + (previewSize.x - gridSize.x) * 0.5f,
+                    line.y + lineStep + (previewSize.y - gridSize.y) * 0.5f,
                     gridSize.x,
                     gridSize.y);
 
-                DrawGrid(gridRect, layout, columns, rows, cellsProp, ResolveIcon(property));
+                DrawGrid(gridRect, layout, columns, rows, cellsProp, ResolveIcon(property), spriteAngle);
             }
         }
 
@@ -106,11 +111,25 @@ namespace UDND.Examples.ShapedItems.Editor
             int columns,
             int rows,
             SerializedProperty cellsProp,
-            Sprite icon)
+            Sprite icon,
+            float spriteAngle)
         {
-            // Icon spans the whole sheet so painted cells line up with the artwork.
+            // Icon spans the whole sheet so painted cells line up with the artwork. The cells stay
+            // put and only the icon turns, matching the game: slots sit on the lattice and the
+            // sprite rotates over them.
             if (icon != null)
+            {
+                var previousMatrix = GUI.matrix;
+                if (!Mathf.Approximately(spriteAngle, 0f))
+                {
+                    // IMGUI has Y pointing down, so a positive GUI rotation reads clockwise on
+                    // screen — the opposite of the RectTransform Z rotation the game applies.
+                    GUIUtility.RotateAroundPivot(-spriteAngle, gridRect.center);
+                }
+
                 HexFootprintGUI.DrawSprite(gridRect, icon);
+                GUI.matrix = previousMatrix;
+            }
 
             var cellSize = GetCellSize(layout);
             var step = HexCoordinateUtility.GetCellStep(layout, cellSize, new Vector2(CellGap, CellGap));
@@ -161,6 +180,30 @@ namespace UDND.Examples.ShapedItems.Editor
             int columns = Mathf.Max(1, property.FindPropertyRelative("_columns").intValue);
             int rows = Mathf.Max(1, property.FindPropertyRelative("_rows").intValue);
             return GetGridSize(layout, columns, rows);
+        }
+
+        private static Vector2 GetPreviewSize(SerializedProperty property)
+            => GetPreviewSize(
+                GetGridSize(property),
+                property.FindPropertyRelative("_spriteAngleOffset").floatValue);
+
+        /// <summary>
+        /// Room the preview needs: the sheet itself, or the box a turned icon sweeps out, whichever
+        /// is larger. Both axes of the rotated box are needed because the icon spans the sheet.
+        /// </summary>
+        private static Vector2 GetPreviewSize(Vector2 gridSize, float spriteAngle)
+        {
+            if (Mathf.Approximately(spriteAngle, 0f))
+                return gridSize;
+
+            float radians = spriteAngle * Mathf.Deg2Rad;
+            float cos = Mathf.Abs(Mathf.Cos(radians));
+            float sin = Mathf.Abs(Mathf.Sin(radians));
+            var rotated = new Vector2(
+                gridSize.x * cos + gridSize.y * sin,
+                gridSize.x * sin + gridSize.y * cos);
+
+            return Vector2.Max(gridSize, rotated);
         }
 
         private static Vector2 GetGridSize(HexOffsetLayout layout, int columns, int rows)
