@@ -16,4 +16,11 @@ MonoBehaviour:
   _icon: {fileID: 21300000, guid: 323edbaba2c93ac4bb2f3f5281fcad37, type: 3}
   _width: 3
   _height: 3
+  _hexFootprint:
+    _overrideFootprint: 0
+    _columns: 1
+    _rows: 1
+    _sheetLayout: 0
+    _spriteAngleOffset: 0
+    _cells: 01
   _cells: 010101000100010000

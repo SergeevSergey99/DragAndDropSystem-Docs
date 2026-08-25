@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UDND.Core;
 using UDND.Examples.ShapedItems;
 using UnityEditor;
@@ -30,12 +31,16 @@ namespace UDND.Examples.ShapedItems.Editor
             float lineStep = EditorGUIUtility.singleLineHeight + EditorGUIUtility.standardVerticalSpacing;
             height += lineStep; // override toggle
             height += lineStep; // sprite angle, which a derived footprint needs just as much
-            if (!overrideProp.boolValue)
-                return height + lineStep; // help box
-
-            height += lineStep * 3; // columns, rows, sheet layout
+            height += lineStep; // sheet layout, which shapes the derived footprint too
+            height += overrideProp.boolValue ? lineStep * 2 : 0f; // columns, rows
             height += lineStep; // section label
-            height += GetPreviewSize(property).y + EditorGUIUtility.standardVerticalSpacing;
+
+            var gridSize = overrideProp.boolValue
+                ? GetGridSize(property)
+                : GetDerivedFootprint(property).GridSize;
+
+            height += GetPreviewSize(gridSize, GetSpriteAngle(property)).y +
+                      EditorGUIUtility.standardVerticalSpacing;
             return height;
         }
 
@@ -59,27 +64,38 @@ namespace UDND.Examples.ShapedItems.Editor
                 line.y += lineStep;
                 EditorGUI.PropertyField(line, property.FindPropertyRelative("_spriteAngleOffset"));
 
+                // The sheet layout shapes the derived footprint as well as the authored one: it is
+                // what the rectangle's cells are read through, so it stays visible either way.
+                var sheetLayoutProp = property.FindPropertyRelative("_sheetLayout");
+                line.y += lineStep;
+                EditorGUI.PropertyField(line, sheetLayoutProp);
+
+                var layout = (HexOffsetLayout)sheetLayoutProp.enumValueIndex;
+                float spriteAngle = property.FindPropertyRelative("_spriteAngleOffset").floatValue;
+                var icon = ResolveIcon(property);
+
                 if (!overrideProp.boolValue)
                 {
                     line.y += lineStep;
                     EditorGUI.LabelField(
                         line,
-                        "Footprint derived from the rectangular size.",
-                        EditorStyles.miniLabel);
+                        "Derived from the rectangular size (read-only)",
+                        EditorStyles.boldLabel);
+
+                    var derived = GetDerivedFootprint(property);
+                    var derivedRect = ReservePreviewRect(line, lineStep, derived.GridSize, spriteAngle);
+                    DrawFootprint(derivedRect, layout, derived.Cells, icon, spriteAngle);
                     return;
                 }
 
                 var columnsProp = property.FindPropertyRelative("_columns");
                 var rowsProp = property.FindPropertyRelative("_rows");
-                var sheetLayoutProp = property.FindPropertyRelative("_sheetLayout");
                 var cellsProp = property.FindPropertyRelative("_cells");
 
                 line.y += lineStep;
                 EditorGUI.PropertyField(line, columnsProp);
                 line.y += lineStep;
                 EditorGUI.PropertyField(line, rowsProp);
-                line.y += lineStep;
-                EditorGUI.PropertyField(line, sheetLayoutProp);
 
                 int columns = Mathf.Max(1, columnsProp.intValue);
                 int rows = Mathf.Max(1, rowsProp.intValue);
@@ -88,21 +104,26 @@ namespace UDND.Examples.ShapedItems.Editor
                 line.y += lineStep;
                 EditorGUI.LabelField(line, "Hex footprint (click cells to toggle)", EditorStyles.boldLabel);
 
-                var layout = (HexOffsetLayout)sheetLayoutProp.enumValueIndex;
                 var gridSize = GetGridSize(layout, columns, rows);
-                float spriteAngle = property.FindPropertyRelative("_spriteAngleOffset").floatValue;
+                var gridRect = ReservePreviewRect(line, lineStep, gridSize, spriteAngle);
 
-                // A turned icon sweeps a larger box than the sheet; the reserved row grows to fit it
-                // so the preview cannot spill over the controls below.
-                var previewSize = GetPreviewSize(gridSize, spriteAngle);
-                var gridRect = new Rect(
-                    EditorGUI.IndentedRect(line).x + (previewSize.x - gridSize.x) * 0.5f,
-                    line.y + lineStep + (previewSize.y - gridSize.y) * 0.5f,
-                    gridSize.x,
-                    gridSize.y);
-
-                DrawGrid(gridRect, layout, columns, rows, cellsProp, ResolveIcon(property), spriteAngle);
+                DrawGrid(gridRect, layout, columns, rows, cellsProp, icon, spriteAngle);
             }
+        }
+
+        /// <summary>
+        /// Places the grid inside the row reserved for it. A turned icon sweeps a larger box than
+        /// the sheet, so the row grows and the grid is centred in it, keeping the preview from
+        /// spilling over the controls below.
+        /// </summary>
+        private static Rect ReservePreviewRect(Rect line, float lineStep, Vector2 gridSize, float spriteAngle)
+        {
+            var previewSize = GetPreviewSize(gridSize, spriteAngle);
+            return new Rect(
+                EditorGUI.IndentedRect(line).x + (previewSize.x - gridSize.x) * 0.5f,
+                line.y + lineStep + (previewSize.y - gridSize.y) * 0.5f,
+                gridSize.x,
+                gridSize.y);
         }
 
         private static void DrawGrid(
@@ -114,22 +135,8 @@ namespace UDND.Examples.ShapedItems.Editor
             Sprite icon,
             float spriteAngle)
         {
-            // Icon spans the whole sheet so painted cells line up with the artwork. The cells stay
-            // put and only the icon turns, matching the game: slots sit on the lattice and the
-            // sprite rotates over them.
-            if (icon != null)
-            {
-                var previousMatrix = GUI.matrix;
-                if (!Mathf.Approximately(spriteAngle, 0f))
-                {
-                    // IMGUI has Y pointing down, so a positive GUI rotation reads clockwise on
-                    // screen — the opposite of the RectTransform Z rotation the game applies.
-                    GUIUtility.RotateAroundPivot(-spriteAngle, gridRect.center);
-                }
-
-                HexFootprintGUI.DrawSprite(gridRect, icon);
-                GUI.matrix = previousMatrix;
-            }
+            // Icon spans the whole sheet so painted cells line up with the artwork.
+            DrawRotatedIcon(gridRect, icon, spriteAngle);
 
             var cellSize = GetCellSize(layout);
             var step = HexCoordinateUtility.GetCellStep(layout, cellSize, new Vector2(CellGap, CellGap));
@@ -168,6 +175,121 @@ namespace UDND.Examples.ShapedItems.Editor
             }
         }
 
+        private readonly struct DerivedFootprint
+        {
+            public DerivedFootprint(List<Vector2Int> cells, Vector2 gridSize)
+            {
+                Cells = cells;
+                GridSize = gridSize;
+            }
+
+            public List<Vector2Int> Cells { get; }
+            public Vector2 GridSize { get; }
+        }
+
+        /// <summary>
+        /// The footprint an item without an authored mask actually gets, read straight off the item
+        /// through <see cref="ShapedItemExampleSO.GetHexOccupiedCells"/> rather than re-deriving it
+        /// here, so the preview cannot drift from what the game places.
+        /// </summary>
+        private static DerivedFootprint GetDerivedFootprint(SerializedProperty property)
+        {
+            var layout = (HexOffsetLayout)property.FindPropertyRelative("_sheetLayout").enumValueIndex;
+            var cells = new List<Vector2Int>();
+
+            if (property.serializedObject.targetObject is ShapedItemExampleSO item)
+            {
+                var axialCells = item.GetHexOccupiedCells();
+                for (int i = 0; i < axialCells.Count; i++)
+                    cells.Add(HexCoordinateUtility.ToOffset(axialCells[i], layout));
+            }
+
+            if (cells.Count == 0)
+                cells.Add(Vector2Int.zero);
+
+            return new DerivedFootprint(cells, NormalizeToSheet(cells, layout));
+        }
+
+        /// <summary>
+        /// Shifts the cells so the sheet starts at the origin, and returns the size they span.
+        /// The staggered axis is shifted by an even number of lines only: moving a footprint by one
+        /// line flips which of its cells sit half a step over, which would redraw it as a different
+        /// shape than the one the item really occupies.
+        /// </summary>
+        private static Vector2 NormalizeToSheet(List<Vector2Int> cells, HexOffsetLayout layout)
+        {
+            int minColumn = int.MaxValue;
+            int minRow = int.MaxValue;
+            for (int i = 0; i < cells.Count; i++)
+            {
+                minColumn = Mathf.Min(minColumn, cells[i].x);
+                minRow = Mathf.Min(minRow, cells[i].y);
+            }
+
+            bool pointyTop = HexCoordinateUtility.IsPointyTop(layout);
+            int columnShift = pointyTop ? minColumn : FloorToEven(minColumn);
+            int rowShift = pointyTop ? FloorToEven(minRow) : minRow;
+
+            int columns = 1;
+            int rows = 1;
+            for (int i = 0; i < cells.Count; i++)
+            {
+                cells[i] -= new Vector2Int(columnShift, rowShift);
+                columns = Mathf.Max(columns, cells[i].x + 1);
+                rows = Mathf.Max(rows, cells[i].y + 1);
+            }
+
+            return GetGridSize(layout, columns, rows);
+        }
+
+        // Largest even number that is still <= value, negatives included.
+        private static int FloorToEven(int value) => value - (value & 1);
+
+        private static void DrawFootprint(
+            Rect gridRect,
+            HexOffsetLayout layout,
+            List<Vector2Int> cells,
+            Sprite icon,
+            float spriteAngle)
+        {
+            DrawRotatedIcon(gridRect, icon, spriteAngle);
+
+            if (Event.current.type != EventType.Repaint)
+                return;
+
+            var cellSize = GetCellSize(layout);
+            var step = HexCoordinateUtility.GetCellStep(layout, cellSize, new Vector2(CellGap, CellGap));
+
+            for (int i = 0; i < cells.Count; i++)
+            {
+                var offset = HexCoordinateUtility.GetCellPosition(cells[i], layout, step);
+                var cellRect = new Rect(gridRect.x + offset.x, gridRect.y + offset.y, cellSize.x, cellSize.y);
+                HexFootprintGUI.DrawHexOutline(cellRect, layout, OutlineColor);
+            }
+        }
+
+        // Cells stay put and only the icon turns, matching the game: slots sit on the lattice and
+        // the sprite rotates over them.
+        private static void DrawRotatedIcon(Rect gridRect, Sprite icon, float spriteAngle)
+        {
+            if (icon == null)
+                return;
+
+            var previousMatrix = GUI.matrix;
+            if (!Mathf.Approximately(spriteAngle, 0f))
+            {
+                // IMGUI has Y pointing down, so a positive GUI rotation reads clockwise on screen —
+                // the opposite of the RectTransform Z rotation the game applies.
+                GUIUtility.RotateAroundPivot(-spriteAngle, gridRect.center);
+            }
+
+            HexFootprintGUI.DrawSprite(gridRect, icon);
+            GUI.matrix = previousMatrix;
+        }
+
+        private static float GetSpriteAngle(SerializedProperty property)
+            => property.FindPropertyRelative("_spriteAngleOffset").floatValue;
+
         private static Sprite ResolveIcon(SerializedProperty property)
         {
             var iconProp = property.serializedObject.FindProperty("_icon");
@@ -181,11 +303,6 @@ namespace UDND.Examples.ShapedItems.Editor
             int rows = Mathf.Max(1, property.FindPropertyRelative("_rows").intValue);
             return GetGridSize(layout, columns, rows);
         }
-
-        private static Vector2 GetPreviewSize(SerializedProperty property)
-            => GetPreviewSize(
-                GetGridSize(property),
-                property.FindPropertyRelative("_spriteAngleOffset").floatValue);
 
         /// <summary>
         /// Room the preview needs: the sheet itself, or the box a turned icon sweeps out, whichever

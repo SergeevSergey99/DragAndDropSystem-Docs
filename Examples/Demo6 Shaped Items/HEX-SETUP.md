@@ -85,10 +85,17 @@ For pointy-top (`Row`) layouts:
 The demo's Sword is set to `30`. Positive values turn the sprite counter-clockwise, matching Unity's
 Z rotation; the value follows the item as it is rotated, so one setting covers all six orientations.
 
-With **Override Footprint** on, the inspector previews the result: the hex cells stay put and the
-icon turns over them, the same way slots sit on the lattice while the sprite rotates in game. Dial
-the offset until the artwork covers the cells you painted. With Override off there is no hex grid to
-preview against, so check that case in the scene.
+The inspector previews the result either way: the hex cells stay put and the icon turns over them,
+the same way slots sit on the lattice while the sprite rotates in game. Dial the offset until the
+artwork covers the cells.
+
+With **Override Footprint** off the preview is read-only and shows the derived footprint — the
+rectangle read onto the hex sheet, which is where the diagonal comes from. It is taken straight from
+`GetHexOccupiedCells()`, the same call the adapter makes, so it cannot drift from what the game
+places. With Override on the cells become clickable.
+
+**Sheet Layout** stays visible in both modes because it shapes the derived footprint too: it is the
+staggering the rectangle's cells are read through.
 
 Under the hood this is `IInventoryTopology.GetSpriteAngleDegrees`, which only drawing code calls.
 `GetVisualAngleDegrees` stays untouched because orientations are projected between topologies by it,
