@@ -79,8 +79,8 @@ namespace UDND.UI
             _rectTransform.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical, size.y);
         }
 
-        // Size as if the item were at orientation 0: one cell times the shape's orientation-0 bounds.
-        // ApplyOrientation then rotates the icon to the current orientation.
+        // Size as if the item were at orientation 0: one cell times the shape's orientation-0 bounds,
+        // trimmed by the item's insets. ApplyOrientation then rotates the icon to the current one.
         private Vector2 ResolveSourceSize(DragEntry entry)
         {
             if (!TryGetSlotSize(entry.SourceBaseSlot, out var cellSize))
@@ -90,18 +90,25 @@ namespace UDND.UI
             if (bounds.x <= 0 || bounds.y <= 0)
                 return cellSize;
 
-            return new Vector2(cellSize.x * bounds.x, cellSize.y * bounds.y);
+            var size = new Vector2(cellSize.x * bounds.x, cellSize.y * bounds.y);
+            var insets = entry.OrientationTopology.GetSpriteTransform(entry.Shape, entry.Orientation).Insets;
+            return size - insets.GetSizeReduction(cellSize);
         }
 
         private void ApplyOrientation(DragEntry entry)
         {
-            if (_iconImage != null)
-            {
-                _iconImage.rectTransform.localEulerAngles = new Vector3(
-                    0f,
-                    0f,
-                    entry.OrientationTopology.GetSpriteAngleDegrees(entry.Shape, entry.Orientation));
-            }
+            if (_iconImage == null)
+                return;
+
+            var spriteTransform = entry.OrientationTopology.GetSpriteTransform(entry.Shape, entry.Orientation);
+            var iconRect = _iconImage.rectTransform;
+            iconRect.localEulerAngles = new Vector3(0f, 0f, spriteTransform.AngleDegrees);
+
+            // Shrinking the visual around the cursor already handles evenly trimmed edges; only the
+            // difference between opposite edges still has to move the artwork.
+            iconRect.anchoredPosition = TryGetSlotSize(entry.SourceBaseSlot, out var cellSize)
+                ? spriteTransform.Insets.GetCenterShift(cellSize)
+                : Vector2.zero;
         }
 
         private bool TryGetSlotSize(BaseSlot slot, out Vector2 size)

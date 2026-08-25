@@ -21,6 +21,7 @@ size went from 100 to 71, so the 8x8 grid keeps the same proportion inside its s
 | --- | --- |
 | `HexGridTopology`, `HexCoordinateUtility`, `HexOffsetLayout` | `Scripts/Core/Models/HexTopology.cs` |
 | `HexPlacementShape`, `IHexPlacementShapeProvider` | `Scripts/Core/Models/HexPlacementShape.cs` |
+| `PlacementSpriteTransform` (draw-time artwork corrections) | `Scripts/Core/Models/PlacementSpriteTransform.cs` |
 | `Grid Kind` / `Hex Offset Layout` inventory settings | `Scripts/Inventories/UniversalInventory.cs` |
 | `HexGridLayoutGroup` (hex counterpart of `GridLayoutGroup`) | `Scripts/UI/HexGridLayoutGroup.cs` |
 | Per-item hex footprint | `HexFootprintDefinition.cs` + its inspector in `Editor/` |
@@ -70,24 +71,39 @@ Hex footprints often run diagonally. A square-grid 1x2 derives into a pair leani
 sits 60 degrees off horizontal, while the sprite was drawn pointing straight down — so the item
 covers two cells at an angle but looks upright.
 
-**Sprite Angle Offset** in the Hex Footprint section fixes that: it rotates the artwork on hex grids
-only, on top of the orientation, and never changes which cells are covered. It applies to derived
-footprints as well as authored ones, which is why it sits outside the Override toggle.
+The Hex Footprint section carries two corrections for this, both applying on hex grids only, on top
+of the orientation, and neither changing which cells are covered:
 
-For pointy-top (`Row`) layouts:
+- **Sprite Angle Offset** — degrees to turn the artwork by. Positive turns counter-clockwise,
+  matching Unity's Z rotation.
+- **Sprite Insets (cells)** — trims the box the artwork is drawn into, one edge at a time. That box
+  is otherwise the bounding box of the covered slots, taken from their *outer* edges, which on a hex
+  grid reaches well past the hexes themselves. `L 0.5` starts the artwork at the middle of the
+  leftmost cell; negative values let it spill outward. Measured in cells, so `1` is always one slot
+  whatever the slot's pixel size, and unlike a screen-space nudge the insets change the drawn size,
+  not just the position.
 
-| Artwork | Footprint runs | Offset |
+Both apply to derived footprints as well as authored ones, which is why they sit outside the
+Override toggle. They travel together as a `PlacementSpriteTransform`, so a further correction can
+be added later without changing any draw site's signature.
+
+Insets apply where the artwork is sized from cells: the placement overlay and `SourceSizedDragVisual`.
+`DefaultDragVisual` and `FancyDragVisual` draw at a fixed prefab size, so they take only the angle.
+
+Angles for pointy-top (`Row`) layouts:
+
+| Artwork | Footprint runs | Sprite Angle Offset |
 | --- | --- | --- |
 | upright (a 1xN rectangle) | south-east, 60 degrees | `30` |
 | horizontal (an Nx1 rectangle) | east, 0 degrees | `0` |
 | single cell or symmetric | no direction | `0` |
 
-The demo's Sword is set to `30`. Positive values turn the sprite counter-clockwise, matching Unity's
-Z rotation; the value follows the item as it is rotated, so one setting covers all six orientations.
+The demo's Sword uses `30` and no insets. The angle follows the item as it turns, so one value
+covers all six orientations; insets describe the artwork's own box and stay put.
 
 The inspector previews the result either way: the hex cells stay put and the icon turns over them,
-the same way slots sit on the lattice while the sprite rotates in game. Dial the offset until the
-artwork covers the cells.
+the same way slots sit on the lattice while the sprite is trimmed and turned over them. Dial the
+angle and the insets until the artwork covers the cells.
 
 With **Override Footprint** off the preview is read-only and shows the derived footprint — the
 rectangle read onto the hex sheet, which is where the diagonal comes from. It is taken straight from
@@ -97,7 +113,7 @@ places. With Override on the cells become clickable.
 **Sheet Layout** stays visible in both modes because it shapes the derived footprint too: it is the
 staggering the rectangle's cells are read through.
 
-Under the hood this is `IInventoryTopology.GetSpriteAngleDegrees`, which only drawing code calls.
+Under the hood this is `IInventoryTopology.GetSpriteTransform`, which only drawing code calls.
 `GetVisualAngleDegrees` stays untouched because orientations are projected between topologies by it,
 and artwork corrections must not leak into that.
 

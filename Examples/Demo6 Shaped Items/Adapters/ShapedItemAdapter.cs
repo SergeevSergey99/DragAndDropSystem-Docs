@@ -19,7 +19,7 @@ namespace UDND.Examples.ShapedItems
                     new ComplexPlacementShape(item.GetOccupiedCells()),
                     new HexPlacementShape(
                         item.GetHexOccupiedCells(),
-                        item.HexFootprint.SpriteAngleOffset))
+                        item.HexFootprint.SpriteTransform))
                 : RectPlacementShape.One;
         }
 

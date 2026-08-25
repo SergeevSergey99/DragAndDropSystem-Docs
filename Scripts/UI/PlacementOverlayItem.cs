@@ -30,7 +30,7 @@ namespace UDND.UI
         public PlacementOverlayRenderState CurrentState { get; private set; }
        
         private IReadOnlyList<BaseSlot> _coveredSlots => _parentOverlay.CollectCoveredSlots(CurrentPlacement);
-        private float _rotation => _parentOverlay.GetRotation(CurrentPlacement);
+        private PlacementSpriteTransform _spriteTransform => _parentOverlay.GetSpriteTransform(CurrentPlacement);
 
         PlacementOverlay _parentOverlay;
         
@@ -49,7 +49,10 @@ namespace UDND.UI
             CurrentPlacement = placement;
             CurrentState = state;
             _image.sprite = placement?.Stack?.Icon;
-            _image.transform.localEulerAngles = new Vector3(0, 0, _rotation);
+
+            // Only the rotation is applied here: the insets already shaped this item's rect in
+            // PlacementOverlay, and the image follows that rect.
+            _image.transform.localEulerAngles = new Vector3(0, 0, _spriteTransform.AngleDegrees);
 
             switch (state)
             {

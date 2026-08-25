@@ -33,8 +33,11 @@ namespace UDND.Examples.ShapedItems
         [SerializeField, Tooltip("Staggering of the authoring sheet. Row layouts are pointy-top hexes, Column layouts are flat-top.")]
         private HexOffsetLayout _sheetLayout = HexOffsetLayout.OddRow;
 
-        [SerializeField, Range(-180f, 180f), Tooltip("Rotates the item's sprite on a hex grid only. A footprint derived from a square-grid rectangle runs diagonally, so upright artwork needs about -30 degrees to line up with its cells.")]
+        [SerializeField, Range(-180f, 180f), Tooltip("Rotates the item's sprite on a hex grid only. A footprint derived from a square-grid rectangle runs diagonally, so upright artwork needs about 30 degrees to line up with its cells.")]
         private float _spriteAngleOffset;
+
+        [SerializeField, Tooltip("Trims the box the sprite is drawn into, per edge, measured in cells. The box comes from the covered slots' outer edges, which on a hex grid reach past the cells; 0.5 on the left starts the artwork at the middle of the leftmost cell. Negative lets it spill outward.")]
+        private PlacementSpriteInsets _spriteInsets;
 
         [SerializeField] private bool[] _cells;
 
@@ -48,6 +51,15 @@ namespace UDND.Examples.ShapedItems
         /// affected: this only turns the sprite so it follows the cells the item actually covers.
         /// </summary>
         public float SpriteAngleOffset => _spriteAngleOffset;
+
+        /// <summary>
+        /// Per-edge trim of the box the artwork is drawn into, in cells. Placement is not affected.
+        /// </summary>
+        public PlacementSpriteInsets SpriteInsets => _spriteInsets;
+
+        /// <summary>Both artwork corrections in the form the placement system consumes.</summary>
+        public PlacementSpriteTransform SpriteTransform
+            => new PlacementSpriteTransform(_spriteAngleOffset, _spriteInsets);
 
         public bool GetCell(int column, int row)
         {

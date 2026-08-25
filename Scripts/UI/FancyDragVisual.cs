@@ -52,8 +52,12 @@ namespace UDND.UI
 
             _iconImage.sprite = stack.Icon;
             _iconImage.color = _normalColor;
+
+            // Only the angle applies here, feeding the sway animation below: this visual draws at a
+            // fixed prefab size, so insets measured in cells have nothing to bite on.
             _orientationAngle = entry.OrientationTopology
-                .GetSpriteAngleDegrees(entry.Shape, entry.Orientation);
+                .GetSpriteTransform(entry.Shape, entry.Orientation)
+                .AngleDegrees;
 
             if (_glowEffect != null)
             {

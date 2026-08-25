@@ -47,7 +47,7 @@ description: Expert guidance for reviewing and extending UniversalDragAndDrop wi
 - Async transfer-wide veto is not bypassed by a synchronous execution path.
 - Orientation is normalized and projected by the active topology.
 - Footprint offsets stay in the topology's own cell space (axial for hex), never screen or staggered coordinates.
-- Artwork rotation goes through `GetSpriteAngleDegrees`; `GetVisualAngleDegrees` stays the orientation step used for cross-topology projection.
+- Artwork corrections go through `GetSpriteTransform` (angle + per-edge insets in cells); `GetVisualAngleDegrees` stays the orientation step used for cross-topology projection.
 
 ## Critical Files
 

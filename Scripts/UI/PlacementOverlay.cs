@@ -144,14 +144,20 @@ namespace UDND.UI
             RectTransform root,
             PlacementOverlayRenderState renderState)
         {
-            if (!TryGetPlacementRect(placement, root, out var rect))
+            if (!TryGetPlacementRect(placement, root, out var rect, out var cellSize))
                 return false;
 
             var item = GetItem(root, placement);
-            
-            item.RectTransform.anchoredPosition = rect.center;
-            item.RectTransform.sizeDelta = GetUnrotatedSize(rect.size, placement);
-            
+
+            // The bounding box comes from the slots' outer edges, which on a hex grid reaches past
+            // the cells themselves. The item's insets trim that box back to where its artwork
+            // actually belongs, in the sprite's own unrotated frame.
+            var unrotatedSize = GetUnrotatedSize(rect.size, placement);
+            var insets = GetSpriteTransform(placement).Insets;
+
+            item.RectTransform.sizeDelta = unrotatedSize - insets.GetSizeReduction(cellSize);
+            item.RectTransform.anchoredPosition = rect.center + insets.GetCenterShift(cellSize);
+
             item.transform.SetAsLastSibling();
             item.Render(placement, renderState, _color);
             _activeItems.Add(item);
@@ -167,10 +173,14 @@ namespace UDND.UI
 
             return _coveredSlotsBuffer;
         }
-        public float GetRotation(Placement placement)
+        /// <summary>
+        /// How the item's artwork should be drawn over the cells it covers: the orientation angle,
+        /// plus whatever correction the topology adds for footprints that run at an angle to the art.
+        /// </summary>
+        public PlacementSpriteTransform GetSpriteTransform(Placement placement)
         {
             var topology = GetPlacementTopology();
-            return topology.GetSpriteAngleDegrees(placement.Shape, placement.Orientation);
+            return topology.GetSpriteTransform(placement.Shape, placement.Orientation);
         }
 
         /// <summary>
@@ -286,23 +296,42 @@ namespace UDND.UI
             return false;
         }
 
-        private bool TryGetPlacementRect(Placement placement, RectTransform root, out Rect rect)
+        private bool TryGetPlacementRect(
+            Placement placement,
+            RectTransform root,
+            out Rect rect,
+            out Vector2 cellSize)
         {
             rect = default;
+            cellSize = Vector2.zero;
             bool hasPoint = false;
             var min = Vector2.zero;
             var max = Vector2.zero;
-            
+
             for (int i = 0; i < placement.CoveredIndices.Count; i++)
             {
                 var slot = _inventory.GetSlot(placement.CoveredIndices[i]);
                 if (!TryGetSlotWorldCorners(slot))
                     return false;
 
+                var slotMin = Vector2.zero;
+                var slotMax = Vector2.zero;
+
                 for (int c = 0; c < _corners.Length; c++)
                 {
                     var localPoint = (Vector2)root.InverseTransformPoint(_corners[c]);
-                    
+
+                    if (c == 0)
+                    {
+                        slotMin = localPoint;
+                        slotMax = localPoint;
+                    }
+                    else
+                    {
+                        slotMin = Vector2.Min(slotMin, localPoint);
+                        slotMax = Vector2.Max(slotMax, localPoint);
+                    }
+
                     if (!hasPoint)
                     {
                         min = localPoint;
@@ -314,6 +343,12 @@ namespace UDND.UI
                     min = Vector2.Min(min, localPoint);
                     max = Vector2.Max(max, localPoint);
                 }
+
+                // One slot's own size, which is what insets are measured in. Deriving it from the
+                // whole box divided by the footprint's cell bounds would be wrong on a hex grid,
+                // where staggered cells make the box wider than the cell count suggests.
+                if (i == 0)
+                    cellSize = slotMax - slotMin;
             }
 
             if (!hasPoint)

@@ -21,6 +21,15 @@ namespace UDND.Examples.ShapedItems.Editor
         private static readonly Color EmptyTint = new Color(0f, 0f, 0f, 0.6f);
         private static readonly Color OutlineColor = new Color(0f, 0f, 0f, 0.75f);
 
+        private static readonly GUIContent InsetsLabel = new GUIContent(
+            "Sprite Insets (cells)",
+            "Trims the box the sprite is drawn into, per edge, in cells. 0.5 on the left starts the artwork at the middle of the leftmost cell.");
+
+        private static readonly GUIContent[] InsetSubLabels =
+        {
+            new GUIContent("L"), new GUIContent("R"), new GUIContent("T"), new GUIContent("B")
+        };
+
         public override float GetPropertyHeight(SerializedProperty property, GUIContent label)
         {
             float height = EditorGUIUtility.singleLineHeight + EditorGUIUtility.standardVerticalSpacing;
@@ -29,114 +38,227 @@ namespace UDND.Examples.ShapedItems.Editor
 
             var overrideProp = property.FindPropertyRelative("_overrideFootprint");
             float lineStep = EditorGUIUtility.singleLineHeight + EditorGUIUtility.standardVerticalSpacing;
-            height += lineStep; // override toggle
-            height += lineStep; // sprite angle, which a derived footprint needs just as much
-            height += lineStep; // sheet layout, which shapes the derived footprint too
-            height += overrideProp.boolValue ? lineStep * 2 : 0f; // columns, rows
+
+            height += GetFieldHeight(property, "_overrideFootprint");
+            // Both corrections show in either mode; a derived footprint needs them most.
+            height += GetFieldHeight(property, "_spriteAngleOffset");
+            height += GetInsetsFieldHeight();
+            height += GetFieldHeight(property, "_sheetLayout");
+
+            if (overrideProp.boolValue)
+            {
+                height += GetFieldHeight(property, "_columns");
+                height += GetFieldHeight(property, "_rows");
+            }
+
             height += lineStep; // section label
 
             var gridSize = overrideProp.boolValue
                 ? GetGridSize(property)
                 : GetDerivedFootprint(property).GridSize;
 
-            height += GetPreviewSize(gridSize, GetSpriteAngle(property)).y +
-                      EditorGUIUtility.standardVerticalSpacing;
+            // Deliberately not a function of the artwork corrections: the row must not resize while
+            // the angle or the nudge is being dragged, or the whole preview would shuffle about.
+            height += GetBandHeight(gridSize) + EditorGUIUtility.standardVerticalSpacing;
             return height;
         }
 
         public override void OnGUI(Rect position, SerializedProperty property, GUIContent label)
         {
-            float lineStep = EditorGUIUtility.singleLineHeight + EditorGUIUtility.standardVerticalSpacing;
             var line = new Rect(position.x, position.y, position.width, EditorGUIUtility.singleLineHeight);
 
             property.isExpanded = EditorGUI.Foldout(line, property.isExpanded, label, true);
+            AdvanceLine(ref line);
             if (!property.isExpanded)
                 return;
 
             using (new EditorGUI.IndentLevelScope())
             {
                 var overrideProp = property.FindPropertyRelative("_overrideFootprint");
-                line.y += lineStep;
-                EditorGUI.PropertyField(line, overrideProp);
+                DrawField(ref line, property, "_overrideFootprint");
 
-                // Artwork rotation applies to derived footprints too — in fact those need it most,
+                // Both corrections apply to derived footprints too — in fact those need them most,
                 // since a square-grid rectangle always lands diagonally on a hex grid.
-                line.y += lineStep;
-                EditorGUI.PropertyField(line, property.FindPropertyRelative("_spriteAngleOffset"));
+                DrawField(ref line, property, "_spriteAngleOffset");
+                DrawInsetsField(ref line, property);
 
                 // The sheet layout shapes the derived footprint as well as the authored one: it is
                 // what the rectangle's cells are read through, so it stays visible either way.
-                var sheetLayoutProp = property.FindPropertyRelative("_sheetLayout");
-                line.y += lineStep;
-                EditorGUI.PropertyField(line, sheetLayoutProp);
+                DrawField(ref line, property, "_sheetLayout");
 
-                var layout = (HexOffsetLayout)sheetLayoutProp.enumValueIndex;
-                float spriteAngle = property.FindPropertyRelative("_spriteAngleOffset").floatValue;
+                var layout = (HexOffsetLayout)property.FindPropertyRelative("_sheetLayout").enumValueIndex;
+                var spriteTransform = GetSpriteTransform(property);
                 var icon = ResolveIcon(property);
 
                 if (!overrideProp.boolValue)
                 {
-                    line.y += lineStep;
                     EditorGUI.LabelField(
                         line,
                         "Derived from the rectangular size (read-only)",
                         EditorStyles.boldLabel);
+                    AdvanceLine(ref line);
 
                     var derived = GetDerivedFootprint(property);
-                    var derivedRect = ReservePreviewRect(line, lineStep, derived.GridSize, spriteAngle);
-                    DrawFootprint(derivedRect, layout, derived.Cells, icon, spriteAngle);
+                    DrawFootprint(
+                        ReservePreviewBand(line, derived.GridSize),
+                        layout,
+                        derived,
+                        icon,
+                        spriteTransform);
                     return;
                 }
 
-                var columnsProp = property.FindPropertyRelative("_columns");
-                var rowsProp = property.FindPropertyRelative("_rows");
+                DrawField(ref line, property, "_columns");
+                DrawField(ref line, property, "_rows");
+
                 var cellsProp = property.FindPropertyRelative("_cells");
-
-                line.y += lineStep;
-                EditorGUI.PropertyField(line, columnsProp);
-                line.y += lineStep;
-                EditorGUI.PropertyField(line, rowsProp);
-
-                int columns = Mathf.Max(1, columnsProp.intValue);
-                int rows = Mathf.Max(1, rowsProp.intValue);
+                int columns = Mathf.Max(1, property.FindPropertyRelative("_columns").intValue);
+                int rows = Mathf.Max(1, property.FindPropertyRelative("_rows").intValue);
                 EnsureMaskSize(cellsProp, columns, rows);
 
-                line.y += lineStep;
                 EditorGUI.LabelField(line, "Hex footprint (click cells to toggle)", EditorStyles.boldLabel);
+                AdvanceLine(ref line);
 
                 var gridSize = GetGridSize(layout, columns, rows);
-                var gridRect = ReservePreviewRect(line, lineStep, gridSize, spriteAngle);
-
-                DrawGrid(gridRect, layout, columns, rows, cellsProp, icon, spriteAngle);
+                DrawGrid(
+                    ReservePreviewBand(line, gridSize),
+                    layout,
+                    columns,
+                    rows,
+                    cellsProp,
+                    icon,
+                    spriteTransform);
             }
         }
 
         /// <summary>
-        /// Places the grid inside the row reserved for it. A turned icon sweeps a larger box than
-        /// the sheet, so the row grows and the grid is centred in it, keeping the preview from
-        /// spilling over the controls below.
+        /// Draws one field at its real height and moves the cursor past it. Heights are asked for
+        /// rather than assumed because a Vector2 takes two lines in a narrow inspector, and a fixed
+        /// line step would let the preview below it overlap the field.
         /// </summary>
-        private static Rect ReservePreviewRect(Rect line, float lineStep, Vector2 gridSize, float spriteAngle)
+        private static void DrawField(ref Rect line, SerializedProperty property, string relativeName)
         {
-            var previewSize = GetPreviewSize(gridSize, spriteAngle);
-            return new Rect(
-                EditorGUI.IndentedRect(line).x + (previewSize.x - gridSize.x) * 0.5f,
-                line.y + lineStep + (previewSize.y - gridSize.y) * 0.5f,
-                gridSize.x,
-                gridSize.y);
+            var field = property.FindPropertyRelative(relativeName);
+            line.height = EditorGUI.GetPropertyHeight(field, true);
+            EditorGUI.PropertyField(line, field, true);
+            line.y += line.height + EditorGUIUtility.standardVerticalSpacing;
+            line.height = EditorGUIUtility.singleLineHeight;
         }
 
+        /// <summary>
+        /// Draws the four edge insets on one row. Unity would otherwise stack the struct's fields
+        /// vertically, which buries a set of values that only makes sense read together.
+        /// </summary>
+        private static void DrawInsetsField(ref Rect line, SerializedProperty property)
+        {
+            var insets = property.FindPropertyRelative("_spriteInsets");
+            var values = new[]
+            {
+                insets.FindPropertyRelative("_left").floatValue,
+                insets.FindPropertyRelative("_right").floatValue,
+                insets.FindPropertyRelative("_top").floatValue,
+                insets.FindPropertyRelative("_bottom").floatValue
+            };
+
+            EditorGUI.BeginChangeCheck();
+            EditorGUI.MultiFloatField(line, InsetsLabel, InsetSubLabels, values);
+            if (EditorGUI.EndChangeCheck())
+            {
+                insets.FindPropertyRelative("_left").floatValue = values[0];
+                insets.FindPropertyRelative("_right").floatValue = values[1];
+                insets.FindPropertyRelative("_top").floatValue = values[2];
+                insets.FindPropertyRelative("_bottom").floatValue = values[3];
+            }
+
+            AdvanceLine(ref line);
+        }
+
+        // The insets are drawn as one MultiFloatField row rather than the struct's four stacked
+        // fields, so their height is a single line and not the serialized property's own.
+        private static float GetInsetsFieldHeight()
+            => EditorGUIUtility.singleLineHeight + EditorGUIUtility.standardVerticalSpacing;
+
+        private static PlacementSpriteInsets GetInsets(SerializedProperty property)
+        {
+            var insets = property.FindPropertyRelative("_spriteInsets");
+            return new PlacementSpriteInsets(
+                insets.FindPropertyRelative("_left").floatValue,
+                insets.FindPropertyRelative("_right").floatValue,
+                insets.FindPropertyRelative("_top").floatValue,
+                insets.FindPropertyRelative("_bottom").floatValue);
+        }
+
+        private static float GetFieldHeight(SerializedProperty property, string relativeName)
+            => EditorGUI.GetPropertyHeight(property.FindPropertyRelative(relativeName), true) +
+               EditorGUIUtility.standardVerticalSpacing;
+
+        private static void AdvanceLine(ref Rect line)
+        {
+            line.y += EditorGUIUtility.singleLineHeight + EditorGUIUtility.standardVerticalSpacing;
+            line.height = EditorGUIUtility.singleLineHeight;
+        }
+
+        /// <summary>
+        /// The band the preview is drawn in. Its height depends only on the sheet, never on the
+        /// artwork corrections, so the band and the cells inside it hold still while the angle and
+        /// the nudge are dialled in — only the icon moves, which is the whole point of the preview.
+        /// Anything the icon pushes past the band is clipped rather than allowed to grow the row.
+        /// </summary>
+        private static Rect ReservePreviewBand(Rect line, Vector2 gridSize)
+        {
+            var indented = EditorGUI.IndentedRect(line);
+            return new Rect(indented.x, line.y, Mathf.Max(gridSize.x, indented.width), GetBandHeight(gridSize));
+        }
+
+        /// <summary>
+        /// Tall enough for the sheet turned to any angle: the diagonal is the largest box a rotated
+        /// rectangle ever sweeps, so one constant height covers every orientation.
+        /// </summary>
+        private static float GetBandHeight(Vector2 gridSize)
+            => Mathf.Max(gridSize.y, new Vector2(gridSize.x, gridSize.y).magnitude);
+
+        /// <summary>
+        /// Where the sheet sits inside the band, in band-local coordinates. Centred vertically and
+        /// flush left, and independent of the corrections so the cells never drift.
+        /// </summary>
+        private static Rect GetGridRectInBand(Rect band, Vector2 gridSize)
+            => new Rect(0f, (band.height - gridSize.y) * 0.5f, gridSize.x, gridSize.y);
+
         private static void DrawGrid(
-            Rect gridRect,
+            Rect band,
             HexOffsetLayout layout,
             int columns,
             int rows,
             SerializedProperty cellsProp,
             Sprite icon,
-            float spriteAngle)
+            PlacementSpriteTransform spriteTransform)
         {
+            // Everything below is band-local; the clip keeps a far-nudged icon off the neighbouring
+            // controls and moves Event.current.mousePosition with it, so cell clicks still line up.
+            GUI.BeginClip(band);
+            try
+            {
+                DrawGridContents(band, layout, columns, rows, cellsProp, icon, spriteTransform);
+            }
+            finally
+            {
+                GUI.EndClip();
+            }
+        }
+
+        private static void DrawGridContents(
+            Rect band,
+            HexOffsetLayout layout,
+            int columns,
+            int rows,
+            SerializedProperty cellsProp,
+            Sprite icon,
+            PlacementSpriteTransform spriteTransform)
+        {
+            var gridRect = GetGridRectInBand(band, GetGridSize(layout, columns, rows));
+
             // Icon spans the whole sheet so painted cells line up with the artwork.
-            DrawRotatedIcon(gridRect, icon, spriteAngle);
+            DrawRotatedIcon(gridRect, layout, icon, spriteTransform);
 
             var cellSize = GetCellSize(layout);
             var step = HexCoordinateUtility.GetCellStep(layout, cellSize, new Vector2(CellGap, CellGap));
@@ -246,49 +368,76 @@ namespace UDND.Examples.ShapedItems.Editor
         private static int FloorToEven(int value) => value - (value & 1);
 
         private static void DrawFootprint(
-            Rect gridRect,
+            Rect band,
             HexOffsetLayout layout,
-            List<Vector2Int> cells,
+            DerivedFootprint footprint,
             Sprite icon,
-            float spriteAngle)
+            PlacementSpriteTransform spriteTransform)
         {
-            DrawRotatedIcon(gridRect, icon, spriteAngle);
-
             if (Event.current.type != EventType.Repaint)
                 return;
 
-            var cellSize = GetCellSize(layout);
-            var step = HexCoordinateUtility.GetCellStep(layout, cellSize, new Vector2(CellGap, CellGap));
-
-            for (int i = 0; i < cells.Count; i++)
+            GUI.BeginClip(band);
+            try
             {
-                var offset = HexCoordinateUtility.GetCellPosition(cells[i], layout, step);
-                var cellRect = new Rect(gridRect.x + offset.x, gridRect.y + offset.y, cellSize.x, cellSize.y);
-                HexFootprintGUI.DrawHexOutline(cellRect, layout, OutlineColor);
+                var gridRect = GetGridRectInBand(band, footprint.GridSize);
+                DrawRotatedIcon(gridRect, layout, icon, spriteTransform);
+
+                var cellSize = GetCellSize(layout);
+                var step = HexCoordinateUtility.GetCellStep(layout, cellSize, new Vector2(CellGap, CellGap));
+                var cells = footprint.Cells;
+
+                for (int i = 0; i < cells.Count; i++)
+                {
+                    var offset = HexCoordinateUtility.GetCellPosition(cells[i], layout, step);
+                    var cellRect = new Rect(gridRect.x + offset.x, gridRect.y + offset.y, cellSize.x, cellSize.y);
+                    HexFootprintGUI.DrawHexOutline(cellRect, layout, OutlineColor);
+                }
+            }
+            finally
+            {
+                GUI.EndClip();
             }
         }
 
-        // Cells stay put and only the icon turns, matching the game: slots sit on the lattice and
-        // the sprite rotates over them.
-        private static void DrawRotatedIcon(Rect gridRect, Sprite icon, float spriteAngle)
+        /// <summary>
+        /// Cells stay put and only the icon moves, matching the game: slots sit on the lattice while
+        /// the artwork is trimmed and turned over them. The insets shrink the icon's box the same
+        /// way <see cref="UDND.UI.PlacementOverlay"/> shrinks the covered-cell box in play mode.
+        /// </summary>
+        private static void DrawRotatedIcon(
+            Rect gridRect,
+            HexOffsetLayout layout,
+            Sprite icon,
+            PlacementSpriteTransform spriteTransform)
         {
             if (icon == null)
                 return;
 
-            var previousMatrix = GUI.matrix;
-            if (!Mathf.Approximately(spriteAngle, 0f))
-            {
-                // IMGUI has Y pointing down, so a positive GUI rotation reads clockwise on screen —
-                // the opposite of the RectTransform Z rotation the game applies.
-                GUIUtility.RotateAroundPivot(-spriteAngle, gridRect.center);
-            }
+            var cellSize = GetCellSize(layout);
+            var insets = spriteTransform.Insets;
+            var reduction = insets.GetSizeReduction(cellSize);
+            // IMGUI has Y pointing down, so both the rotation and the vertical shift are negated
+            // against the values the game applies in a Y-up canvas.
+            var shift = insets.GetCenterShift(cellSize);
+            var iconRect = new Rect(
+                gridRect.x + shift.x + reduction.x * 0.5f,
+                gridRect.y - shift.y + reduction.y * 0.5f,
+                gridRect.width - reduction.x,
+                gridRect.height - reduction.y);
 
-            HexFootprintGUI.DrawSprite(gridRect, icon);
+            var previousMatrix = GUI.matrix;
+            if (!Mathf.Approximately(spriteTransform.AngleDegrees, 0f))
+                GUIUtility.RotateAroundPivot(-spriteTransform.AngleDegrees, iconRect.center);
+
+            HexFootprintGUI.DrawSprite(iconRect, icon);
             GUI.matrix = previousMatrix;
         }
 
-        private static float GetSpriteAngle(SerializedProperty property)
-            => property.FindPropertyRelative("_spriteAngleOffset").floatValue;
+        private static PlacementSpriteTransform GetSpriteTransform(SerializedProperty property)
+            => new PlacementSpriteTransform(
+                property.FindPropertyRelative("_spriteAngleOffset").floatValue,
+                GetInsets(property));
 
         private static Sprite ResolveIcon(SerializedProperty property)
         {
@@ -302,25 +451,6 @@ namespace UDND.Examples.ShapedItems.Editor
             int columns = Mathf.Max(1, property.FindPropertyRelative("_columns").intValue);
             int rows = Mathf.Max(1, property.FindPropertyRelative("_rows").intValue);
             return GetGridSize(layout, columns, rows);
-        }
-
-        /// <summary>
-        /// Room the preview needs: the sheet itself, or the box a turned icon sweeps out, whichever
-        /// is larger. Both axes of the rotated box are needed because the icon spans the sheet.
-        /// </summary>
-        private static Vector2 GetPreviewSize(Vector2 gridSize, float spriteAngle)
-        {
-            if (Mathf.Approximately(spriteAngle, 0f))
-                return gridSize;
-
-            float radians = spriteAngle * Mathf.Deg2Rad;
-            float cos = Mathf.Abs(Mathf.Cos(radians));
-            float sin = Mathf.Abs(Mathf.Sin(radians));
-            var rotated = new Vector2(
-                gridSize.x * cos + gridSize.y * sin,
-                gridSize.x * sin + gridSize.y * cos);
-
-            return Vector2.Max(gridSize, rotated);
         }
 
         private static Vector2 GetGridSize(HexOffsetLayout layout, int columns, int rows)

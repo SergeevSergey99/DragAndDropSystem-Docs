@@ -217,13 +217,14 @@ namespace UDND.Core
                 Mathf.RoundToInt(-angle / HexCoordinateUtility.DegreesPerOrientationStep));
 
         /// <summary>
-        /// Orientation angle plus the footprint's own artwork correction. Hex footprints often run
-        /// diagonally — a square-grid 1x2 becomes a pair leaning south-east — while the sprite was
-        /// drawn upright, so the item carries the angle that lines its artwork up with its cells.
+        /// Orientation angle composed with the footprint's own artwork corrections. Hex footprints
+        /// often run diagonally — a square-grid 1x2 becomes a pair leaning south-east — while the
+        /// sprite was drawn upright, so the item carries the turn and nudge that line its artwork up
+        /// with the cells it covers.
         /// </summary>
-        public float GetSpriteAngleDegrees(IPlacementShape shape, int orientation)
-            => GetVisualAngleDegrees(orientation) +
-               HexPlacementShape.Resolve(shape).SpriteAngleOffsetDegrees;
+        public PlacementSpriteTransform GetSpriteTransform(IPlacementShape shape, int orientation)
+            => new PlacementSpriteTransform(GetVisualAngleDegrees(orientation))
+                .Combine(HexPlacementShape.Resolve(shape).SpriteTransform);
 
         /// <summary>
         /// Moves an anchor-relative offset (a grab point, typically) from one orientation to another.

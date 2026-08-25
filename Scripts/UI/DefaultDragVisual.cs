@@ -41,7 +41,7 @@ namespace UDND.UI
 
             _iconImage.sprite = stack.Icon;
             _iconImage.color = _normalColor;
-            _iconImage.rectTransform.localEulerAngles = ToEulerAngles(entry);
+            ApplySpriteTransform(_iconImage.rectTransform, entry);
 
             if (_showCount && HasCountText)
             {
@@ -90,10 +90,15 @@ namespace UDND.UI
 #endif
         }
 
-        private static Vector3 ToEulerAngles(DragEntry entry)
-            => new Vector3(
-                0f,
-                0f,
-                entry.OrientationTopology.GetSpriteAngleDegrees(entry.Shape, entry.Orientation));
+        /// <summary>
+        /// Turns the icon the way the target topology wants it drawn. Only the angle applies here:
+        /// this visual draws at a fixed prefab size rather than from the item's cells, so insets
+        /// measured in cells have nothing to bite on. Use SourceSizedDragVisual for cell-sized drags.
+        /// </summary>
+        private static void ApplySpriteTransform(RectTransform iconRect, DragEntry entry)
+        {
+            var spriteTransform = entry.OrientationTopology.GetSpriteTransform(entry.Shape, entry.Orientation);
+            iconRect.localEulerAngles = new Vector3(0f, 0f, spriteTransform.AngleDegrees);
+        }
     }
 }

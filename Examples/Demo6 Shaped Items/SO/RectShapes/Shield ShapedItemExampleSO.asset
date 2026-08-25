@@ -22,4 +22,9 @@ MonoBehaviour:
     _rows: 1
     _sheetLayout: 0
     _spriteAngleOffset: 0
+    _spriteInsets:
+      _left: 0.3
+      _right: 0.3
+      _top: 0
+      _bottom: 0
     _cells: 01
