@@ -152,11 +152,13 @@ namespace UDND.UI
             // The bounding box comes from the slots' outer edges, which on a hex grid reaches past
             // the cells themselves. The item's insets trim that box back to where its artwork
             // actually belongs, in the sprite's own unrotated frame.
-            var unrotatedSize = GetUnrotatedSize(rect.size, placement);
-            var insets = GetSpriteTransform(placement).Insets;
+            var spriteTransform = GetSpriteTransform(placement);
+            var unrotatedSize = GetUnrotatedSize(rect.size, placement, spriteTransform);
+            var insets = spriteTransform.Insets;
 
             item.RectTransform.sizeDelta = unrotatedSize - insets.GetSizeReduction(cellSize);
-            item.RectTransform.anchoredPosition = rect.center + insets.GetCenterShift(cellSize);
+            item.RectTransform.anchoredPosition = rect.center +
+                spriteTransform.TransformLocalOffset(insets.GetCenterShift(cellSize));
 
             item.transform.SetAsLastSibling();
             item.Render(placement, renderState, _color);
@@ -185,12 +187,20 @@ namespace UDND.UI
 
         /// <summary>
         /// Size the item must have <i>before</i> the visual rotation so that, once rotated, it spans
-        /// the covered-cell bounding box <paramref name="rotatedBoundsSize"/>. Derived from the shape's
-        /// orientation-0 footprint vs its rotated footprint (in cells), which generalizes the old
-        /// hardcoded 90-degree width/height swap to any orientation the topology defines.
+        /// the covered-cell bounding box <paramref name="rotatedBoundsSize"/>. The primary calculation
+        /// is performed in screen space, so staggered hex cells and artwork angle corrections are
+        /// handled without interpreting axial footprint dimensions as Cartesian UI dimensions.
         /// </summary>
-        private Vector2 GetUnrotatedSize(Vector2 rotatedBoundsSize, Placement placement)
+        private Vector2 GetUnrotatedSize(
+            Vector2 rotatedBoundsSize,
+            Placement placement,
+            PlacementSpriteTransform spriteTransform)
         {
+            if (spriteTransform.TryGetUnrotatedSize(rotatedBoundsSize, out var unrotatedSize))
+                return unrotatedSize;
+
+            // At 45-degree singularities (or for a bounds/angle combination no rectangle can match)
+            // retain the previous topology-space estimate as a stable, positive fallback.
             var topology = GetPlacementTopology();
             var rotatedCells = PlacementShapeUtility.GetBoundingSize(placement.Shape, placement.Orientation, topology);
             var unrotatedCells = PlacementShapeUtility.GetBoundingSize(placement.Shape, 0, topology);

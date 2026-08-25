@@ -108,13 +108,20 @@ namespace UDND.Examples.ShapedItems.Editor
                     return;
                 }
 
+                var columnsProp = property.FindPropertyRelative("_columns");
+                var rowsProp = property.FindPropertyRelative("_rows");
+                int previousColumns = Mathf.Max(1, columnsProp.intValue);
+                int previousRows = Mathf.Max(1, rowsProp.intValue);
+
                 DrawField(ref line, property, "_columns");
                 DrawField(ref line, property, "_rows");
 
                 var cellsProp = property.FindPropertyRelative("_cells");
-                int columns = Mathf.Max(1, property.FindPropertyRelative("_columns").intValue);
-                int rows = Mathf.Max(1, property.FindPropertyRelative("_rows").intValue);
-                EnsureMaskSize(cellsProp, columns, rows);
+                int columns = Mathf.Max(1, columnsProp.intValue);
+                int rows = Mathf.Max(1, rowsProp.intValue);
+                EnsureMaskSize(cellsProp, previousColumns, previousRows, columns, rows);
+                property.FindPropertyRelative("_maskColumns").intValue = columns;
+                property.FindPropertyRelative("_maskRows").intValue = rows;
 
                 EditorGUI.LabelField(line, "Hex footprint (click cells to toggle)", EditorStyles.boldLabel);
                 AdvanceLine(ref line);
@@ -472,16 +479,31 @@ namespace UDND.Examples.ShapedItems.Editor
 
         // Keeps the serialized mask sized to Columns * Rows, defaulting newly exposed cells to
         // occupied so a freshly enabled footprint starts as the full sheet.
-        private static void EnsureMaskSize(SerializedProperty cellsProp, int columns, int rows)
+        private static void EnsureMaskSize(
+            SerializedProperty cellsProp,
+            int previousColumns,
+            int previousRows,
+            int columns,
+            int rows)
         {
             int expected = columns * rows;
-            if (cellsProp.arraySize == expected)
+            if (previousColumns == columns && previousRows == rows && cellsProp.arraySize == expected)
                 return;
 
-            int previous = cellsProp.arraySize;
-            cellsProp.arraySize = expected;
-            for (int i = previous; i < expected; i++)
-                cellsProp.GetArrayElementAtIndex(i).boolValue = true;
+            var previous = new bool[cellsProp.arraySize];
+            for (int i = 0; i < previous.Length; i++)
+                previous[i] = cellsProp.GetArrayElementAtIndex(i).boolValue;
+
+            var resized = HexFootprintDefinition.ResizeMask(
+                previous,
+                previousColumns,
+                previousRows,
+                columns,
+                rows);
+
+            cellsProp.arraySize = resized.Length;
+            for (int i = 0; i < resized.Length; i++)
+                cellsProp.GetArrayElementAtIndex(i).boolValue = resized[i];
         }
     }
 }

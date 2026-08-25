@@ -41,6 +41,11 @@ namespace UDND.Examples.ShapedItems
 
         [SerializeField] private bool[] _cells;
 
+        // Stored separately so OnValidate can distinguish a dimension change from a plain array
+        // resize, including changes where Columns * Rows stays the same (2x3 -> 3x2).
+        [SerializeField, HideInInspector] private int _maskColumns = 1;
+        [SerializeField, HideInInspector] private int _maskRows = 1;
+
         public bool OverrideFootprint => _overrideFootprint;
         public int Columns => Mathf.Max(1, _columns);
         public int Rows => Mathf.Max(1, _rows);
@@ -110,30 +115,65 @@ namespace UDND.Examples.ShapedItems
             _rows = Mathf.Max(1, _rows);
 
             int expected = Columns * Rows;
-            if (_cells != null && _cells.Length == expected)
+            bool hasTrackedDimensions =
+                _maskColumns > 0 && _maskRows > 0 &&
+                _cells != null && _maskColumns * _maskRows == _cells.Length;
+
+            // Assets authored before the tracking fields existed already have a correctly shaped
+            // array. Adopt their current dimensions without reinterpreting their contents.
+            if (!hasTrackedDimensions && _cells != null && _cells.Length == expected)
+            {
+                _maskColumns = Columns;
+                _maskRows = Rows;
+                return;
+            }
+
+            int previousColumns = hasTrackedDimensions ? _maskColumns : 0;
+            int previousRows = hasTrackedDimensions ? _maskRows : 0;
+
+            if (previousColumns == Columns && previousRows == Rows &&
+                _cells != null && _cells.Length == expected)
                 return;
 
-            int previousColumns = _cells != null && _cells.Length > 0 ? Mathf.Max(1, _cells.Length / Rows) : 0;
-            int previousRows = previousColumns > 0 ? _cells.Length / previousColumns : 0;
+            _cells = ResizeMask(_cells, previousColumns, previousRows, Columns, Rows);
+            _maskColumns = Columns;
+            _maskRows = Rows;
+        }
 
-            var resized = new bool[expected];
-            for (int i = 0; i < expected; i++)
+        /// <summary>
+        /// Resizes a row-major mask while preserving the cells whose row and column exist in both
+        /// dimensions. Newly exposed cells start occupied.
+        /// </summary>
+        public static bool[] ResizeMask(
+            IReadOnlyList<bool> cells,
+            int previousColumns,
+            int previousRows,
+            int columns,
+            int rows)
+        {
+            columns = Mathf.Max(1, columns);
+            rows = Mathf.Max(1, rows);
+            previousColumns = Mathf.Max(0, previousColumns);
+            previousRows = Mathf.Max(0, previousRows);
+
+            var resized = new bool[columns * rows];
+            for (int i = 0; i < resized.Length; i++)
                 resized[i] = true;
 
-            if (previousColumns > 0)
+            if (cells != null && previousColumns > 0 && previousRows > 0)
             {
-                for (int row = 0; row < Mathf.Min(Rows, previousRows); row++)
+                for (int row = 0; row < Mathf.Min(rows, previousRows); row++)
                 {
-                    for (int column = 0; column < Mathf.Min(Columns, previousColumns); column++)
+                    for (int column = 0; column < Mathf.Min(columns, previousColumns); column++)
                     {
                         int previousIndex = row * previousColumns + column;
-                        if (previousIndex < _cells.Length)
-                            resized[row * Columns + column] = _cells[previousIndex];
+                        if (previousIndex < cells.Count)
+                            resized[row * columns + column] = cells[previousIndex];
                     }
                 }
             }
 
-            _cells = resized;
+            return resized;
         }
 
         private int CellIndex(int column, int row)

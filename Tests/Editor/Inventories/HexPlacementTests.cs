@@ -3,6 +3,7 @@ using System.Linq;
 using NUnit.Framework;
 using UnityEngine;
 using UDND.Core;
+using UDND.Examples.ShapedItems;
 using UDND.Inventories;
 
 namespace UDND.Tests.Inventories
@@ -229,6 +230,93 @@ namespace UDND.Tests.Inventories
             Assert.AreEqual(30f, wrapped.GetSpriteTransform(shape, 0).AngleDegrees, 0.001f);
             Assert.AreEqual(0.5f, wrapped.GetSpriteTransform(shape, 0).Insets.Left, 0.001f);
             Assert.AreEqual(-30f, wrapped.GetSpriteTransform(shape, 1).AngleDegrees, 0.001f);
+        }
+
+        [Test]
+        public void SpriteTransform_RecoversUnrotatedScreenSizeAtSixtyDegrees()
+        {
+            var transform = new PlacementSpriteTransform(-60f);
+            var cellSize = new Vector2(84f, 96.99485f);
+            var step = HexCoordinateUtility.GetCellStep(
+                HexOffsetLayout.OddRow,
+                cellSize,
+                Vector2.zero);
+            var secondCell = HexCoordinateUtility.GetCellPosition(
+                new Vector2Int(0, 1),
+                HexOffsetLayout.OddRow,
+                step);
+            var rotatedBounds = secondCell + cellSize;
+
+            Assert.IsTrue(transform.TryGetUnrotatedSize(rotatedBounds, out var actual));
+            Assert.AreEqual(168f, actual.x, 0.001f);
+            Assert.AreEqual(48.497425f, actual.y, 0.001f);
+        }
+
+        [Test]
+        public void SpriteTransform_RotatesLocalInsetShiftIntoParentSpace()
+        {
+            var transform = new PlacementSpriteTransform(90f);
+
+            var actual = transform.TransformLocalOffset(new Vector2(10f, 0f));
+
+            Assert.AreEqual(0f, actual.x, 0.001f);
+            Assert.AreEqual(10f, actual.y, 0.001f);
+        }
+
+        [Test]
+        public void HexGridSize_IncludesShiftOnSingleEvenRowAndColumn()
+        {
+            var cellSize = new Vector2(80f, 100f);
+            var spacing = new Vector2(4f, 6f);
+
+            var evenRow = HexCoordinateUtility.GetGridSize(
+                HexOffsetLayout.EvenRow, 1, 1, cellSize, spacing);
+            var evenColumn = HexCoordinateUtility.GetGridSize(
+                HexOffsetLayout.EvenColumn, 1, 1, cellSize, spacing);
+
+            Assert.AreEqual(cellSize.x + (cellSize.x + spacing.x) * 0.5f, evenRow.x, 0.001f);
+            Assert.AreEqual(cellSize.y + (cellSize.y + spacing.y) * 0.5f, evenColumn.y, 0.001f);
+        }
+
+        [Test]
+        public void HexFootprintMaskResize_PreservesRowAndColumnCoordinates()
+        {
+            var original = new[]
+            {
+                true, false,
+                false, true
+            };
+
+            var resized = HexFootprintDefinition.ResizeMask(original, 2, 2, 3, 2);
+
+            CollectionAssert.AreEqual(
+                new[]
+                {
+                    true, false, true,
+                    false, true, true
+                },
+                resized);
+        }
+
+        [Test]
+        public void HexFootprintMaskResize_RemapsWhenCellCountIsUnchanged()
+        {
+            var original = new[]
+            {
+                true, false,
+                false, true,
+                true, false
+            };
+
+            var resized = HexFootprintDefinition.ResizeMask(original, 2, 3, 3, 2);
+
+            CollectionAssert.AreEqual(
+                new[]
+                {
+                    true, false, true,
+                    false, true, true
+                },
+                resized);
         }
 
         [Test]

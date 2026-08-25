@@ -147,12 +147,15 @@ namespace UDND.Core
 
             if (IsPointyTop(layout))
             {
-                if (rows > 1)
+                bool hasShiftedRow = rows > 1 || layout == HexOffsetLayout.EvenRow;
+                if (hasShiftedRow)
                     size.x += step.x * 0.5f;
             }
-            else if (columns > 1)
+            else
             {
-                size.y += step.y * 0.5f;
+                bool hasShiftedColumn = columns > 1 || layout == HexOffsetLayout.EvenColumn;
+                if (hasShiftedColumn)
+                    size.y += step.y * 0.5f;
             }
 
             return size;

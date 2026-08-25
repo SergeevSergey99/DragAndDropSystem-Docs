@@ -105,9 +105,11 @@ namespace UDND.UI
             iconRect.localEulerAngles = new Vector3(0f, 0f, spriteTransform.AngleDegrees);
 
             // Shrinking the visual around the cursor already handles evenly trimmed edges; only the
-            // difference between opposite edges still has to move the artwork.
+            // difference between opposite edges still has to move the artwork. That difference is
+            // authored in the sprite's local frame, so rotate it into the visual parent's frame.
             iconRect.anchoredPosition = TryGetSlotSize(entry.SourceBaseSlot, out var cellSize)
-                ? spriteTransform.Insets.GetCenterShift(cellSize)
+                ? spriteTransform.TransformLocalOffset(
+                    spriteTransform.Insets.GetCenterShift(cellSize))
                 : Vector2.zero;
         }
 

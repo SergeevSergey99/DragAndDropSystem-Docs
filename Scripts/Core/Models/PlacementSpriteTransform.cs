@@ -106,6 +106,57 @@ namespace UDND.Core
         public bool IsIdentity => Mathf.Approximately(AngleDegrees, 0f) && Insets.IsZero;
 
         /// <summary>
+        /// Turns an offset authored in the sprite's local, unrotated frame into the parent/UI frame.
+        /// Insets use this for their asymmetric centre shift so the shift follows the artwork when
+        /// the artwork is rotated.
+        /// </summary>
+        public Vector2 TransformLocalOffset(Vector2 localOffset)
+        {
+            float radians = AngleDegrees * Mathf.Deg2Rad;
+            float cosine = Mathf.Cos(radians);
+            float sine = Mathf.Sin(radians);
+            return new Vector2(
+                cosine * localOffset.x - sine * localOffset.y,
+                sine * localOffset.x + cosine * localOffset.y);
+        }
+
+        /// <summary>
+        /// Resolves the unrotated rectangle whose axis-aligned bounds after applying this transform's
+        /// angle are <paramref name="rotatedBoundsSize"/>. Unlike footprint cell-count ratios, this
+        /// works for staggered hex layouts and arbitrary topology-defined angles because it operates
+        /// entirely in the UI's screen space.
+        /// </summary>
+        public bool TryGetUnrotatedSize(Vector2 rotatedBoundsSize, out Vector2 unrotatedSize)
+        {
+            float radians = AngleDegrees * Mathf.Deg2Rad;
+            float cosine = Mathf.Abs(Mathf.Cos(radians));
+            float sine = Mathf.Abs(Mathf.Sin(radians));
+            float determinant = cosine * cosine - sine * sine;
+
+            if (Mathf.Abs(determinant) <= 0.0001f)
+            {
+                unrotatedSize = rotatedBoundsSize;
+                return false;
+            }
+
+            float width =
+                (cosine * rotatedBoundsSize.x - sine * rotatedBoundsSize.y) / determinant;
+            float height =
+                (cosine * rotatedBoundsSize.y - sine * rotatedBoundsSize.x) / determinant;
+
+            if (width <= 0f || height <= 0f ||
+                float.IsNaN(width) || float.IsNaN(height) ||
+                float.IsInfinity(width) || float.IsInfinity(height))
+            {
+                unrotatedSize = rotatedBoundsSize;
+                return false;
+            }
+
+            unrotatedSize = new Vector2(width, height);
+            return true;
+        }
+
+        /// <summary>
         /// Adds a correction authored for the item. Angles add up; insets pass through because they
         /// are already expressed in the artwork's own unrotated frame.
         /// </summary>

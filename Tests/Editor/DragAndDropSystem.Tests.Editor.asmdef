@@ -3,6 +3,7 @@
     "rootNamespace": "UDND.Tests",
     "references": [
         "UDND.Runtime",
+        "UDND.Examples",
         "UDND.Tests.Helpers",
         "UnityEngine.TestRunner",
         "UnityEditor.TestRunner"
