@@ -377,6 +377,11 @@ namespace UDND
                 {
                     UDNDEvents.RaiseDragExitSlot(_currentContext);
                 }
+
+                var targetInventory = slot?.Inventory ??
+                    (processor as InventoryDropProcessor)?.TargetInventory;
+                _currentContext?.SetTarget(slot, targetInventory);
+
                 if (!ReferenceEquals(_activeDropTarget, top))
                 {
                     UDNDEvents.RaiseDragEnterSlot(_currentContext);
@@ -392,13 +397,13 @@ namespace UDND
             }
             else
             {
+                _currentContext?.ClearTarget();
                 if (_activeDropTarget != null)
                 {
                     UDNDEvents.RaiseDragExitSlot(_currentContext);
                 }
                 _activeDropTarget = null;
                 _currentProcessor = null;
-                _currentContext?.ClearTarget();
 
                 Extensions.DragAndDropLog("<color=yellow>ActivateTopTarget: Stack empty, cleared active target</color>");
             }

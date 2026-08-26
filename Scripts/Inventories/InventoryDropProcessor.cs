@@ -26,6 +26,7 @@ namespace UDND.Inventories
 
         /// <summary>Slot this processor drops into, or null for an inventory-area processor.</summary>
         public BaseSlot TargetBaseSlot => _targetBaseSlot;
+        public IInventory TargetInventory => _targetInventory;
 
         /// <summary>
         /// Create a processor for a specific slot

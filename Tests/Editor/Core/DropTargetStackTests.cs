@@ -208,10 +208,9 @@ namespace UDND.Tests.Core
 
             _manager.PushDropTarget(target);
             Assert.IsTrue(_manager.HasActiveSlotDropTarget);
-
-            // Push itself does not set the context target — the preview/drop path does.
-            // Seed it the way a hover preview would, so the clearing behavior is observable.
-            _manager.CurrentContext.SetTarget(_inventory.GetSlot(1), _inventory);
+            Assert.AreSame(_inventory, _manager.CurrentContext.TargetInventory,
+                "Activating a hover target must expose its topology to drag presentation and rotation");
+            Assert.AreSame(_inventory.GetSlot(1), _manager.CurrentContext.TargetBaseSlot);
 
             _manager.PopDropTarget(target);
 

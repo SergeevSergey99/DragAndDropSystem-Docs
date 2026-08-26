@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Linq;
+using System.Reflection;
 using NUnit.Framework;
 using UnityEngine;
 using UDND.Core;
@@ -313,6 +314,42 @@ namespace UDND.Tests.Inventories
 
             Assert.AreEqual(30f, spriteTransform.AngleDegrees, 0.001f);
             Assert.AreEqual(0.25f, spriteTransform.Insets.Top, 0.001f);
+        }
+
+        [Test]
+        public void ShapedItemAdapter_ReadsCurrentScriptableObjectDataOnResolve()
+        {
+            var item = ScriptableObject.CreateInstance<ShapedItemExampleSO>();
+            try
+            {
+                var adapter = new ShapedItemAdapter(item);
+                var initialShape = adapter.PlacementShape;
+                var stack = ItemStackBuilder.Of(adapter);
+                var initialPlacement = new Placement(
+                    Vector2Int.zero,
+                    0,
+                    0,
+                    initialShape,
+                    stack,
+                    new[] { 0 },
+                    new[] { Vector2Int.zero });
+
+                typeof(HexFootprintDefinition)
+                    .GetField("_spriteAngleOffset", BindingFlags.Instance | BindingFlags.NonPublic)
+                    ?.SetValue(item.HexFootprint, 30f);
+
+                var updatedShape = adapter.PlacementShape;
+                var transform = new HexGridTopology(4, 4).GetSpriteTransform(updatedShape, 0);
+
+                Assert.AreNotSame(initialShape, updatedShape);
+                Assert.AreEqual(30f, transform.AngleDegrees, 0.001f);
+                Assert.AreSame(updatedShape, new DragEntry(stack, null, null, initialPlacement).Shape,
+                    "A new drag must prefer current adapter authoring over the old placement snapshot");
+            }
+            finally
+            {
+                Object.DestroyImmediate(item);
+            }
         }
 
         [Test]

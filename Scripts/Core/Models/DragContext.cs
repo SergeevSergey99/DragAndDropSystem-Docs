@@ -43,7 +43,14 @@ namespace UDND.Core
                 sourceStore.TryGetPlacementAt(sourceBaseSlot, out var resolvedPlacement))
                 SourcePlacement = resolvedPlacement;
 
-            Shape = SourcePlacement?.Shape ?? PlacementShapeUtility.Resolve(stack?.PrimaryAdapter);
+            // The placement is an occupancy snapshot, while an adapter may expose newer authoring
+            // data (for example a ScriptableObject edited during Play Mode). A newly started drag
+            // must carry that current shape to its JIT target probe and visual.
+            IPlacementShape adapterShape = null;
+            if (stack?.PrimaryAdapter is IItemPlacementShapeProvider shapeProvider)
+                adapterShape = shapeProvider.PlacementShape;
+
+            Shape = adapterShape ?? SourcePlacement?.Shape ?? RectPlacementShape.One;
             OrientationTopology = orientationTopology ?? ResolveOrientationTopology(sourceStore);
             var sourceOrientation = OrientationTopology.NormalizeOrientation(
                 SourcePlacement?.Orientation ?? 0);

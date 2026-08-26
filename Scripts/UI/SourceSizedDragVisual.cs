@@ -2,14 +2,16 @@ using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
 using UDND.Core;
+using UDND.Inventories;
 using UDND.Slots;
 
 namespace UDND.UI
 {
     /// <summary>
     /// Drag visual that preserves the UI size of the dragged source.
-    /// The root is sized to the item's orientation-0 footprint (cell size x shape bounds); the
-    /// current orientation is conveyed solely by rotating the icon in <see cref="ApplyOrientation"/>.
+    /// The root is sized to the item's orientation-0 footprint as laid out by the actual slot
+    /// RectTransforms; the current orientation is conveyed solely by rotating the icon in
+    /// <see cref="ApplyOrientation"/>.
     /// </summary>
     [RequireComponent(typeof(RectTransform))]
     public class SourceSizedBaseDragVisual : BaseDragVisual
@@ -79,18 +81,14 @@ namespace UDND.UI
             _rectTransform.SetSizeWithCurrentAnchors(RectTransform.Axis.Vertical, size.y);
         }
 
-        // Size as if the item were at orientation 0: one cell times the shape's orientation-0 bounds,
-        // trimmed by the item's insets. ApplyOrientation then rotates the icon to the current one.
+        // Size as if the item were at orientation 0, measured from real slots so a staggered hex
+        // footprint is not mistaken for a Cartesian columns-by-rows rectangle. ApplyOrientation
+        // then rotates the icon to the current one.
         private Vector2 ResolveSourceSize(DragEntry entry)
         {
-            if (!TryGetSlotSize(entry.SourceBaseSlot, out var cellSize))
+            if (!TryGetFootprintSize(entry, out var size, out var cellSize))
                 return _fallbackSize;
 
-            var bounds = PlacementShapeUtility.GetBoundingSize(entry.Shape, 0, entry.OrientationTopology);
-            if (bounds.x <= 0 || bounds.y <= 0)
-                return cellSize;
-
-            var size = new Vector2(cellSize.x * bounds.x, cellSize.y * bounds.y);
             var insets = entry.OrientationTopology.GetSpriteTransform(entry.Shape, entry.Orientation).Insets;
             return size - insets.GetSizeReduction(cellSize);
         }
@@ -107,10 +105,114 @@ namespace UDND.UI
             // Shrinking the visual around the cursor already handles evenly trimmed edges; only the
             // difference between opposite edges still has to move the artwork. That difference is
             // authored in the sprite's local frame, so rotate it into the visual parent's frame.
-            iconRect.anchoredPosition = TryGetSlotSize(entry.SourceBaseSlot, out var cellSize)
+            iconRect.anchoredPosition = TryGetSizingCellSize(entry, out var cellSize)
                 ? spriteTransform.TransformLocalOffset(
                     spriteTransform.Insets.GetCenterShift(cellSize))
                 : Vector2.zero;
+        }
+
+        private bool TryGetFootprintSize(DragEntry entry, out Vector2 size, out Vector2 cellSize)
+        {
+            size = default;
+            cellSize = default;
+
+            if (!TryGetSizingInventory(entry, out var inventory, out var topology))
+                return TryGetSlotSize(entry.SourceBaseSlot, out size) &&
+                       TryGetSlotSize(entry.SourceBaseSlot, out cellSize);
+
+            var offsets = topology.GetPlacementOffsets(entry.Shape, 0);
+            if (offsets == null || offsets.Count == 0)
+                return false;
+
+            for (int anchorIndex = 0; anchorIndex < inventory.SlotCount; anchorIndex++)
+            {
+                if (!topology.IsValidIndex(anchorIndex))
+                    continue;
+
+                var anchorCell = topology.ToCell(anchorIndex);
+                bool complete = true;
+                bool hasPoint = false;
+                var min = Vector2.zero;
+                var max = Vector2.zero;
+
+                for (int i = 0; i < offsets.Count; i++)
+                {
+                    if (!topology.TryToIndex(anchorCell + offsets[i], out int index) ||
+                        !TryGetRectTransform(inventory.GetSlot(index), out var slotRect))
+                    {
+                        complete = false;
+                        break;
+                    }
+
+                    if (cellSize == Vector2.zero && !TryGetRectSize(slotRect, out cellSize))
+                    {
+                        complete = false;
+                        break;
+                    }
+
+                    slotRect.GetWorldCorners(_corners);
+                    for (int corner = 0; corner < _corners.Length; corner++)
+                    {
+                        var point = TransformPointToVisualParent(_corners[corner]);
+                        if (!hasPoint)
+                        {
+                            min = point;
+                            max = point;
+                            hasPoint = true;
+                        }
+                        else
+                        {
+                            min = Vector2.Min(min, point);
+                            max = Vector2.Max(max, point);
+                        }
+                    }
+                }
+
+                if (!complete || !hasPoint)
+                    continue;
+
+                size = max - min;
+                return size.x > 0f && size.y > 0f;
+            }
+
+            return false;
+        }
+
+        private bool TryGetSizingCellSize(DragEntry entry, out Vector2 cellSize)
+        {
+            cellSize = default;
+            if (TryGetSizingInventory(entry, out var inventory, out _))
+            {
+                for (int i = 0; i < inventory.SlotCount; i++)
+                {
+                    if (TryGetSlotSize(inventory.GetSlot(i), out cellSize))
+                        return true;
+                }
+            }
+
+            return TryGetSlotSize(entry.SourceBaseSlot, out cellSize);
+        }
+
+        private static bool TryGetSizingInventory(
+            DragEntry entry,
+            out IPlacementInventory inventory,
+            out IInventoryTopology topology)
+        {
+            inventory = null;
+            topology = null;
+
+            if (DragAndDropManager.IsInstanceExist &&
+                DragAndDropManager.AutoCreateInstance.CurrentContext?.TargetInventory is IPlacementInventory target &&
+                ReferenceEquals(target.Topology, entry.OrientationTopology))
+            {
+                inventory = target;
+                topology = target.Topology;
+                return topology != null;
+            }
+
+            inventory = entry.SourceInventory as IPlacementInventory;
+            topology = inventory?.Topology;
+            return inventory != null && topology != null;
         }
 
         private bool TryGetSlotSize(BaseSlot slot, out Vector2 size)
@@ -118,6 +220,13 @@ namespace UDND.UI
             size = default;
             if (!TryGetRectTransform(slot, out var slotRect))
                 return false;
+
+            return TryGetRectSize(slotRect, out size);
+        }
+
+        private bool TryGetRectSize(RectTransform slotRect, out Vector2 size)
+        {
+            size = default;
 
             slotRect.GetWorldCorners(_corners);
             var min = TransformPointToVisualParent(_corners[0]);

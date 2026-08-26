@@ -182,8 +182,12 @@ namespace UDND.Core
     {
         public static IPlacementShape Resolve(IItemAdapter adapter)
         {
-            if (adapter is IItemPlacementShapeProvider shapeProvider && shapeProvider.PlacementShape != null)
-                return shapeProvider.PlacementShape;
+            if (adapter is IItemPlacementShapeProvider shapeProvider)
+            {
+                var shape = shapeProvider.PlacementShape;
+                if (shape != null)
+                    return shape;
+            }
 
             return RectPlacementShape.One;
         }

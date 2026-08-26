@@ -107,6 +107,8 @@ namespace UDND.UI
             UDNDEvents.OnDragStarted += HandleDragStarted;
             UDNDEvents.OnDragStackChanged += HandleDragStackChanged;
             UDNDEvents.OnDragOrientationChanged += HandleDragStackChanged;
+            UDNDEvents.OnDragEnterSlot += HandleDragStackChanged;
+            UDNDEvents.OnDragExitSlot += HandleDragStackChanged;
             UDNDEvents.OnDragCancelled += HandleDragFinished;
             UDNDEvents.OnDropCompleted += HandleDragFinished;
             _subscribed = true;
@@ -123,6 +125,8 @@ namespace UDND.UI
             UDNDEvents.OnDragStarted -= HandleDragStarted;
             UDNDEvents.OnDragStackChanged -= HandleDragStackChanged;
             UDNDEvents.OnDragOrientationChanged -= HandleDragStackChanged;
+            UDNDEvents.OnDragEnterSlot -= HandleDragStackChanged;
+            UDNDEvents.OnDragExitSlot -= HandleDragStackChanged;
             UDNDEvents.OnDragCancelled -= HandleDragFinished;
             UDNDEvents.OnDropCompleted -= HandleDragFinished;
             _subscribed = false;
@@ -145,7 +149,7 @@ namespace UDND.UI
                 if (visual == null)
                     continue;
 
-                visual.View.Show(context.Entries[i]);
+                visual.View.Show(GetPresentationEntry(context, i));
                 _activeVisuals.Add(new ActiveVisual(visual, i));
             }
 
@@ -163,8 +167,22 @@ namespace UDND.UI
                 if (visual.Instance == null || !visual.Instance.IsAlive || visual.Index >= context.Entries.Count)
                     continue;
 
-                visual.Instance.View.Show(context.Entries[visual.Index]);
+                visual.Instance.View.Show(GetPresentationEntry(context, visual.Index));
             }
+        }
+
+        private static DragEntry GetPresentationEntry(DragContext context, int index)
+        {
+            var entry = context.Entries[index];
+            if (context.TargetInventory is not IPlacementInventory targetInventory ||
+                targetInventory.Topology == null)
+                return entry;
+
+            int orientation = OrientationStepUtility.Project(
+                entry.OrientationTopology,
+                entry.Orientation,
+                targetInventory.Topology);
+            return entry.WithOrientation(orientation, targetInventory.Topology);
         }
 
         private void HandleDragFinished(DragContext _)
