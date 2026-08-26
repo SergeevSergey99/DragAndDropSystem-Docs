@@ -153,7 +153,7 @@ namespace UDND.UI
             // the cells themselves. The item's insets trim that box back to where its artwork
             // actually belongs, in the sprite's own unrotated frame.
             var spriteTransform = GetSpriteTransform(placement);
-            var unrotatedSize = GetUnrotatedSize(rect.size, placement, spriteTransform);
+            var unrotatedSize = GetUnrotatedSize(rect.size, placement, root);
             var insets = spriteTransform.Insets;
 
             item.RectTransform.sizeDelta = unrotatedSize - insets.GetSizeReduction(cellSize);
@@ -187,20 +187,20 @@ namespace UDND.UI
 
         /// <summary>
         /// Size the item must have <i>before</i> the visual rotation so that, once rotated, it spans
-        /// the covered-cell bounding box <paramref name="rotatedBoundsSize"/>. The primary calculation
-        /// is performed in screen space, so staggered hex cells and artwork angle corrections are
-        /// handled without interpreting axial footprint dimensions as Cartesian UI dimensions.
+        /// the same proportions as the orientation-0 footprint shown by the authoring preview.
+        /// The size is measured from the actual slot RectTransforms, so stagger and spacing are
+        /// preserved without interpreting axial cell bounds as Cartesian UI dimensions.
         /// </summary>
         private Vector2 GetUnrotatedSize(
             Vector2 rotatedBoundsSize,
             Placement placement,
-            PlacementSpriteTransform spriteTransform)
+            RectTransform root)
         {
-            if (spriteTransform.TryGetUnrotatedSize(rotatedBoundsSize, out var unrotatedSize))
+            if (TryGetFootprintRectSize(placement.Shape, 0, root, out var unrotatedSize))
                 return unrotatedSize;
 
-            // At 45-degree singularities (or for a bounds/angle combination no rectangle can match)
-            // retain the previous topology-space estimate as a stable, positive fallback.
+            // A shape can fit only while rotated in a very narrow inventory. If no orientation-0
+            // anchor exists, retain the topology-space estimate as a stable, positive fallback.
             var topology = GetPlacementTopology();
             var rotatedCells = PlacementShapeUtility.GetBoundingSize(placement.Shape, placement.Orientation, topology);
             var unrotatedCells = PlacementShapeUtility.GetBoundingSize(placement.Shape, 0, topology);
@@ -210,6 +210,65 @@ namespace UDND.UI
             return new Vector2(
                 rotatedBoundsSize.x * unrotatedCells.x / rotatedCells.x,
                 rotatedBoundsSize.y * unrotatedCells.y / rotatedCells.y);
+        }
+
+        private bool TryGetFootprintRectSize(
+            IPlacementShape shape,
+            int orientation,
+            RectTransform root,
+            out Vector2 size)
+        {
+            size = Vector2.zero;
+            var topology = GetPlacementTopology();
+            var offsets = topology.GetPlacementOffsets(shape, orientation);
+            if (offsets == null || offsets.Count == 0)
+                return false;
+
+            for (int anchorIndex = 0; anchorIndex < _inventory.SlotCount; anchorIndex++)
+            {
+                if (!topology.IsValidIndex(anchorIndex))
+                    continue;
+
+                var anchorCell = topology.ToCell(anchorIndex);
+                bool hasPoint = false;
+                bool complete = true;
+                var min = Vector2.zero;
+                var max = Vector2.zero;
+
+                for (int i = 0; i < offsets.Count; i++)
+                {
+                    if (!topology.TryToIndex(anchorCell + offsets[i], out int index) ||
+                        !TryGetSlotWorldCorners(_inventory.GetSlot(index)))
+                    {
+                        complete = false;
+                        break;
+                    }
+
+                    for (int corner = 0; corner < _corners.Length; corner++)
+                    {
+                        var localPoint = (Vector2)root.InverseTransformPoint(_corners[corner]);
+                        if (!hasPoint)
+                        {
+                            min = localPoint;
+                            max = localPoint;
+                            hasPoint = true;
+                        }
+                        else
+                        {
+                            min = Vector2.Min(min, localPoint);
+                            max = Vector2.Max(max, localPoint);
+                        }
+                    }
+                }
+
+                if (!complete || !hasPoint)
+                    continue;
+
+                size = max - min;
+                return size.x > 0f && size.y > 0f;
+            }
+
+            return false;
         }
 
         private IInventoryTopology GetPlacementTopology()

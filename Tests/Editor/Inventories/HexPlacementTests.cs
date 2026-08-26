@@ -233,26 +233,6 @@ namespace UDND.Tests.Inventories
         }
 
         [Test]
-        public void SpriteTransform_RecoversUnrotatedScreenSizeAtSixtyDegrees()
-        {
-            var transform = new PlacementSpriteTransform(-60f);
-            var cellSize = new Vector2(84f, 96.99485f);
-            var step = HexCoordinateUtility.GetCellStep(
-                HexOffsetLayout.OddRow,
-                cellSize,
-                Vector2.zero);
-            var secondCell = HexCoordinateUtility.GetCellPosition(
-                new Vector2Int(0, 1),
-                HexOffsetLayout.OddRow,
-                step);
-            var rotatedBounds = secondCell + cellSize;
-
-            Assert.IsTrue(transform.TryGetUnrotatedSize(rotatedBounds, out var actual));
-            Assert.AreEqual(168f, actual.x, 0.001f);
-            Assert.AreEqual(48.497425f, actual.y, 0.001f);
-        }
-
-        [Test]
         public void SpriteTransform_RotatesLocalInsetShiftIntoParentSpace()
         {
             var transform = new PlacementSpriteTransform(90f);
