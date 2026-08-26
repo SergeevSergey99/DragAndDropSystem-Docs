@@ -63,24 +63,11 @@ namespace UDND.Examples.ShapedItems
             return footprint.ConvertToAxial(GetOccupiedCells());
         }
 
-        /// <summary>
-        /// Bumped whenever the authored data changes. Adapters build a placement shape once and
-        /// rebuild it only when this moves, which keeps editing an item in Play Mode effective
-        /// without rebuilding the footprint on every probe.
-        /// </summary>
-        public int AuthoringVersion => _authoringVersion;
-
-        [System.NonSerialized] private int _authoringVersion;
-
-        /// <summary>Call after changing this item from code so cached shapes are rebuilt.</summary>
-        public void MarkAuthoringChanged() => _authoringVersion++;
-
         protected virtual void OnValidate()
         {
             _width = Mathf.Max(1, _width);
             _height = Mathf.Max(1, _height);
             HexFootprint.EnsureMaskSize();
-            MarkAuthoringChanged();
         }
     }
 }

@@ -375,13 +375,7 @@ namespace UDND.Tests.Inventories
                 var transform = new HexGridTopology(4, 4).GetSpriteTransform(adapter.PlacementShape, 0);
                 Assert.AreEqual(30f, transform.AngleDegrees, 0.001f);
                 Assert.AreSame(initialShape, adapter.PlacementShape,
-                    "A correction change must not force a rebuild");
-
-                // A footprint change is different: it alters which cells are covered, so it needs a
-                // new shape, and the authoring version is what asks for one.
-                item.MarkAuthoringChanged();
-                Assert.AreNotSame(initialShape, adapter.PlacementShape,
-                    "A changed authoring version must rebuild the footprint");
+                    "A correction change must not rebuild the footprint");
             }
             finally
             {
@@ -395,9 +389,11 @@ namespace UDND.Tests.Inventories
             var item = ScriptableObject.CreateInstance<ShapedItemExampleSO>();
             try
             {
-                var adapter = new ShapedItemAdapter(item);
-                var stack = ItemStackBuilder.Of(adapter);
-                var committedShape = adapter.PlacementShape;
+                var stack = ItemStackBuilder.Of(new ShapedItemAdapter(item));
+
+                // The placement was committed with a footprint of its own; a later adapter for the
+                // same item is a different instance, standing in for a re-authored footprint.
+                var committedShape = new ShapedItemAdapter(item).PlacementShape;
                 var placement = new Placement(
                     Vector2Int.zero,
                     0,
@@ -407,9 +403,10 @@ namespace UDND.Tests.Inventories
                     new[] { 0 },
                     new[] { Vector2Int.zero });
 
-                // The item's footprint changes after it was already placed.
-                item.MarkAuthoringChanged();
-                Assert.AreNotSame(committedShape, adapter.PlacementShape);
+                Assert.AreNotSame(
+                    committedShape,
+                    PlacementShapeUtility.Resolve(stack.PrimaryAdapter),
+                    "Precondition: the adapter's own shape differs from the committed one");
 
                 // The drag still has to describe the cells the source actually occupies, or the
                 // recorded anchor and covered cells stop matching the footprint being moved.
