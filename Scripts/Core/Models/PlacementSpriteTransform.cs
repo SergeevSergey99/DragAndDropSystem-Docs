@@ -82,6 +82,20 @@ namespace UDND.Core
     }
 
     /// <summary>
+    /// Something that can hand out artwork corrections on demand — an item asset, typically.
+    ///
+    /// A shape holding one of these reads the corrections every time they are drawn instead of
+    /// snapshotting them when the shape was built, so editing an item updates what is already on
+    /// screen without rebuilding anything. Corrections are presentation only, which is what makes
+    /// re-reading them safe; the footprint stays snapshotted because changing which cells an item
+    /// covers has to go through placement, not through drawing.
+    /// </summary>
+    public interface IPlacementSpriteTransformSource
+    {
+        PlacementSpriteTransform SpriteTransform { get; }
+    }
+
+    /// <summary>
     /// How an item's artwork should be drawn for a placement: the angle to turn it by and the insets
     /// that trim the box it is drawn into. Presentation only — nothing here changes which cells an
     /// item covers.

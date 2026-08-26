@@ -28,6 +28,14 @@ namespace UDND.Core
         public static event Action<DragContext> OnDragCancelled;
         public static event Action<DragContext> OnDragStackChanged;
         public static event Action<DragContext> OnDragOrientationChanged;
+
+        /// <summary>
+        /// The drag gained, lost or switched its drop target. Enter/exit stay bound to slot
+        /// transitions and still report the target being left; this one fires after the context has
+        /// already been updated, which is what presentation needs in order to redraw against the
+        /// new target.
+        /// </summary>
+        public static event Action<DragContext> OnDragTargetChanged;
         public static event Action OnDragEnded;
 
         // ── Auto-transfer ────────────────────────────────────────────────────────────────────
@@ -63,6 +71,7 @@ namespace UDND.Core
         internal static void RaiseDragCancelled(DragContext context) => OnDragCancelled?.Invoke(context);
         internal static void RaiseDragStackChanged(DragContext context) => OnDragStackChanged?.Invoke(context);
         internal static void RaiseDragOrientationChanged(DragContext context) => OnDragOrientationChanged?.Invoke(context);
+        internal static void RaiseDragTargetChanged(DragContext context) => OnDragTargetChanged?.Invoke(context);
         internal static void RaiseDragEnded() => OnDragEnded?.Invoke();
 
         internal static void RaiseAutoTransferAttempting(DragContext context) => OnAutoTransferAttempting?.Invoke(context);
@@ -97,6 +106,7 @@ namespace UDND.Core
             OnDragCancelled = null;
             OnDragStackChanged = null;
             OnDragOrientationChanged = null;
+            OnDragTargetChanged = null;
             OnDragEnded = null;
 
             OnAutoTransferAttempting = null;

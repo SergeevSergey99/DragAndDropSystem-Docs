@@ -19,7 +19,7 @@ namespace UDND.Examples.ShapedItems
     /// its rectangular size is reused instead.
     /// </summary>
     [Serializable]
-    public class HexFootprintDefinition
+    public class HexFootprintDefinition : IPlacementSpriteTransformSource
     {
         [SerializeField, Tooltip("Author an explicit hex footprint. Off reuses the item's rectangular size.")]
         private bool _overrideFootprint;

@@ -196,7 +196,14 @@ namespace UDND.UI
             Placement placement,
             RectTransform root)
         {
-            if (TryGetFootprintRectSize(placement.Shape, 0, root, out var unrotatedSize))
+            if (FootprintRectMeasure.TryMeasure(
+                    _inventory as IPlacementInventory,
+                    placement.Shape,
+                    0,
+                    root,
+                    _corners,
+                    out var unrotatedSize,
+                    out _))
                 return unrotatedSize;
 
             // A shape can fit only while rotated in a very narrow inventory. If no orientation-0
@@ -210,65 +217,6 @@ namespace UDND.UI
             return new Vector2(
                 rotatedBoundsSize.x * unrotatedCells.x / rotatedCells.x,
                 rotatedBoundsSize.y * unrotatedCells.y / rotatedCells.y);
-        }
-
-        private bool TryGetFootprintRectSize(
-            IPlacementShape shape,
-            int orientation,
-            RectTransform root,
-            out Vector2 size)
-        {
-            size = Vector2.zero;
-            var topology = GetPlacementTopology();
-            var offsets = topology.GetPlacementOffsets(shape, orientation);
-            if (offsets == null || offsets.Count == 0)
-                return false;
-
-            for (int anchorIndex = 0; anchorIndex < _inventory.SlotCount; anchorIndex++)
-            {
-                if (!topology.IsValidIndex(anchorIndex))
-                    continue;
-
-                var anchorCell = topology.ToCell(anchorIndex);
-                bool hasPoint = false;
-                bool complete = true;
-                var min = Vector2.zero;
-                var max = Vector2.zero;
-
-                for (int i = 0; i < offsets.Count; i++)
-                {
-                    if (!topology.TryToIndex(anchorCell + offsets[i], out int index) ||
-                        !TryGetSlotWorldCorners(_inventory.GetSlot(index)))
-                    {
-                        complete = false;
-                        break;
-                    }
-
-                    for (int corner = 0; corner < _corners.Length; corner++)
-                    {
-                        var localPoint = (Vector2)root.InverseTransformPoint(_corners[corner]);
-                        if (!hasPoint)
-                        {
-                            min = localPoint;
-                            max = localPoint;
-                            hasPoint = true;
-                        }
-                        else
-                        {
-                            min = Vector2.Min(min, localPoint);
-                            max = Vector2.Max(max, localPoint);
-                        }
-                    }
-                }
-
-                if (!complete || !hasPoint)
-                    continue;
-
-                size = max - min;
-                return size.x > 0f && size.y > 0f;
-            }
-
-            return false;
         }
 
         private IInventoryTopology GetPlacementTopology()

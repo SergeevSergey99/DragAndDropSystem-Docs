@@ -67,9 +67,33 @@ namespace UDND.Core
 
         private readonly IReadOnlyList<Vector2Int>[] _offsetsByOrientation;
 
+        private readonly PlacementSpriteTransform _spriteTransform;
+        private readonly IPlacementSpriteTransformSource _spriteTransformSource;
+
         public HexPlacementShape(IReadOnlyList<Vector2Int> axialCells, PlacementSpriteTransform spriteTransform = default)
+            : this(axialCells, spriteTransform, null)
         {
-            SpriteTransform = spriteTransform;
+        }
+
+        /// <summary>
+        /// Footprint whose artwork corrections are read from <paramref name="spriteTransformSource"/>
+        /// each time they are drawn, so editing the item shows up immediately — including on
+        /// placements that already hold this shape.
+        /// </summary>
+        public HexPlacementShape(
+            IReadOnlyList<Vector2Int> axialCells,
+            IPlacementSpriteTransformSource spriteTransformSource)
+            : this(axialCells, default, spriteTransformSource)
+        {
+        }
+
+        private HexPlacementShape(
+            IReadOnlyList<Vector2Int> axialCells,
+            PlacementSpriteTransform spriteTransform,
+            IPlacementSpriteTransformSource spriteTransformSource)
+        {
+            _spriteTransform = spriteTransform;
+            _spriteTransformSource = spriteTransformSource;
             var current = CopyCells(axialCells);
             _offsetsByOrientation = new IReadOnlyList<Vector2Int>[OrientationSteps];
 
@@ -93,7 +117,8 @@ namespace UDND.Core
         /// one — is drawn from a sprite that was never tilted or nudged to match, and this is that
         /// correction. It affects drawing only, never which cells are covered.
         /// </summary>
-        public PlacementSpriteTransform SpriteTransform { get; }
+        public PlacementSpriteTransform SpriteTransform
+            => _spriteTransformSource?.SpriteTransform ?? _spriteTransform;
 
         /// <summary>
         /// Hex footprint to use for an arbitrary placement shape. Shapes that carry an authored hex

@@ -380,11 +380,18 @@ namespace UDND
 
                 var targetInventory = slot?.Inventory ??
                     (processor as InventoryDropProcessor)?.TargetInventory;
+                bool targetChanged = !ReferenceEquals(_currentContext?.TargetInventory, targetInventory) ||
+                                     !ReferenceEquals(_currentContext?.TargetBaseSlot, slot);
                 _currentContext?.SetTarget(slot, targetInventory);
 
                 if (!ReferenceEquals(_activeDropTarget, top))
                 {
                     UDNDEvents.RaiseDragEnterSlot(_currentContext);
+                }
+
+                if (targetChanged)
+                {
+                    UDNDEvents.RaiseDragTargetChanged(_currentContext);
                 }
 
                 _activeDropTarget = top;
@@ -397,11 +404,22 @@ namespace UDND
             }
             else
             {
-                _currentContext?.ClearTarget();
+                // Exit reports the target being left, in both branches, so the event keeps one
+                // meaning; presentation that needs the state *after* the change listens to
+                // OnDragTargetChanged instead.
                 if (_activeDropTarget != null)
                 {
                     UDNDEvents.RaiseDragExitSlot(_currentContext);
                 }
+
+                bool hadTarget = _currentContext?.TargetInventory != null ||
+                                 _currentContext?.TargetBaseSlot != null;
+                _currentContext?.ClearTarget();
+                if (hadTarget)
+                {
+                    UDNDEvents.RaiseDragTargetChanged(_currentContext);
+                }
+
                 _activeDropTarget = null;
                 _currentProcessor = null;
 

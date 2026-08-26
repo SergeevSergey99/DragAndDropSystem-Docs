@@ -107,8 +107,8 @@ namespace UDND.UI
             UDNDEvents.OnDragStarted += HandleDragStarted;
             UDNDEvents.OnDragStackChanged += HandleDragStackChanged;
             UDNDEvents.OnDragOrientationChanged += HandleDragStackChanged;
-            UDNDEvents.OnDragEnterSlot += HandleDragStackChanged;
-            UDNDEvents.OnDragExitSlot += HandleDragStackChanged;
+            UDNDEvents.OnDragTargetChanged += HandleDragStackChanged;
+
             UDNDEvents.OnDragCancelled += HandleDragFinished;
             UDNDEvents.OnDropCompleted += HandleDragFinished;
             _subscribed = true;
@@ -125,8 +125,8 @@ namespace UDND.UI
             UDNDEvents.OnDragStarted -= HandleDragStarted;
             UDNDEvents.OnDragStackChanged -= HandleDragStackChanged;
             UDNDEvents.OnDragOrientationChanged -= HandleDragStackChanged;
-            UDNDEvents.OnDragEnterSlot -= HandleDragStackChanged;
-            UDNDEvents.OnDragExitSlot -= HandleDragStackChanged;
+            UDNDEvents.OnDragTargetChanged -= HandleDragStackChanged;
+
             UDNDEvents.OnDragCancelled -= HandleDragFinished;
             UDNDEvents.OnDropCompleted -= HandleDragFinished;
             _subscribed = false;
@@ -167,14 +167,13 @@ namespace UDND.UI
                 if (visual.Instance == null || !visual.Instance.IsAlive || visual.Index >= context.Entries.Count)
                     continue;
 
-                // Show may resize/reactivate the RectTransform (SourceSizedDragVisual does both).
-                // A layout rebuild can then put it at its prefab/anchor position until the next
-                // Update. Preserve the already resolved world position so an orientation or target
-                // refresh is presentation-only and cannot produce a one-frame jump to the centre.
-                var worldPosition = visual.Instance.Transform.position;
                 visual.Instance.View.Show(GetPresentationEntry(context, visual.Index));
-                visual.Instance.Transform.position = worldPosition;
             }
+
+            // Show only refreshes content; placing the visuals is this presenter's job. Re-running
+            // it here keeps a resize inside Show from leaving them at their prefab position for a
+            // frame, the same way HandleDragStarted places them after the initial Show.
+            UpdateActiveVisualPositions(GetDragAnchorScreenPosition());
         }
 
         private static DragEntry GetPresentationEntry(DragContext context, int index)

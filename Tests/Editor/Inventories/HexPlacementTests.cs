@@ -158,6 +158,42 @@ namespace UDND.Tests.Inventories
         }
 
         [Test]
+        public void SpriteTransform_ReadsTheItemsCorrectionsWithoutRebuildingTheShape()
+        {
+            // Adapters build their shape once and reuse it. Snapshotting the artwork corrections
+            // there would mean editing an item did nothing until the shape was rebuilt, and
+            // rebuilding on every read would allocate through every hover probe. Reading them from
+            // the item keeps both: one shape instance, always-current corrections.
+            var source = new MutableSpriteTransformSource
+            {
+                SpriteTransform = new PlacementSpriteTransform(30f, new PlacementSpriteInsets(0.5f, 0f, 0f, 0f))
+            };
+            var shape = new HexPlacementShape(new[] { Vector2Int.zero }, source);
+            IInventoryTopology topology = new SlotCountLimitedTopology(new HexGridTopology(6, 6), 36);
+
+            Assert.AreEqual(30f, topology.GetSpriteTransform(shape, 0).AngleDegrees, 0.001f);
+
+            source.SpriteTransform = new PlacementSpriteTransform(-75f, new PlacementSpriteInsets(0f, 0.25f, 0f, 0f));
+
+            var updated = topology.GetSpriteTransform(shape, 0);
+            Assert.AreEqual(-75f, updated.AngleDegrees, 0.001f);
+            Assert.AreEqual(0.25f, updated.Insets.Right, 0.001f);
+            Assert.AreEqual(0f, updated.Insets.Left, 0.001f);
+        }
+
+        [Test]
+        public void SpriteTransform_SnapshotShapeKeepsItsOwnCorrections()
+        {
+            // The value constructor stays a snapshot; only the source-backed one is live.
+            var shape = new HexPlacementShape(
+                new[] { Vector2Int.zero },
+                new PlacementSpriteTransform(15f));
+            IInventoryTopology topology = new HexGridTopology(6, 6);
+
+            Assert.AreEqual(15f, topology.GetSpriteTransform(shape, 0).AngleDegrees, 0.001f);
+        }
+
+        [Test]
         public void SpriteInsets_DoNotTurnWithTheItem()
         {
             var topology = new HexGridTopology(6, 6);
@@ -317,34 +353,70 @@ namespace UDND.Tests.Inventories
         }
 
         [Test]
-        public void ShapedItemAdapter_ReadsCurrentScriptableObjectDataOnResolve()
+        public void ShapedItemAdapter_ExposesCurrentAuthoringWithoutRebuildingPerAccess()
         {
             var item = ScriptableObject.CreateInstance<ShapedItemExampleSO>();
             try
             {
                 var adapter = new ShapedItemAdapter(item);
                 var initialShape = adapter.PlacementShape;
-                var stack = ItemStackBuilder.Of(adapter);
-                var initialPlacement = new Placement(
-                    Vector2Int.zero,
-                    0,
-                    0,
-                    initialShape,
-                    stack,
-                    new[] { 0 },
-                    new[] { Vector2Int.zero });
+
+                // PlacementShape is read on every probe, preview and drop, and building it is not
+                // cheap, so repeated reads must hand back the same instance.
+                Assert.AreSame(initialShape, adapter.PlacementShape,
+                    "Resolving the shape must not rebuild it on every access");
 
                 typeof(HexFootprintDefinition)
                     .GetField("_spriteAngleOffset", BindingFlags.Instance | BindingFlags.NonPublic)
                     ?.SetValue(item.HexFootprint, 30f);
 
-                var updatedShape = adapter.PlacementShape;
-                var transform = new HexGridTopology(4, 4).GetSpriteTransform(updatedShape, 0);
-
-                Assert.AreNotSame(initialShape, updatedShape);
+                // Artwork corrections are read from the item as they are drawn, so an edit shows up
+                // immediately — on the cached shape and on placements already holding it.
+                var transform = new HexGridTopology(4, 4).GetSpriteTransform(adapter.PlacementShape, 0);
                 Assert.AreEqual(30f, transform.AngleDegrees, 0.001f);
-                Assert.AreSame(updatedShape, new DragEntry(stack, null, null, initialPlacement).Shape,
-                    "A new drag must prefer current adapter authoring over the old placement snapshot");
+                Assert.AreSame(initialShape, adapter.PlacementShape,
+                    "A correction change must not force a rebuild");
+
+                // A footprint change is different: it alters which cells are covered, so it needs a
+                // new shape, and the authoring version is what asks for one.
+                item.MarkAuthoringChanged();
+                Assert.AreNotSame(initialShape, adapter.PlacementShape,
+                    "A changed authoring version must rebuild the footprint");
+            }
+            finally
+            {
+                Object.DestroyImmediate(item);
+            }
+        }
+
+        [Test]
+        public void DragEntry_CarriesTheFootprintTheSourcePlacementWasCommittedWith()
+        {
+            var item = ScriptableObject.CreateInstance<ShapedItemExampleSO>();
+            try
+            {
+                var adapter = new ShapedItemAdapter(item);
+                var stack = ItemStackBuilder.Of(adapter);
+                var committedShape = adapter.PlacementShape;
+                var placement = new Placement(
+                    Vector2Int.zero,
+                    0,
+                    0,
+                    committedShape,
+                    stack,
+                    new[] { 0 },
+                    new[] { Vector2Int.zero });
+
+                // The item's footprint changes after it was already placed.
+                item.MarkAuthoringChanged();
+                Assert.AreNotSame(committedShape, adapter.PlacementShape);
+
+                // The drag still has to describe the cells the source actually occupies, or the
+                // recorded anchor and covered cells stop matching the footprint being moved.
+                Assert.AreSame(
+                    committedShape,
+                    new DragEntry(stack, null, null, placement).Shape,
+                    "A drag must carry the placement's committed footprint, not a newer authored one");
             }
             finally
             {
@@ -676,6 +748,11 @@ namespace UDND.Tests.Inventories
                 orientation,
                 topology,
                 PlacementBoundsMode.RequireAllInBounds);
+
+        private sealed class MutableSpriteTransformSource : IPlacementSpriteTransformSource
+        {
+            public PlacementSpriteTransform SpriteTransform { get; set; }
+        }
 
         private static int AxialDistance(Vector2Int axial)
         {

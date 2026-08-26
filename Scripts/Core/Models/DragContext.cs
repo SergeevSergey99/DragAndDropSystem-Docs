@@ -43,14 +43,14 @@ namespace UDND.Core
                 sourceStore.TryGetPlacementAt(sourceBaseSlot, out var resolvedPlacement))
                 SourcePlacement = resolvedPlacement;
 
-            // The placement is an occupancy snapshot, while an adapter may expose newer authoring
-            // data (for example a ScriptableObject edited during Play Mode). A newly started drag
-            // must carry that current shape to its JIT target probe and visual.
-            IPlacementShape adapterShape = null;
-            if (stack?.PrimaryAdapter is IItemPlacementShapeProvider shapeProvider)
-                adapterShape = shapeProvider.PlacementShape;
-
-            Shape = adapterShape ?? SourcePlacement?.Shape ?? RectPlacementShape.One;
+            // The placement wins: it records the footprint the item was actually committed with, and
+            // the drag has to stay consistent with the cells the source still occupies. An adapter
+            // whose authored footprint changed mid-session would otherwise hand the drag a shape
+            // that disagrees with the recorded anchor and covered cells.
+            // Live authoring is served without this: artwork corrections are read from the item on
+            // every draw (IPlacementSpriteTransformSource), and a changed footprint takes effect on
+            // the next placement.
+            Shape = SourcePlacement?.Shape ?? PlacementShapeUtility.Resolve(stack?.PrimaryAdapter);
             OrientationTopology = orientationTopology ?? ResolveOrientationTopology(sourceStore);
             var sourceOrientation = OrientationTopology.NormalizeOrientation(
                 SourcePlacement?.Orientation ?? 0);
