@@ -167,7 +167,13 @@ namespace UDND.UI
                 if (visual.Instance == null || !visual.Instance.IsAlive || visual.Index >= context.Entries.Count)
                     continue;
 
+                // Show may resize/reactivate the RectTransform (SourceSizedDragVisual does both).
+                // A layout rebuild can then put it at its prefab/anchor position until the next
+                // Update. Preserve the already resolved world position so an orientation or target
+                // refresh is presentation-only and cannot produce a one-frame jump to the centre.
+                var worldPosition = visual.Instance.Transform.position;
                 visual.Instance.View.Show(GetPresentationEntry(context, visual.Index));
+                visual.Instance.Transform.position = worldPosition;
             }
         }
 
