@@ -216,8 +216,10 @@ namespace UDND.Core
             => -HexCoordinateUtility.DegreesPerOrientationStep * NormalizeOrientation(orientation);
 
         public int GetOrientationForVisualAngleDegrees(float angle)
-            => NormalizeOrientation(
-                Mathf.RoundToInt(-angle / HexCoordinateUtility.DegreesPerOrientationStep));
+            => OrientationStepUtility.FromVisualAngleDegrees(
+                angle,
+                HexCoordinateUtility.DegreesPerOrientationStep,
+                OrientationCount);
 
         /// <summary>
         /// Orientation angle composed with the footprint's own artwork corrections. Hex footprints

@@ -3717,8 +3717,10 @@ namespace UDND.Tests.Inventories
             public float GetVisualAngleDegrees(int orientation)
                 => -60f * (int)NormalizeOrientation(orientation);
 
+            // Through the shared helper, so this stand-in breaks half-step ties the same way a real
+            // six-step topology does instead of drifting from it at 270 degrees.
             public int GetOrientationForVisualAngleDegrees(float angle)
-                => NormalizeOrientation(Mathf.RoundToInt(-angle / 60f));
+                => OrientationStepUtility.FromVisualAngleDegrees(angle, 60f, OrientationCount);
 
             public Vector2Int RotateOffset(
                 Vector2Int offset,

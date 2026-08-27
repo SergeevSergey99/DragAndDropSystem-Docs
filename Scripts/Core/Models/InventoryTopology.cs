@@ -172,7 +172,7 @@ namespace UDND.Core
             => -90f * NormalizeOrientation(orientation);
 
         public int GetOrientationForVisualAngleDegrees(float angle)
-            => NormalizeOrientation(Mathf.RoundToInt(-angle / 90f));
+            => OrientationStepUtility.FromVisualAngleDegrees(angle, 90f, OrientationCount);
 
         public Vector2Int RotateOffset(
             Vector2Int offset,
@@ -320,6 +320,29 @@ namespace UDND.Core
 
             float visualAngle = sourceTopology.GetVisualAngleDegrees(sourceOrientation);
             return targetTopology.GetOrientationForVisualAngleDegrees(visualAngle);
+        }
+
+        /// <summary>
+        /// Converts a visual angle into a step count for a topology whose steps are
+        /// <paramref name="degreesPerStep"/> apart.
+        ///
+        /// Ties matter here and are common: every quarter turn lands exactly halfway between two
+        /// hex steps, so 90 degrees is 1.5 steps and 270 degrees is 4.5. They are broken upwards,
+        /// always towards the next step, because that is the only rule under which projecting an
+        /// orientation commutes with turning it: a half turn is +2 steps on a square grid and +3 on
+        /// a hex one, and 90 -> 2 then has to imply 270 -> 5. <see cref="Mathf.RoundToInt"/> breaks
+        /// ties towards even instead, which sends 90 to 2 but 270 to 4 and quietly loses a step.
+        /// </summary>
+        public static int FromVisualAngleDegrees(
+            float angleDegrees,
+            float degreesPerStep,
+            int orientationCount)
+        {
+            if (Mathf.Approximately(degreesPerStep, 0f))
+                return 0;
+
+            float steps = -angleDegrees / degreesPerStep;
+            return Normalize(Mathf.FloorToInt(steps + 0.5f), orientationCount);
         }
 
         public static int Normalize(

@@ -123,3 +123,8 @@ Hex inventories have six orientations of 60 degrees instead of four of 90. `Rota
 unchanged: it rotates by topology steps, so the same binding turns an item 60 degrees on a hex grid
 and 90 on a square one. Dragging an item from a square inventory to a hex one keeps its visual
 angle, snapped to the nearest hex step.
+
+Every quarter turn lands exactly halfway between two hex steps, so those projections are ties: 90
+degrees sits between steps 1 and 2, 270 between 4 and 5. Ties go to the next step — 0, 2, 3, 5 — so
+that projecting and then turning gives the same answer as turning and then projecting. Rounding them
+to the nearer even step instead would send 90 to 2 but 270 to 4 and lose a step on the way back.

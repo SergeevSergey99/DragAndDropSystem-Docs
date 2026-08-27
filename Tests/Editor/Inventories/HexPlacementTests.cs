@@ -106,6 +106,65 @@ namespace UDND.Tests.Inventories
         }
 
         [Test]
+        public void OrientationProjection_BreaksHalfStepTiesTowardsTheNextStep()
+        {
+            var rect = new RectGridTopology(8, 8);
+            var hex = new HexGridTopology(6, 6);
+
+            // Every quarter turn is exactly half a hex step, so all of these are ties.
+            Assert.AreEqual(0, OrientationStepUtility.Project(rect, 0, hex));
+            Assert.AreEqual(2, OrientationStepUtility.Project(rect, 1, hex), "90 degrees");
+            Assert.AreEqual(3, OrientationStepUtility.Project(rect, 2, hex), "180 degrees");
+            Assert.AreEqual(5, OrientationStepUtility.Project(rect, 3, hex), "270 degrees");
+        }
+
+        [Test]
+        public void OrientationProjection_CommutesWithTurningTheItem()
+        {
+            var rect = new RectGridTopology(8, 8);
+            var hex = new HexGridTopology(6, 6);
+
+            // The property the tie rule exists for: projecting an orientation and then turning it
+            // has to land where turning first and projecting after does. A half turn is 2 steps on
+            // the square grid and 3 on the hex one. Rounding ties to even breaks this, sending
+            // 90 degrees to 2 but 270 degrees to 4 instead of 5.
+            for (int orientation = 0; orientation < rect.OrientationCount; orientation++)
+            {
+                int projectedThenTurned = hex.Rotate(
+                    OrientationStepUtility.Project(rect, orientation, hex),
+                    hex.OrientationCount / 2);
+                int turnedThenProjected = OrientationStepUtility.Project(
+                    rect,
+                    rect.Rotate(orientation, rect.OrientationCount / 2),
+                    hex);
+
+                Assert.AreEqual(
+                    projectedThenTurned,
+                    turnedThenProjected,
+                    $"Half turn did not commute with projection at orientation {orientation}");
+            }
+        }
+
+        [Test]
+        public void OrientationProjection_KeepsExactAnglesExact()
+        {
+            var rect = new RectGridTopology(8, 8);
+            var hex = new HexGridTopology(6, 6);
+
+            // Angles that land on a step in both topologies must not be nudged by the tie rule.
+            Assert.AreEqual(0, OrientationStepUtility.Project(hex, 0, rect));
+            Assert.AreEqual(2, OrientationStepUtility.Project(hex, 3, rect), "180 degrees");
+
+            for (int orientation = 0; orientation < hex.OrientationCount; orientation++)
+            {
+                Assert.AreEqual(
+                    orientation,
+                    OrientationStepUtility.Project(hex, orientation, hex),
+                    "Projecting onto the same topology must be identity");
+            }
+        }
+
+        [Test]
         public void SpriteTransform_AddsTheFootprintCorrectionOnTopOfTheOrientation()
         {
             var topology = new HexGridTopology(6, 6);
