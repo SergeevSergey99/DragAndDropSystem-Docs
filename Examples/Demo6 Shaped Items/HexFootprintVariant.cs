@@ -111,7 +111,7 @@ namespace UDND.Examples.ShapedItems
         /// Resizes the mask to Columns * Rows, preserving overlapping cells and defaulting newly
         /// exposed ones to occupied.
         /// </summary>
-        public void EnsureMaskSize()
+        public override void EnsureMaskSize()
         {
             _columns = Mathf.Max(1, _columns);
             _rows = Mathf.Max(1, _rows);

@@ -89,22 +89,10 @@ namespace UDND.Examples.ShapedItems
         protected override void OnValidate()
         {
             base.OnValidate();
+            if (_footprintVariants == null) return;
 
-            if (_footprintVariants == null)
-                return;
-
-            for (int i = 0; i < _footprintVariants.Count; i++)
-            {
-                switch (_footprintVariants[i])
-                {
-                    case RectFootprintVariant rectVariant:
-                        rectVariant.EnsureMaskSize();
-                        break;
-                    case HexFootprintVariant hexVariant:
-                        hexVariant.EnsureMaskSize();
-                        break;
-                }
-            }
+            foreach (var t in _footprintVariants)
+                t.EnsureMaskSize();
         }
     }
 }
