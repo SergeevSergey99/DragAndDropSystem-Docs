@@ -4,20 +4,20 @@ using UnityEngine;
 namespace UDND.Core
 {
     /// <summary>
-    /// Per-edge insets, measured in cells, trimming the box an item's artwork is drawn into.
+    /// Per-edge padding, measured in cells, trimming the box an item's artwork is drawn into.
     ///
     /// By default that box is the bounding box of the covered slots, which is taken from the slots'
     /// outer edges. On a hex grid those edges sit well outside the hexes themselves — the corners of
     /// the box are empty — so artwork often reads better starting from, say, the middle of the
-    /// leftmost cell. A left inset of <c>0.5</c> says exactly that.
+    /// leftmost cell. A left padding of <c>0.5</c> says exactly that.
     ///
     /// One cell is <c>1</c>, so a value carries over between inventories with different slot sizes.
-    /// Positive trims inward, negative lets the artwork spill outside its cells. The insets are
+    /// Positive trims inward, negative lets the artwork spill outside its cells. The values are
     /// applied in the sprite's own unrotated frame, before any rotation, which is why they do not
     /// turn with the orientation the way a screen-space shift would have to.
     /// </summary>
     [Serializable]
-    public struct PlacementSpriteInsets : IEquatable<PlacementSpriteInsets>
+    public struct PlacementSpritePadding : IEquatable<PlacementSpritePadding>
     {
         // Stored as two Vector2 pairs rather than four floats so Unity's own Vector2 field draws
         // them: two compact rows, and — unlike a hand-drawn multi-float row — with prefab override
@@ -29,13 +29,13 @@ namespace UDND.Core
         [SerializeField, Tooltip("Cells trimmed off the top (X) and bottom (Y) edges.")]
         private Vector2 _vertical;
 
-        public PlacementSpriteInsets(float left, float right, float top, float bottom)
+        public PlacementSpritePadding(float left, float right, float top, float bottom)
         {
             _horizontal = new Vector2(left, right);
             _vertical = new Vector2(top, bottom);
         }
 
-        public PlacementSpriteInsets(Vector2 horizontal, Vector2 vertical)
+        public PlacementSpritePadding(Vector2 horizontal, Vector2 vertical)
         {
             _horizontal = horizontal;
             _vertical = vertical;
@@ -68,10 +68,10 @@ namespace UDND.Core
                 (Left - Right) * 0.5f * cellSize.x,
                 (Bottom - Top) * 0.5f * cellSize.y);
 
-        public bool Equals(PlacementSpriteInsets other)
+        public bool Equals(PlacementSpritePadding other)
             => _horizontal.Equals(other._horizontal) && _vertical.Equals(other._vertical);
 
-        public override bool Equals(object obj) => obj is PlacementSpriteInsets other && Equals(other);
+        public override bool Equals(object obj) => obj is PlacementSpritePadding other && Equals(other);
 
         public override int GetHashCode()
             => (_horizontal.GetHashCode() * 397) ^ _vertical.GetHashCode();
@@ -94,8 +94,8 @@ namespace UDND.Core
     }
 
     /// <summary>
-    /// How an item's artwork should be drawn for a placement: the angle to turn it by and the insets
-    /// that trim the box it is drawn into. Presentation only — nothing here changes which cells an
+    /// How an item's artwork should be drawn for a placement: the angle to turn it by and the padding
+    /// that trims the box it is drawn into. Presentation only — nothing here changes which cells an
     /// item covers.
     ///
     /// Grouped into a struct so another correction can be added later without changing the signature
@@ -103,23 +103,23 @@ namespace UDND.Core
     /// </summary>
     public readonly struct PlacementSpriteTransform : IEquatable<PlacementSpriteTransform>
     {
-        public PlacementSpriteTransform(float angleDegrees, PlacementSpriteInsets insets = default)
+        public PlacementSpriteTransform(float angleDegrees, PlacementSpritePadding padding = default)
         {
             AngleDegrees = angleDegrees;
-            Insets = insets;
+            Padding = padding;
         }
 
-        /// <summary>No rotation and no insets. Also what <c>default</c> gives.</summary>
+        /// <summary>No rotation and no padding. Also what <c>default</c> gives.</summary>
         public static PlacementSpriteTransform None => default;
 
         public float AngleDegrees { get; }
-        public PlacementSpriteInsets Insets { get; }
+        public PlacementSpritePadding Padding { get; }
 
-        public bool IsIdentity => Mathf.Approximately(AngleDegrees, 0f) && Insets.IsZero;
+        public bool IsIdentity => Mathf.Approximately(AngleDegrees, 0f) && Padding.IsZero;
 
         /// <summary>
         /// Turns an offset authored in the sprite's local, unrotated frame into the parent/UI frame.
-        /// Insets use this for their asymmetric centre shift so the shift follows the artwork when
+        /// Padding uses this for its asymmetric centre shift so the shift follows the artwork when
         /// the artwork is rotated.
         /// </summary>
         public Vector2 TransformLocalOffset(Vector2 localOffset)
@@ -133,19 +133,19 @@ namespace UDND.Core
         }
 
         /// <summary>
-        /// Adds a correction authored for the item. Angles add up; insets pass through because they
-        /// are already expressed in the artwork's own unrotated frame.
+        /// Adds a correction authored for the item. Angles add up; padding passes through because it is
+        /// already expressed in the artwork's own unrotated frame.
         /// </summary>
         public PlacementSpriteTransform Combine(PlacementSpriteTransform correction)
             => new PlacementSpriteTransform(
                 AngleDegrees + correction.AngleDegrees,
-                correction.Insets);
+                correction.Padding);
 
         public bool Equals(PlacementSpriteTransform other)
-            => Mathf.Approximately(AngleDegrees, other.AngleDegrees) && Insets.Equals(other.Insets);
+            => Mathf.Approximately(AngleDegrees, other.AngleDegrees) && Padding.Equals(other.Padding);
 
         public override bool Equals(object obj) => obj is PlacementSpriteTransform other && Equals(other);
-        public override int GetHashCode() => (AngleDegrees.GetHashCode() * 397) ^ Insets.GetHashCode();
-        public override string ToString() => $"{AngleDegrees}deg [{Insets}]";
+        public override int GetHashCode() => (AngleDegrees.GetHashCode() * 397) ^ Padding.GetHashCode();
+        public override string ToString() => $"{AngleDegrees}deg [{Padding}]";
     }
 }

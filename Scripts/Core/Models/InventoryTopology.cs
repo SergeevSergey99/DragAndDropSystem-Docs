@@ -150,6 +150,19 @@ namespace UDND.Core
         public int OrientationCount => 4;
         public GridTopology Grid => _grid;
 
+        /// <summary>
+        /// Name items register their square-grid footprint under. The square grid has a key like any
+        /// other lattice rather than being the nameless default, so an item can carry an artwork
+        /// correction for it too — and so that nothing here is special-cased.
+        /// </summary>
+        public const string ShapeVariant = "rect";
+
+        public string ShapeVariantKey => ShapeVariant;
+
+        public PlacementSpriteTransform GetSpriteTransform(IPlacementShape shape, int orientation)
+            => new PlacementSpriteTransform(GetVisualAngleDegrees(orientation))
+                .Combine(PlacementShapeUtility.ResolveVariantSpriteTransform(shape, ShapeVariant));
+
         public bool Contains(Vector2Int cell)
             => _grid.Contains(cell);
 
@@ -219,7 +232,7 @@ namespace UDND.Core
             IPlacementShape shape,
             int orientation)
         {
-            shape ??= RectPlacementShape.One;
+            shape = PlacementShapeUtility.ResolveVariant(shape, ShapeVariant) ?? RectPlacementShape.One;
             var normalized = NormalizeOrientation(orientation);
             if (!shape.SupportsOrientation(normalized))
                 return Array.Empty<Vector2Int>();

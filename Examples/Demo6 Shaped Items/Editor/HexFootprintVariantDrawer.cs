@@ -26,6 +26,10 @@ namespace UDND.Examples.ShapedItems.Editor
         private static readonly Color EmptyTint = new Color(0f, 0f, 0f, 0.6f);
         private static readonly Color OutlineColor = new Color(0f, 0f, 0f, 0.75f);
 
+        private static readonly GUIContent Header = new GUIContent(
+            "Hex Grid Footprint",
+            "Cells this item covers on a hex grid, and how its artwork is drawn over them.");
+
         public override float GetPropertyHeight(SerializedProperty property, GUIContent label)
         {
             float height = EditorGUIUtility.singleLineHeight + EditorGUIUtility.standardVerticalSpacing;
@@ -38,7 +42,7 @@ namespace UDND.Examples.ShapedItems.Editor
             height += GetFieldHeight(property, "_authorsFootprint");
             // Both corrections show in either mode; a derived footprint needs them most.
             height += GetFieldHeight(property, "_spriteAngleOffset");
-            height += GetFieldHeight(property, "_spriteInsets");
+            height += GetFieldHeight(property, "_spritePadding");
             height += GetFieldHeight(property, "_sheetLayout");
 
             if (authorsProp.boolValue)
@@ -63,7 +67,14 @@ namespace UDND.Examples.ShapedItems.Editor
         {
             var line = new Rect(position.x, position.y, position.width, EditorGUIUtility.singleLineHeight);
 
-            property.isExpanded = EditorGUI.Foldout(line, property.isExpanded, label, true);
+            // Only the label area toggles. The rest of this line belongs to whoever placed this
+            // drawer — inside the managed-reference list that is the type field, its menu and the
+            // reorder buttons, and a full-width foldout would swallow their clicks.
+            property.isExpanded = EditorGUI.Foldout(
+                new Rect(line.x, line.y, EditorGUIUtility.labelWidth, line.height),
+                property.isExpanded,
+                Header,
+                true);
             AdvanceLine(ref line);
             if (!property.isExpanded)
                 return;
@@ -76,7 +87,7 @@ namespace UDND.Examples.ShapedItems.Editor
                 // Both corrections apply to derived footprints too — in fact those need them most,
                 // since a square-grid rectangle always lands diagonally on a hex grid.
                 DrawField(ref line, property, "_spriteAngleOffset");
-                DrawField(ref line, property, "_spriteInsets");
+                DrawField(ref line, property, "_spritePadding");
 
                 // Visible in either mode, but it only ever describes this sheet: with a mask it says
                 // which drawn cells are neighbours, and without one it just picks the staggering the
@@ -149,12 +160,12 @@ namespace UDND.Examples.ShapedItems.Editor
             line.height = EditorGUIUtility.singleLineHeight;
         }
 
-        private static PlacementSpriteInsets GetInsets(SerializedProperty property)
+        private static PlacementSpritePadding GetInsets(SerializedProperty property)
         {
-            var insets = property.FindPropertyRelative("_spriteInsets");
-            return new PlacementSpriteInsets(
-                insets.FindPropertyRelative("_horizontal").vector2Value,
-                insets.FindPropertyRelative("_vertical").vector2Value);
+            var padding = property.FindPropertyRelative("_spritePadding");
+            return new PlacementSpritePadding(
+                padding.FindPropertyRelative("_horizontal").vector2Value,
+                padding.FindPropertyRelative("_vertical").vector2Value);
         }
 
         private static float GetFieldHeight(SerializedProperty property, string relativeName)
@@ -375,7 +386,7 @@ namespace UDND.Examples.ShapedItems.Editor
 
         /// <summary>
         /// Cells stay put and only the icon moves, matching the game: slots sit on the lattice while
-        /// the artwork is trimmed and turned over them. The insets shrink the icon's box the same
+        /// the artwork is trimmed and turned over them. The padding shrink the icon's box the same
         /// way <see cref="UDND.UI.PlacementOverlay"/> shrinks the covered-cell box in play mode.
         /// </summary>
         private static void DrawRotatedIcon(
@@ -388,11 +399,11 @@ namespace UDND.Examples.ShapedItems.Editor
                 return;
 
             var cellSize = GetCellSize(layout);
-            var insets = spriteTransform.Insets;
-            var reduction = insets.GetSizeReduction(cellSize);
+            var padding = spriteTransform.Padding;
+            var reduction = padding.GetSizeReduction(cellSize);
             // IMGUI has Y pointing down, so both the rotation and the vertical shift are negated
             // against the values the game applies in a Y-up canvas.
-            var shift = insets.GetCenterShift(cellSize);
+            var shift = padding.GetCenterShift(cellSize);
             var iconRect = new Rect(
                 gridRect.x + shift.x + reduction.x * 0.5f,
                 gridRect.y - shift.y + reduction.y * 0.5f,

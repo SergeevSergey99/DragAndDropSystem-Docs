@@ -41,7 +41,7 @@ namespace UDND.Examples.ShapedItems
         private float _spriteAngleOffset;
 
         [SerializeField, Tooltip("Trims the box the sprite is drawn into, per edge, measured in cells. The box comes from the covered slots' outer edges, which on a hex grid reach past the cells; 0.5 on the left starts the artwork at the middle of the leftmost cell. Negative lets it spill outward.")]
-        private PlacementSpriteInsets _spriteInsets;
+        private PlacementSpritePadding _spritePadding;
 
         [SerializeField] private bool[] _cells;
 
@@ -66,10 +66,10 @@ namespace UDND.Examples.ShapedItems
         /// <summary>
         /// Per-edge trim of the box the artwork is drawn into, in cells. Placement is not affected.
         /// </summary>
-        public PlacementSpriteInsets SpriteInsets => _spriteInsets;
+        public PlacementSpritePadding SpritePadding => _spritePadding;
 
         public override PlacementSpriteTransform SpriteTransform
-            => new PlacementSpriteTransform(_spriteAngleOffset, _spriteInsets);
+            => new PlacementSpriteTransform(_spriteAngleOffset, _spritePadding);
 
         /// <summary>
         /// The authored footprint, or null when this variant exists only for its artwork corrections
@@ -141,6 +141,7 @@ namespace UDND.Examples.ShapedItems
             _maskColumns = Columns;
             _maskRows = Rows;
         }
+
 
         private int CellIndex(int column, int row)
         {

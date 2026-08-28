@@ -185,35 +185,35 @@ namespace UDND.Tests.Inventories
         }
 
         [Test]
-        public void SpriteInsets_TrimOneCellPerUnitRegardlessOfSlotSize()
+        public void SpritePadding_TrimOneCellPerUnitRegardlessOfSlotSize()
         {
             // Half a cell off the left edge: the artwork starts at the middle of the leftmost cell.
-            var insets = new PlacementSpriteInsets(0.5f, 0f, 0f, 0f);
+            var padding = new PlacementSpritePadding(0.5f, 0f, 0f, 0f);
 
             // Measured in cells, so the same authored value holds at any slot size.
-            Assert.AreEqual(new Vector2(50f, 0f), insets.GetSizeReduction(new Vector2(100f, 80f)));
-            Assert.AreEqual(new Vector2(100f, 0f), insets.GetSizeReduction(new Vector2(200f, 80f)));
+            Assert.AreEqual(new Vector2(50f, 0f), padding.GetSizeReduction(new Vector2(100f, 80f)));
+            Assert.AreEqual(new Vector2(100f, 0f), padding.GetSizeReduction(new Vector2(200f, 80f)));
 
             // Trimming only the left edge slides what is left towards the right.
-            Assert.AreEqual(new Vector2(25f, 0f), insets.GetCenterShift(new Vector2(100f, 80f)));
+            Assert.AreEqual(new Vector2(25f, 0f), padding.GetCenterShift(new Vector2(100f, 80f)));
         }
 
         [Test]
-        public void SpriteInsets_TrimEachEdgeIndependently()
+        public void SpritePadding_TrimEachEdgeIndependently()
         {
-            var insets = new PlacementSpriteInsets(0.25f, 0.75f, 1f, 0f);
+            var padding = new PlacementSpritePadding(0.25f, 0.75f, 1f, 0f);
             var cell = new Vector2(80f, 40f);
 
             // Width loses left + right, height loses top + bottom.
-            Assert.AreEqual(new Vector2(80f, 40f), insets.GetSizeReduction(cell));
+            Assert.AreEqual(new Vector2(80f, 40f), padding.GetSizeReduction(cell));
 
             // Y points up here, so trimming the top pulls the centre down.
-            var shift = insets.GetCenterShift(cell);
+            var shift = padding.GetCenterShift(cell);
             Assert.AreEqual((0.25f - 0.75f) * 0.5f * 80f, shift.x, 0.001f);
             Assert.AreEqual((0f - 1f) * 0.5f * 40f, shift.y, 0.001f);
 
-            Assert.IsFalse(insets.IsZero);
-            Assert.IsTrue(new PlacementSpriteInsets().IsZero);
+            Assert.IsFalse(padding.IsZero);
+            Assert.IsTrue(new PlacementSpritePadding().IsZero);
         }
 
         [Test]
@@ -225,19 +225,19 @@ namespace UDND.Tests.Inventories
             // the item keeps both: one shape instance, always-current corrections.
             var source = new MutableSpriteTransformSource
             {
-                SpriteTransform = new PlacementSpriteTransform(30f, new PlacementSpriteInsets(0.5f, 0f, 0f, 0f))
+                SpriteTransform = new PlacementSpriteTransform(30f, new PlacementSpritePadding(0.5f, 0f, 0f, 0f))
             };
             var shape = HexVariantShape(new[] { Vector2Int.zero }, correctionSource: source);
             IInventoryTopology topology = new SlotCountLimitedTopology(new HexGridTopology(6, 6), 36);
 
             Assert.AreEqual(30f, topology.GetSpriteTransform(shape, 0).AngleDegrees, 0.001f);
 
-            source.SpriteTransform = new PlacementSpriteTransform(-75f, new PlacementSpriteInsets(0f, 0.25f, 0f, 0f));
+            source.SpriteTransform = new PlacementSpriteTransform(-75f, new PlacementSpritePadding(0f, 0.25f, 0f, 0f));
 
             var updated = topology.GetSpriteTransform(shape, 0);
             Assert.AreEqual(-75f, updated.AngleDegrees, 0.001f);
-            Assert.AreEqual(0.25f, updated.Insets.Right, 0.001f);
-            Assert.AreEqual(0f, updated.Insets.Left, 0.001f);
+            Assert.AreEqual(0.25f, updated.Padding.Right, 0.001f);
+            Assert.AreEqual(0f, updated.Padding.Left, 0.001f);
         }
 
         [Test]
@@ -257,22 +257,22 @@ namespace UDND.Tests.Inventories
         }
 
         [Test]
-        public void SpriteInsets_DoNotTurnWithTheItem()
+        public void SpritePadding_DoNotTurnWithTheItem()
         {
             var topology = new HexGridTopology(6, 6);
-            var insets = new PlacementSpriteInsets(0.5f, 0f, 0f, 0f);
+            var padding = new PlacementSpritePadding(0.5f, 0f, 0f, 0f);
             var shape = HexVariantShape(
                 new[] { Vector2Int.zero },
-                new PlacementSpriteTransform(0f, insets));
+                new PlacementSpriteTransform(0f, padding));
 
-            // Insets describe the artwork's own box, which is trimmed before the sprite is rotated,
+            // Padding describe the artwork's own box, which is trimmed before the sprite is rotated,
             // so they must arrive unchanged at every orientation.
             for (int orientation = 0; orientation < 6; orientation++)
             {
                 Assert.AreEqual(
-                    insets,
-                    topology.GetSpriteTransform(shape, orientation).Insets,
-                    $"Orientation {orientation} altered the insets");
+                    padding,
+                    topology.GetSpriteTransform(shape, orientation).Padding,
+                    $"Orientation {orientation} altered the padding");
             }
         }
 
@@ -282,7 +282,7 @@ namespace UDND.Tests.Inventories
             var topology = new HexGridTopology(6, 6);
             var tilted = HexVariantShape(
                 new[] { Vector2Int.zero },
-                new PlacementSpriteTransform(30f, new PlacementSpriteInsets(0.1f, 0.2f, 0f, 0f)));
+                new PlacementSpriteTransform(30f, new PlacementSpritePadding(0.1f, 0.2f, 0f, 0f)));
 
             // The artwork correction must not leak into the angle orientations are projected by,
             // or an item would drift a step every time it crossed between topologies.
@@ -306,7 +306,7 @@ namespace UDND.Tests.Inventories
             var plain = hexTopology.GetSpriteTransform(plainHexShape, 2);
 
             Assert.AreEqual(hexTopology.GetVisualAngleDegrees(2), plain.AngleDegrees, 0.001f);
-            Assert.IsTrue(plain.Insets.IsZero);
+            Assert.IsTrue(plain.Padding.IsZero);
             Assert.IsTrue(new PlacementSpriteTransform(0f).IsIdentity);
 
             // Square grids have no notion of a tilted footprint and fall back to the interface default.
@@ -314,7 +314,7 @@ namespace UDND.Tests.Inventories
             var rect = rectTopology.GetSpriteTransform(new RectPlacementShape(2, 1), 1);
 
             Assert.AreEqual(rectTopology.GetVisualAngleDegrees(1), rect.AngleDegrees, 0.001f);
-            Assert.IsTrue(rect.Insets.IsZero);
+            Assert.IsTrue(rect.Padding.IsZero);
         }
 
         [Test]
@@ -325,10 +325,10 @@ namespace UDND.Tests.Inventories
             IInventoryTopology wrapped = new SlotCountLimitedTopology(new HexGridTopology(6, 6), 36);
             var shape = HexVariantShape(
                 new[] { Vector2Int.zero },
-                new PlacementSpriteTransform(30f, new PlacementSpriteInsets(0.5f, 0f, 0f, 0f)));
+                new PlacementSpriteTransform(30f, new PlacementSpritePadding(0.5f, 0f, 0f, 0f)));
 
             Assert.AreEqual(30f, wrapped.GetSpriteTransform(shape, 0).AngleDegrees, 0.001f);
-            Assert.AreEqual(0.5f, wrapped.GetSpriteTransform(shape, 0).Insets.Left, 0.001f);
+            Assert.AreEqual(0.5f, wrapped.GetSpriteTransform(shape, 0).Padding.Left, 0.001f);
             Assert.AreEqual(-30f, wrapped.GetSpriteTransform(shape, 1).AngleDegrees, 0.001f);
         }
 
@@ -405,26 +405,69 @@ namespace UDND.Tests.Inventories
             var adapter = new HexShapeAdapter(
                 "sword",
                 new[] { Vector2Int.zero, new Vector2Int(0, 1) },
-                new PlacementSpriteTransform(30f, new PlacementSpriteInsets(0f, 0f, 0.25f, 0f)));
+                new PlacementSpriteTransform(30f, new PlacementSpritePadding(0f, 0f, 0.25f, 0f)));
 
             IInventoryTopology topology = new SlotCountLimitedTopology(new HexGridTopology(6, 6), 36);
             var shape = PlacementShapeUtility.Resolve(adapter);
             var spriteTransform = topology.GetSpriteTransform(shape, 0);
 
             Assert.AreEqual(30f, spriteTransform.AngleDegrees, 0.001f);
-            Assert.AreEqual(0.25f, spriteTransform.Insets.Top, 0.001f);
+            Assert.AreEqual(0.25f, spriteTransform.Padding.Top, 0.001f);
+        }
+
+        [Test]
+        public void ShapedItemAdapter_FollowsTheAuthoredFootprintAfterItChanges()
+        {
+            // Editing an item in Play Mode has to move the cells it covers. The adapter caches its
+            // shape — rebuilding it on every probe would allocate through every hover — so without
+            // an invalidation signal the cache silently outlives the authoring it was built from.
+            var item = ScriptableObject.CreateInstance<ShapedItemExampleSO>();
+            try
+            {
+                SetPrivate(item, "_width", 1);
+                SetPrivate(item, "_height", 1);
+                item.MarkAuthoringChanged();
+
+                var adapter = new ShapedItemAdapter(item);
+                Assert.AreEqual(
+                    1,
+                    adapter.PlacementShape.GetOffsets(0).Count,
+                    "A 1x1 item covers one cell");
+
+                SetPrivate(item, "_width", 2);
+                SetPrivate(item, "_height", 3);
+                item.MarkAuthoringChanged();
+
+                Assert.AreEqual(
+                    6,
+                    adapter.PlacementShape.GetOffsets(0).Count,
+                    "The footprint did not follow the item's new size");
+            }
+            finally
+            {
+                Object.DestroyImmediate(item);
+            }
+        }
+
+        private static void SetPrivate(object target, string fieldName, object value)
+        {
+            var field = target.GetType().GetField(fieldName, BindingFlags.Instance | BindingFlags.NonPublic);
+            Assert.IsNotNull(field, $"Field {fieldName} must exist");
+            field.SetValue(target, value);
         }
 
         [Test]
         public void ShapedItemAdapter_ExposesCurrentAuthoringWithoutRebuildingPerAccess()
         {
-            var item = ScriptableObject.CreateInstance<ShapedItemExampleSO>();
+            // Per-lattice authoring lives on the complex item; the plain one is a size and nothing else.
+            var item = ScriptableObject.CreateInstance<ComplexShapedItemExampleSO>();
             try
             {
                 var hexVariant = new HexFootprintVariant();
-                typeof(ShapedItemExampleSO)
-                    .GetField("_footprintVariants", BindingFlags.Instance | BindingFlags.NonPublic)
-                    ?.SetValue(item, new List<FootprintVariantBase> { hexVariant });
+                var variantsField = typeof(ComplexShapedItemExampleSO)
+                    .GetField("_footprintVariants", BindingFlags.Instance | BindingFlags.NonPublic);
+                Assert.IsNotNull(variantsField, "Field _footprintVariants must exist");
+                variantsField.SetValue(item, new List<FootprintVariantBase> { hexVariant });
 
                 var adapter = new ShapedItemAdapter(item);
                 var initialShape = adapter.PlacementShape;

@@ -9,19 +9,19 @@ MonoBehaviour:
   m_GameObject: {fileID: 0}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: d79c1479c50148c2832fcb1011a7e82a, type: 3}
-  m_Name: Sword ShapedItemExampleSO
+  m_Script: {fileID: 11500000, guid: b3e7ed94d90f65744991578935c0b14d, type: 3}
+  m_Name: Sword ComplexShapedItemExampleSO
   m_EditorClassIdentifier: 
   _itemName: Sword
   _icon: {fileID: -1259840735, guid: 69b27f78b88b4d54e8381a27329d0cba, type: 3}
   _width: 1
   _height: 2
   _footprintVariants:
-  - rid: 4611686018427387904
+  - rid: 1140458087531413508
   references:
     version: 2
     RefIds:
-    - rid: 4611686018427387904
+    - rid: 1140458087531413508
       type: {class: HexFootprintVariant, ns: UDND.Examples.ShapedItems, asm: UDND.Examples}
       data:
         _authorsFootprint: 0
@@ -29,7 +29,7 @@ MonoBehaviour:
         _rows: 1
         _sheetLayout: 0
         _spriteAngleOffset: 30
-        _spriteInsets:
+        _spritePadding:
           _horizontal: {x: 0, y: 0}
           _vertical: {x: 0, y: 0}
         _cells: 01

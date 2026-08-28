@@ -150,15 +150,15 @@ namespace UDND.UI
             var item = GetItem(root, placement);
 
             // The bounding box comes from the slots' outer edges, which on a hex grid reaches past
-            // the cells themselves. The item's insets trim that box back to where its artwork
+            // the cells themselves. The item's padding trims that box back to where its artwork
             // actually belongs, in the sprite's own unrotated frame.
             var spriteTransform = GetSpriteTransform(placement);
             var unrotatedSize = GetUnrotatedSize(rect.size, placement, root);
-            var insets = spriteTransform.Insets;
+            var padding = spriteTransform.Padding;
 
-            item.RectTransform.sizeDelta = unrotatedSize - insets.GetSizeReduction(cellSize);
+            item.RectTransform.sizeDelta = unrotatedSize - padding.GetSizeReduction(cellSize);
             item.RectTransform.anchoredPosition = rect.center +
-                spriteTransform.TransformLocalOffset(insets.GetCenterShift(cellSize));
+                spriteTransform.TransformLocalOffset(padding.GetCenterShift(cellSize));
 
             item.transform.SetAsLastSibling();
             item.Render(placement, renderState, _color);
@@ -374,7 +374,7 @@ namespace UDND.UI
                     max = Vector2.Max(max, localPoint);
                 }
 
-                // One slot's own size, which is what insets are measured in. Deriving it from the
+                // One slot's own size, which is what padding are measured in. Deriving it from the
                 // whole box divided by the footprint's cell bounds would be wrong on a hex grid,
                 // where staggered cells make the box wider than the cell count suggests.
                 if (i == 0)

@@ -16,5 +16,21 @@ MonoBehaviour:
   _icon: {fileID: -282109968, guid: 4b155b99bcef0794f96967c7cdf04fca, type: 3}
   _width: 2
   _height: 3
-  _footprintVariants: []
-  _cells: 010101010001
+  _footprintVariants:
+  - rid: 1140458087531413509
+  references:
+    version: 2
+    RefIds:
+    - rid: 1140458087531413509
+      type: {class: RectFootprintVariant, ns: UDND.Examples.ShapedItems, asm: UDND.Examples}
+      data:
+        _authorsFootprint: 1
+        _columns: 2
+        _rows: 3
+        _spriteAngleOffset: 0
+        _spritePadding:
+          _horizontal: {x: 0, y: 0}
+          _vertical: {x: 0, y: 0}
+        _cells: 010101010001
+        _maskColumns: 2
+        _maskRows: 3

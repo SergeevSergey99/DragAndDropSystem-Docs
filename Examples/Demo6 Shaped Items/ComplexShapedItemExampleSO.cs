@@ -1,90 +1,110 @@
 using System.Collections.Generic;
 using UnityEngine;
+using UDND.Core;
+using UDND.Tools.Inspector;
 
 namespace UDND.Examples.ShapedItems
 {
     /// <summary>
-    /// Shaped item example with a non-rectangular footprint authored as a cell mask
-    /// (L / T / cross / etc). The bounding box is <c>Width x Height</c>; each cell in the
-    /// row-major mask (index = y * Width + x) toggles whether that cell is occupied.
-    /// Like the base type it stays free of inventory/placement system types.
+    /// Shaped item whose footprint is authored per lattice, as a list of variants.
+    ///
+    /// Every lattice is described the same way here: the square grid through a
+    /// <see cref="RectFootprintVariant"/>, hexes through a <see cref="HexFootprintVariant"/>, and a
+    /// lattice of your own through a variant you add — same list, same clickable sheet, no field on
+    /// this asset per lattice and no special case anywhere.
+    ///
+    /// The inherited <c>Width x Height</c> stays the fallback rectangle for when no square-grid
+    /// variant is authored.
     /// </summary>
     [CreateAssetMenu(fileName = "ComplexShapedItemExampleSO", menuName = "DragAndDrop/Examples/Complex Shaped Item", order = 7)]
     public class ComplexShapedItemExampleSO : ShapedItemExampleSO
     {
-        [SerializeField] private bool[] _cells;
-
-        // Stored separately so OnValidate can tell a dimension change from a plain array resize,
-        // including changes where Width * Height stays the same (2x3 -> 3x2). Without them a mask
-        // that keeps its length is silently reinterpreted under the new width.
-        [SerializeField, HideInInspector] private int _maskWidth = 1;
-        [SerializeField, HideInInspector] private int _maskHeight = 1;
-
-        public bool GetCell(int x, int y)
+        [SerializeReference, ManagedReferencePicker, Tooltip("One entry per lattice. The entry without a lattice key is the square-grid footprint; the others describe the same item on their own lattice.")]
+        private List<FootprintVariantBase> _footprintVariants = new List<FootprintVariantBase>
         {
-            int index = CellIndex(x, y);
-            // Unset mask cells default to occupied so a freshly authored item is a full rectangle.
-            return _cells == null || index < 0 || index >= _cells.Length || _cells[index];
-        }
+            new RectFootprintVariant()
+        };
 
+        /// <summary>Per-lattice footprints and artwork corrections, in authoring order.</summary>
+        public IReadOnlyList<FootprintVariantBase> FootprintVariants =>
+            (IReadOnlyList<FootprintVariantBase>)_footprintVariants ?? System.Array.Empty<FootprintVariantBase>();
+
+        /// <summary>
+        /// Occupied cells on the square grid: those of the keyless variant, or the inherited
+        /// rectangle when none is authored.
+        /// </summary>
         public override IReadOnlyList<Vector2Int> GetOccupiedCells()
         {
-            var result = new List<Vector2Int>();
-            for (int y = 0; y < Height; y++)
+            for (int i = 0; i < FootprintVariants.Count; i++)
             {
-                for (int x = 0; x < Width; x++)
+                if (FootprintVariants[i] is not RectFootprintVariant rectVariant ||
+                    !rectVariant.AuthorsFootprint)
                 {
-                    if (GetCell(x, y))
-                        result.Add(new Vector2Int(x, y));
+                    continue;
                 }
+
+                var cells = rectVariant.GetOccupiedCells();
+                if (cells.Count > 0)
+                    return cells;
             }
 
-            // An empty mask falls back to the base rectangle so the item is never footprint-less.
-            return result.Count > 0 ? result : base.GetOccupiedCells();
+            return base.GetOccupiedCells();
         }
 
-        private int CellIndex(int x, int y)
+        /// <summary>
+        /// The square-grid footprint with every lattice-specific variant riding along on it. Each
+        /// variant hands over itself as the artwork-correction source, so edits show up on the next
+        /// draw rather than only on the next placement.
+        /// </summary>
+        public override IPlacementShape BuildPlacementShape()
         {
-            if (x < 0 || x >= Width || y < 0 || y >= Height)
-                return -1;
+            IPlacementShape baseShape = null;
+            List<PlacementShapeVariant> variants = null;
 
-            return y * Width + x;
+            for (int i = 0; i < FootprintVariants.Count; i++)
+            {
+                var variant = FootprintVariants[i];
+                if (string.IsNullOrEmpty(variant?.VariantKey))
+                    continue;
+
+                var shape = variant.CreateShape();
+
+                // The square-grid variant doubles as the base shape every other lattice derives
+                // from when it has nothing of its own. First one wins; a second is an authoring
+                // mistake, not a merge.
+                if (shape != null && variant.VariantKey == RectGridTopology.ShapeVariant)
+                    baseShape ??= shape;
+
+                variants ??= new List<PlacementShapeVariant>();
+                variants.Add(new PlacementShapeVariant(variant.VariantKey, shape, variant));
+            }
+
+            // No authored square-grid footprint: the item's own Width x Height is the base.
+            baseShape ??= base.BuildPlacementShape();
+            return variants == null
+                ? baseShape
+                : new VariantPlacementShape(baseShape, variants);
         }
 
         protected override void OnValidate()
         {
             base.OnValidate();
-            EnsureMaskSize();
-        }
 
-        // Resizes the mask to Width * Height, preserving overlapping cells and defaulting
-        // newly exposed cells to occupied (keeps the default shape a full rectangle).
-        private void EnsureMaskSize()
-        {
-            int expected = Width * Height;
-            bool hasTrackedDimensions =
-                _maskWidth > 0 && _maskHeight > 0 &&
-                _cells != null && _maskWidth * _maskHeight == _cells.Length;
+            if (_footprintVariants == null)
+                return;
 
-            // Masks authored before the tracking fields existed already have a correctly shaped
-            // array. Adopt their current dimensions without reinterpreting their contents.
-            if (!hasTrackedDimensions && _cells != null && _cells.Length == expected)
+            for (int i = 0; i < _footprintVariants.Count; i++)
             {
-                _maskWidth = Width;
-                _maskHeight = Height;
-                return;
+                switch (_footprintVariants[i])
+                {
+                    case RectFootprintVariant rectVariant:
+                        rectVariant.EnsureMaskSize();
+                        break;
+                    case HexFootprintVariant hexVariant:
+                        hexVariant.EnsureMaskSize();
+                        break;
+                }
             }
-
-            int previousWidth = hasTrackedDimensions ? _maskWidth : 0;
-            int previousHeight = hasTrackedDimensions ? _maskHeight : 0;
-
-            if (previousWidth == Width && previousHeight == Height &&
-                _cells != null && _cells.Length == expected)
-                return;
-
-            _cells = CellMaskUtility.Resize(_cells, previousWidth, previousHeight, Width, Height);
-            _maskWidth = Width;
-            _maskHeight = Height;
         }
     }
 }

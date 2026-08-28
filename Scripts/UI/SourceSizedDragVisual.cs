@@ -97,8 +97,8 @@ namespace UDND.UI
                 size = cellSize;
             }
 
-            var insets = entry.OrientationTopology.GetSpriteTransform(entry.Shape, entry.Orientation).Insets;
-            return size - insets.GetSizeReduction(cellSize);
+            var padding = entry.OrientationTopology.GetSpriteTransform(entry.Shape, entry.Orientation).Padding;
+            return size - padding.GetSizeReduction(cellSize);
         }
 
         /// <summary>
@@ -136,7 +136,7 @@ namespace UDND.UI
             // authored in the sprite's local frame, so rotate it into the visual parent's frame.
             iconRect.anchoredPosition = TryGetSlotSize(entry.SourceBaseSlot, out var cellSize)
                 ? spriteTransform.TransformLocalOffset(
-                    spriteTransform.Insets.GetCenterShift(cellSize))
+                    spriteTransform.Padding.GetCenterShift(cellSize))
                 : Vector2.zero;
         }
 

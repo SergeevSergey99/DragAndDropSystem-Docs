@@ -1,19 +1,17 @@
 using System.Collections.Generic;
 using UnityEngine;
 using UDND.Core;
-using UDND.Tools.Inspector;
 
 namespace UDND.Examples.ShapedItems
 {
     /// <summary>
-    /// Base shaped item example. On its own it describes a plain rectangle; derived types
-    /// (see <see cref="ComplexShapedItemExampleSO"/>) override the footprint. The base type exists so
-    /// a single inventory binding can hold both rectangular and complex items in one seed list.
+    /// Base shaped item example: a plain <c>Width x Height</c> rectangle, and nothing else to author.
+    /// Most items are this, and for them a size is the whole story — there is no lattice they cover
+    /// differently and no artwork to correct.
     ///
-    /// The rectangular footprint is the item's base shape and stays plain authoring data. Anything a
-    /// non-square lattice needs on top of it lives in <see cref="FootprintVariants"/> — one entry per
-    /// lattice the item has something to say about, and none at all for the common case where the
-    /// inventory can derive the footprint itself.
+    /// Items that do need more derive from this: see <see cref="ComplexShapedItemExampleSO"/>, which
+    /// replaces the rectangle with a list of per-lattice footprints. The base type exists so a single
+    /// inventory binding can hold both kinds in one seed list.
     /// </summary>
     [CreateAssetMenu(fileName = "ShapedItemExampleSO", menuName = "DragAndDrop/Examples/Shaped Item", order = 6)]
     public class ShapedItemExampleSO : ScriptableObject
@@ -23,23 +21,16 @@ namespace UDND.Examples.ShapedItems
         [SerializeField, Min(1)] private int _width = 1;
         [SerializeField, Min(1)] private int _height = 1;
 
-        [SerializeReference, ManagedReferencePicker, Tooltip("How this item behaves on lattices its rectangular footprint does not describe. Leave empty unless it needs a footprint or an artwork correction of its own there.")]
-        private List<FootprintVariantBase> _footprintVariants = new List<FootprintVariantBase>();
-
         public string ItemName => string.IsNullOrEmpty(_itemName) ? name : _itemName;
         public Sprite Icon => _icon;
         public Vector2Int ShapeSize => new Vector2Int(Width, Height);
-
-        /// <summary>Lattice-specific footprints and artwork corrections, in authoring order.</summary>
-        public IReadOnlyList<FootprintVariantBase> FootprintVariants =>
-            (IReadOnlyList<FootprintVariantBase>)_footprintVariants ?? System.Array.Empty<FootprintVariantBase>();
 
         protected int Width => _width;
         protected int Height => _height;
 
         /// <summary>
-        /// Occupied cell offsets describing this item's footprint within its bounding box.
-        /// The base implementation is the full <c>Width x Height</c> rectangle.
+        /// Occupied cell offsets on the square grid. The base implementation is the full
+        /// <c>Width x Height</c> rectangle.
         /// </summary>
         public virtual IReadOnlyList<Vector2Int> GetOccupiedCells()
         {
@@ -54,41 +45,32 @@ namespace UDND.Examples.ShapedItems
         }
 
         /// <summary>
-        /// The authored variants in the form the placement system consumes. Each variant hands over
-        /// itself as the artwork-correction source, so edits to it show up on the next draw rather
-        /// than only on the next placement.
+        /// The footprint the placement system is handed. A rectangle needs nothing beyond its size;
+        /// derived types build something richer.
         /// </summary>
-        public IReadOnlyList<PlacementShapeVariant> BuildFootprintVariants()
-        {
-            if (_footprintVariants == null || _footprintVariants.Count == 0)
-                return System.Array.Empty<PlacementShapeVariant>();
+        public virtual IPlacementShape BuildPlacementShape()
+            => new RectPlacementShape(_width, _height);
 
-            var variants = new List<PlacementShapeVariant>(_footprintVariants.Count);
-            for (int i = 0; i < _footprintVariants.Count; i++)
-            {
-                var variant = _footprintVariants[i];
-                if (variant == null || string.IsNullOrEmpty(variant.VariantKey))
-                    continue;
+        /// <summary>
+        /// Bumped whenever the authored footprint changes. Adapters build their placement shape once
+        /// and rebuild it only when this moves, so editing an item in Play Mode takes effect without
+        /// rebuilding the footprint on every probe, preview and drop.
+        ///
+        /// Not serialized: it exists only to invalidate caches within a session, and a value carried
+        /// in the asset would be meaningless the moment anyone edited it outside the editor.
+        /// </summary>
+        public int AuthoringRevision => _authoringRevision;
 
-                variants.Add(new PlacementShapeVariant(
-                    variant.VariantKey,
-                    variant.CreateShape(),
-                    variant));
-            }
+        [System.NonSerialized] private int _authoringRevision;
 
-            return variants;
-        }
+        /// <summary>Call after changing this item from code so cached shapes are rebuilt.</summary>
+        public void MarkAuthoringChanged() => _authoringRevision++;
 
         protected virtual void OnValidate()
         {
             _width = Mathf.Max(1, _width);
             _height = Mathf.Max(1, _height);
-
-            if (_footprintVariants == null)
-                return;
-
-            for (int i = 0; i < _footprintVariants.Count; i++)
-                (_footprintVariants[i] as HexFootprintVariant)?.EnsureMaskSize();
+            MarkAuthoringChanged();
         }
     }
 }

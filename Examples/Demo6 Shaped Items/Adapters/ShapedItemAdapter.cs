@@ -6,37 +6,49 @@ namespace UDND.Examples.ShapedItems
     public sealed class ShapedItemAdapter : IItemAdapter, IItemPlacementShapeProvider
     {
         public readonly ShapedItemExampleSO item;
-        private readonly IPlacementShape _placementShape;
+
+        private IPlacementShape _placementShape;
+        private int _builtRevision = -1;
 
         public ShapedItemAdapter(ShapedItemExampleSO item)
         {
             this.item = item;
-            _placementShape = item != null ? BuildPlacementShape(item) : RectPlacementShape.One;
         }
 
         public string ItemId => item != null ? item.GetInstanceID().ToString() : "missing-shaped-item";
         public Sprite Icon => item != null ? item.Icon : null;
         public string DisplayName => item != null ? item.ItemName : "Missing shaped item";
-        public IPlacementShape PlacementShape => _placementShape;
 
         /// <summary>
-        /// Built once. PlacementShape is read on every probe, preview and drop, and building it is
-        /// not cheap — a cell list plus the precomputed rotations of every variant — so it must not
-        /// happen per access. It also does not need to: the footprint only changes when the item is
-        /// re-authored, which takes effect the next time the binding creates adapters, and the
-        /// artwork corrections are read live from the variant on every draw.
+        /// Built once and rebuilt only when the item's authored footprint moves.
         ///
-        /// Every footprint the item knows travels on one shape, because that is all a topology is
-        /// given when it resolves covered cells: square inventories read the base footprint and each
-        /// other lattice reads its own variant off the very same object.
+        /// This is read on every probe, preview and drop, and building it is not cheap — a cell list
+        /// plus the precomputed rotations of every variant — so rebuilding per access would allocate
+        /// through every hover. Comparing one revision does not.
+        ///
+        /// The artwork corrections need none of this: each variant hands itself to the shape as the
+        /// correction source, so angle and padding edits show up on the next draw either way. Only
+        /// the cells covered require the rebuild.
+        ///
+        /// Which footprints exist is the item's business, not the adapter's: a plain rectangle and a
+        /// per-lattice list answer the same call.
         /// </summary>
-        private static IPlacementShape BuildPlacementShape(ShapedItemExampleSO item)
+        public IPlacementShape PlacementShape
         {
-            var baseShape = new ComplexPlacementShape(item.GetOccupiedCells());
-            var variants = item.BuildFootprintVariants();
-            return variants == null || variants.Count == 0
-                ? baseShape
-                : new VariantPlacementShape(baseShape, variants);
+            get
+            {
+                if (item == null)
+                    return RectPlacementShape.One;
+
+                if (_placementShape == null || _builtRevision != item.AuthoringRevision)
+                {
+                    _placementShape = item.BuildPlacementShape();
+                    _builtRevision = item.AuthoringRevision;
+                }
+
+                return _placementShape;
+            }
         }
+
     }
 }
