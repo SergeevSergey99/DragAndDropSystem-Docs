@@ -86,9 +86,8 @@ namespace UDND.Examples.ShapedItems
                 : new VariantPlacementShape(baseShape, variants);
         }
 
-        protected override void OnValidate()
+        protected void OnValidate()
         {
-            base.OnValidate();
             if (_footprintVariants == null) return;
 
             foreach (var t in _footprintVariants)

@@ -48,29 +48,6 @@ namespace UDND.Examples.ShapedItems
         /// The footprint the placement system is handed. A rectangle needs nothing beyond its size;
         /// derived types build something richer.
         /// </summary>
-        public virtual IPlacementShape BuildPlacementShape()
-            => new RectPlacementShape(_width, _height);
-
-        /// <summary>
-        /// Bumped whenever the authored footprint changes. Adapters build their placement shape once
-        /// and rebuild it only when this moves, so editing an item in Play Mode takes effect without
-        /// rebuilding the footprint on every probe, preview and drop.
-        ///
-        /// Not serialized: it exists only to invalidate caches within a session, and a value carried
-        /// in the asset would be meaningless the moment anyone edited it outside the editor.
-        /// </summary>
-        public int AuthoringRevision => _authoringRevision;
-
-        [System.NonSerialized] private int _authoringRevision;
-
-        /// <summary>Call after changing this item from code so cached shapes are rebuilt.</summary>
-        public void MarkAuthoringChanged() => _authoringRevision++;
-
-        protected virtual void OnValidate()
-        {
-            _width = Mathf.Max(1, _width);
-            _height = Mathf.Max(1, _height);
-            MarkAuthoringChanged();
-        }
+        public virtual IPlacementShape BuildPlacementShape() => new RectPlacementShape(_width, _height);
     }
 }
