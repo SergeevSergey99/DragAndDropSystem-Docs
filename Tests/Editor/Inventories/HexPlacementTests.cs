@@ -426,7 +426,6 @@ namespace UDND.Tests.Inventories
             {
                 SetPrivate(item, "_width", 1);
                 SetPrivate(item, "_height", 1);
-                item.MarkAuthoringChanged();
 
                 var adapter = new ShapedItemAdapter(item);
                 Assert.AreEqual(
@@ -436,7 +435,6 @@ namespace UDND.Tests.Inventories
 
                 SetPrivate(item, "_width", 2);
                 SetPrivate(item, "_height", 3);
-                item.MarkAuthoringChanged();
 
                 Assert.AreEqual(
                     6,
