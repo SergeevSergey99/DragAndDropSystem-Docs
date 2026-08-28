@@ -3623,7 +3623,8 @@ namespace UDND.Tests.Inventories
         private static void EnableGrid(UniversalInventory inventory, int columns, int rows)
         {
             SetField(inventory, "_useGridTopology", true);
-            SetField(inventory, "_gridTopology", new GridTopology(columns, rows));
+            // Dimensions live on the lattice, so the lattice is what gets injected.
+            SetField(inventory, "_placementTopology", new RectGridPlacementTopology(columns, rows));
         }
 
         private static void SetField(object target, string fieldName, object value)

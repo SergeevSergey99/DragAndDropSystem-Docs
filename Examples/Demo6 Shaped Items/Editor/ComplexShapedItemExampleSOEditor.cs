@@ -36,20 +36,22 @@ namespace UDND.Examples.ShapedItems.Editor
 
             int width = Mathf.Max(1, widthProp.intValue);
             int height = Mathf.Max(1, heightProp.intValue);
-            EnsureMaskSize(cellsProp, width, height);
+            EnsureMaskSize(serializedObject, cellsProp, width, height);
 
             EditorGUILayout.Space();
             EditorGUILayout.LabelField("Footprint (click cells to toggle)", EditorStyles.boldLabel);
 
             DrawGrid(width, height, cellsProp, iconProp.objectReferenceValue as Sprite);
 
-            // The hex footprint is a separate authoring sheet: a square-grid mask says nothing about
-            // which hexes an item covers, so it gets its own grid (drawn by HexFootprintDefinitionDrawer).
-            var hexFootprintProp = serializedObject.FindProperty("_hexFootprint");
-            if (hexFootprintProp != null)
+            // This editor replaces the default inspector wholesale, so every field the base type adds
+            // has to be drawn here too — a complex item needs its footprint variants exactly as much
+            // as a rectangular one does. The list draws itself through the managed-reference picker,
+            // which in turn hands each entry to its own drawer (the hex sheet, for a hex variant).
+            var footprintVariantsProp = serializedObject.FindProperty("_footprintVariants");
+            if (footprintVariantsProp != null)
             {
                 EditorGUILayout.Space();
-                EditorGUILayout.PropertyField(hexFootprintProp, true);
+                EditorGUILayout.PropertyField(footprintVariantsProp, true);
             }
 
             serializedObject.ApplyModifiedProperties();
@@ -125,18 +127,69 @@ namespace UDND.Examples.ShapedItems.Editor
             EditorGUI.DrawRect(new Rect(rect.xMax - 1f, rect.y, 1f, rect.height), color);
         }
 
-        // Keeps the serialized mask sized to Width * Height, defaulting newly exposed cells to
-        // occupied so a freshly authored item starts as a full rectangle.
-        private static void EnsureMaskSize(SerializedProperty cellsProp, int width, int height)
+        /// <summary>
+        /// Keeps the serialized mask sized to Width x Height, preserving the cells whose row and
+        /// column survive the resize and defaulting newly exposed ones to occupied.
+        ///
+        /// The previous dimensions are read from the item rather than inferred from the array's
+        /// length, because 2x3 and 3x2 are both six cells: resizing by length alone would leave the
+        /// array untouched and silently reinterpret every cell under the new width.
+        /// </summary>
+        private static void EnsureMaskSize(
+            SerializedObject serializedObject,
+            SerializedProperty cellsProp,
+            int width,
+            int height)
         {
+            var maskWidthProp = serializedObject.FindProperty("_maskWidth");
+            var maskHeightProp = serializedObject.FindProperty("_maskHeight");
+
             int expected = width * height;
-            if (cellsProp.arraySize == expected)
+            int previousWidth = maskWidthProp?.intValue ?? 0;
+            int previousHeight = maskHeightProp?.intValue ?? 0;
+            bool hasTrackedDimensions =
+                previousWidth > 0 && previousHeight > 0 &&
+                previousWidth * previousHeight == cellsProp.arraySize;
+
+            if (!hasTrackedDimensions && cellsProp.arraySize == expected)
+            {
+                // Authored before the tracking fields existed: the array is already the right shape,
+                // so adopt its dimensions rather than reinterpreting its contents.
+                WriteMaskDimensions(maskWidthProp, maskHeightProp, width, height);
+                return;
+            }
+
+            if (previousWidth == width && previousHeight == height && cellsProp.arraySize == expected)
                 return;
 
-            int previous = cellsProp.arraySize;
-            cellsProp.arraySize = expected;
-            for (int i = previous; i < expected; i++)
-                cellsProp.GetArrayElementAtIndex(i).boolValue = true;
+            var previousCells = new bool[cellsProp.arraySize];
+            for (int i = 0; i < previousCells.Length; i++)
+                previousCells[i] = cellsProp.GetArrayElementAtIndex(i).boolValue;
+
+            var resized = CellMaskUtility.Resize(
+                previousCells,
+                hasTrackedDimensions ? previousWidth : 0,
+                hasTrackedDimensions ? previousHeight : 0,
+                width,
+                height);
+
+            cellsProp.arraySize = resized.Length;
+            for (int i = 0; i < resized.Length; i++)
+                cellsProp.GetArrayElementAtIndex(i).boolValue = resized[i];
+
+            WriteMaskDimensions(maskWidthProp, maskHeightProp, width, height);
+        }
+
+        private static void WriteMaskDimensions(
+            SerializedProperty maskWidthProp,
+            SerializedProperty maskHeightProp,
+            int width,
+            int height)
+        {
+            if (maskWidthProp != null)
+                maskWidthProp.intValue = width;
+            if (maskHeightProp != null)
+                maskHeightProp.intValue = height;
         }
     }
 }

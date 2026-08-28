@@ -30,8 +30,7 @@ namespace UDND.Tests
         private DropPolicySettings _dropPolicy;
         private SlotManagementSettingsBase _slotManagementSettings = new FixedSlotManagementSettings();
         private bool _useGridTopology;
-        private GridTopology _gridTopology = new GridTopology(1, 1);
-        private PlacementTopologyProviderBase _topologyProvider = new RectGridTopologyProvider();
+        private PlacementTopologyBase _placementTopology = new RectGridPlacementTopology();
         private string _name = "TestInventory";
         private int _preexistingSlotCount;
         private bool _invokeLifecycleStart = true;
@@ -75,8 +74,7 @@ namespace UDND.Tests
         public InventoryBuilder WithGridTopology(int columns, int rows)
         {
             _useGridTopology = true;
-            _topologyProvider = new RectGridTopologyProvider();
-            _gridTopology = new GridTopology(columns, rows);
+            _placementTopology = new RectGridPlacementTopology(columns, rows);
             return this;
         }
 
@@ -86,8 +84,7 @@ namespace UDND.Tests
             HexOffsetLayout offsetLayout = HexOffsetLayout.OddRow)
         {
             _useGridTopology = true;
-            _topologyProvider = new HexGridTopologyProvider(offsetLayout);
-            _gridTopology = new GridTopology(columns, rows);
+            _placementTopology = new HexGridPlacementTopology(columns, rows, offsetLayout);
             return this;
         }
 
@@ -95,14 +92,10 @@ namespace UDND.Tests
         /// Grid placement on a caller-supplied lattice, including one declared outside the runtime
         /// assembly. Same path the inspector's managed-reference picker drives.
         /// </summary>
-        public InventoryBuilder WithTopologyProvider(
-            PlacementTopologyProviderBase provider,
-            int columns,
-            int rows)
+        public InventoryBuilder WithPlacementTopology(PlacementTopologyBase topology)
         {
             _useGridTopology = true;
-            _topologyProvider = provider ?? new RectGridTopologyProvider();
-            _gridTopology = new GridTopology(columns, rows);
+            _placementTopology = topology ?? new RectGridPlacementTopology();
             return this;
         }
 
@@ -171,11 +164,7 @@ namespace UDND.Tests
             SetField(inventory, "_slots", preexistingSlots);
             SetField(inventory, "_slotManagementSettings", _slotManagementSettings);
             SetField(inventory, "_useGridTopology", _useGridTopology);
-            SetField(inventory, "_gridTopology", _gridTopology);
-            SetField(inventory, "_topologyProvider", _topologyProvider);
-            // Skip the legacy-enum migration: tests configure the lattice the way the inspector does
-            // now, so the provider assigned above must not be overwritten from the old enum fields.
-            SetField(inventory, "_topologyProviderUpgraded", true);
+            SetField(inventory, "_placementTopology", _placementTopology);
             if (_dropPolicy != null)
                 SetField(inventory, "_dropPolicy", _dropPolicy);
 

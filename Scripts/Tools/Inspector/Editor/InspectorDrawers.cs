@@ -758,6 +758,11 @@ namespace UDND.Tools.Inspector.Editor
                 return height;
 
             height += EditorGUIUtility.standardVerticalSpacing;
+
+            float ownHeight = ManagedReferenceTypeDrawers.GetHeight(property, GUIContent.none);
+            if (ownHeight >= 0f)
+                return height + ownHeight;
+
             foreach (SerializedProperty child in EnumerateChildren(property))
             {
                 height += EditorGUI.GetPropertyHeight(child, true);
@@ -816,6 +821,19 @@ namespace UDND.Tools.Inspector.Editor
 
             float indent = 15f;
             float y = headerRect.yMax + EditorGUIUtility.standardVerticalSpacing;
+
+            // A value whose own type declares a drawer is handed to it whole; walking its children
+            // would show the fields and drop everything else the drawer draws.
+            float ownHeight = ManagedReferenceTypeDrawers.GetHeight(property, GUIContent.none);
+            if (ownHeight >= 0f &&
+                ManagedReferenceTypeDrawers.TryDraw(
+                    new Rect(position.x + indent, y, position.width - indent, ownHeight),
+                    property,
+                    GUIContent.none))
+            {
+                return;
+            }
+
             foreach (SerializedProperty child in EnumerateChildren(property))
             {
                 float childHeight = EditorGUI.GetPropertyHeight(child, true);
@@ -1957,6 +1975,19 @@ namespace UDND.Tools.Inspector.Editor
 
             float indent = 15f;
             float y = headerRect.yMax + EditorGUIUtility.standardVerticalSpacing;
+
+            // A value whose own type declares a drawer is handed to it whole; walking its children
+            // would show the fields and drop everything else the drawer draws.
+            float ownHeight = ManagedReferenceTypeDrawers.GetHeight(property, GUIContent.none);
+            if (ownHeight >= 0f &&
+                ManagedReferenceTypeDrawers.TryDraw(
+                    new Rect(position.x + indent, y, position.width - indent, ownHeight),
+                    property,
+                    GUIContent.none))
+            {
+                return;
+            }
+
             foreach (var child in EnumerateChildren(property))
             {
                 float childHeight = EditorGUI.GetPropertyHeight(child, true);
@@ -2008,6 +2039,11 @@ namespace UDND.Tools.Inspector.Editor
                 return height;
 
             height += EditorGUIUtility.standardVerticalSpacing;
+
+            float ownHeight = ManagedReferenceTypeDrawers.GetHeight(property, GUIContent.none);
+            if (ownHeight >= 0f)
+                return height + ownHeight;
+
             foreach (var child in EnumerateChildren(property))
             {
                 height += EditorGUI.GetPropertyHeight(child, true);

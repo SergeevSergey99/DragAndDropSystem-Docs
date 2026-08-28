@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using UnityEngine;
 using UDND.Core;
+using UDND.Tools.Inspector;
 
 namespace UDND.Examples.ShapedItems
 {
@@ -22,10 +23,7 @@ namespace UDND.Examples.ShapedItems
         [SerializeField, Min(1)] private int _width = 1;
         [SerializeField, Min(1)] private int _height = 1;
 
-        // Plain [SerializeReference]: Unity's own managed-reference picker supplies the type dropdown
-        // and, unlike the project's ManagedReferencePicker, leaves each element to be drawn by its
-        // own property drawer — which is what puts the clickable hex sheet on screen.
-        [SerializeReference, Tooltip("How this item behaves on lattices its rectangular footprint does not describe. Leave empty unless it needs a footprint or an artwork correction of its own there.")]
+        [SerializeReference, ManagedReferencePicker, Tooltip("How this item behaves on lattices its rectangular footprint does not describe. Leave empty unless it needs a footprint or an artwork correction of its own there.")]
         private List<FootprintVariantBase> _footprintVariants = new List<FootprintVariantBase>();
 
         public string ItemName => string.IsNullOrEmpty(_itemName) ? name : _itemName;

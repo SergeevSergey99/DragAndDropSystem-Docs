@@ -68,10 +68,11 @@ Transfer architecture is centered on:
     uses row/column, `HexGridTopology` uses axial coordinates because staggered hex offset
     coordinates are not translation invariant. Never convert a cell to screen space, parity, or an
     index outside the topology.
-21. Lattices are selected, not enumerated. `UniversalInventory` holds a `[SerializeReference]`
-    `PlacementTopologyProviderBase`, so a project adds a lattice by deriving from it in its own
-    assembly. Never reintroduce a switch on a cell-shape enum: `PlacementGridKind` survives only to
-    migrate inventories authored before the provider existed.
+21. The lattice is a polymorphic object, not a setting. `UniversalInventory` holds one
+    `[SerializeReference] PlacementTopologyBase`, which *is* the `IInventoryTopology` and carries its
+    own configuration — dimensions included. A project adds a lattice by deriving from it in its own
+    assembly and nothing else. Never reintroduce a cell-shape enum, a factory, or a lattice setting
+    stored on the inventory: if a value only means something to one lattice, it belongs on it.
 22. Per-lattice item data is keyed, not typed. A topology declares a `ShapeVariantKey` and items
     register a `PlacementShapeVariant` — footprint, artwork correction, or both — under it on a
     `VariantPlacementShape`. Adding a lattice must never mean a new interface in `Scripts/Core` or a

@@ -823,7 +823,7 @@ namespace UDND.Tests.Inventories
             try
             {
                 Assert.IsTrue(inventory.UsesHexGridTopology);
-                Assert.IsInstanceOf<HexGridTopologyProvider>(inventory.TopologyProvider);
+                Assert.IsInstanceOf<HexGridPlacementTopology>(inventory.PlacementTopology);
                 Assert.AreEqual(6, inventory.Topology.OrientationCount);
                 Assert.AreEqual(HexOffsetLayout.EvenRow, inventory.HexOffsetLayout);
             }
@@ -916,24 +916,34 @@ namespace UDND.Tests.Inventories
         }
 
         [Test]
-        public void CustomTopologyProvider_DrivesAnInventoryWithoutTouchingTheCore()
+        public void CustomPlacementTopology_DrivesAnInventoryWithoutTouchingTheCore()
         {
             // The extensibility claim, tested rather than asserted in a comment: a lattice declared
             // entirely outside the runtime assembly configures a stock UniversalInventory. If this
             // ever needs an edit inside UDND.Inventories, the claim has stopped being true.
             var inventory = new InventoryBuilder()
-                .WithTopologyProvider(new SingleRowTopologyProvider(), 6, 1)
+                .WithPlacementTopology(new ColumnMajorTestTopology(3, 2))
                 .WithFixedSlots(6)
                 .Build();
 
             try
             {
-                Assert.IsInstanceOf<SingleRowTopologyProvider>(inventory.TopologyProvider);
-                Assert.AreEqual(1, inventory.Topology.OrientationCount, "The custom lattice's own orientation count");
+                Assert.IsInstanceOf<ColumnMajorTestTopology>(inventory.PlacementTopology);
+
+                // Both traits are unlike anything built in, so an inventory that quietly fell back
+                // to a square grid fails here instead of passing by luck.
+                Assert.AreEqual(3, inventory.Topology.OrientationCount, "The lattice's own orientation count");
+                Assert.AreEqual(
+                    new Vector2Int(2, 0),
+                    inventory.Topology.ToCell(4),
+                    "Slot 4 is column-major cell (2,0); row-major would make it (1,1)");
+
+                // Dimensions came from the lattice, not from a field on the inventory.
+                Assert.AreEqual(6, inventory.Topology.CellCount);
 
                 var stack = ItemStackBuilder.Of(new HexShapeAdapter("rod", new[] { Vector2Int.zero }));
-                Assert.IsTrue(inventory.TryPlace(new PlacementRequest(stack, 2), out var placement));
-                CollectionAssert.AreEqual(new[] { 2 }, placement.CoveredIndices);
+                Assert.IsTrue(inventory.TryPlace(new PlacementRequest(stack, 4), out var placement));
+                CollectionAssert.AreEqual(new[] { 4 }, placement.CoveredIndices);
             }
             finally
             {
@@ -942,16 +952,84 @@ namespace UDND.Tests.Inventories
         }
 
         /// <summary>
-        /// A deliberately minimal lattice defined outside the runtime assembly: one row of cells that
-        /// never turn. It exists to prove a third-party topology needs no hook inside the core.
+        /// A lattice declared outside the runtime assembly, existing only to prove one can be. It is
+        /// a columns x rows grid indexed <b>column-major</b> and turning in three steps rather than
+        /// four — deliberately unlike every built-in lattice, so the test can tell the inventory
+        /// really used it apart from the inventory quietly defaulting to squares.
+        ///
+        /// It also shows the expected shape of such an extension: the authored values live on the
+        /// serialized class, and the topology itself is a plain struct built from them.
         /// </summary>
-        private sealed class SingleRowTopologyProvider : PlacementTopologyProviderBase
+        private sealed class ColumnMajorTestTopology : PlacementTopologyBase
         {
-            public override IInventoryTopology CreateTopology(GridTopology grid)
-                => new SlotTopology(grid.CellCount);
+            private readonly int _columns;
+            private readonly int _rows;
 
-            public override string DescribeConfiguration(GridTopology grid)
-                => $"SingleRow {grid.CellCount}";
+            public ColumnMajorTestTopology(int columns, int rows)
+            {
+                _columns = Mathf.Max(1, columns);
+                _rows = Mathf.Max(1, rows);
+            }
+
+            public override string Fingerprint => $"ColumnMajor {_columns}x{_rows}";
+
+            protected override IInventoryTopology CreateTopology() => new Lattice(_columns, _rows);
+
+            private readonly struct Lattice : IInventoryTopology
+            {
+                private const int Orientations = 3;
+                private const float DegreesPerStep = 360f / Orientations;
+
+                private readonly int _columns;
+                private readonly int _rows;
+
+                public Lattice(int columns, int rows)
+                {
+                    _columns = columns;
+                    _rows = rows;
+                }
+
+                public int CellCount => _columns * _rows;
+                public int OrientationCount => Orientations;
+
+                public bool Contains(Vector2Int cell)
+                    => cell.x >= 0 && cell.y >= 0 && cell.x < _columns && cell.y < _rows;
+
+                public bool TryToIndex(Vector2Int cell, out int index)
+                {
+                    if (!Contains(cell))
+                    {
+                        index = -1;
+                        return false;
+                    }
+
+                    index = cell.x * _rows + cell.y;
+                    return true;
+                }
+
+                public Vector2Int ToCell(int index)
+                    => new Vector2Int(index / _rows, index % _rows);
+
+                public bool IsValidIndex(int index) => index >= 0 && index < CellCount;
+
+                public int NormalizeOrientation(int orientation)
+                    => OrientationStepUtility.Normalize(orientation, Orientations);
+
+                public int Rotate(int orientation, int steps)
+                    => OrientationStepUtility.Rotate(orientation, steps, Orientations);
+
+                public float GetVisualAngleDegrees(int orientation)
+                    => -DegreesPerStep * NormalizeOrientation(orientation);
+
+                public int GetOrientationForVisualAngleDegrees(float angle)
+                    => OrientationStepUtility.FromVisualAngleDegrees(angle, DegreesPerStep, Orientations);
+
+                public Vector2Int RotateOffset(Vector2Int offset, IPlacementShape shape, int from, int to)
+                    => offset;
+
+                public IReadOnlyList<Vector2Int> GetPlacementOffsets(IPlacementShape shape, int orientation)
+                    => shape?.GetOffsets(0) ?? new[] { Vector2Int.zero };
+            }
         }
 
         private sealed class MutableSpriteTransformSource : IPlacementSpriteTransformSource

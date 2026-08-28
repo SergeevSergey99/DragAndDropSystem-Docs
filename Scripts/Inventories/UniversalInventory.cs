@@ -58,18 +58,8 @@ namespace UDND.Inventories
         private bool _useGridTopology;
 
         [FoldoutGroup("Placement")]
-        [SerializeField, Tooltip("Grid dimensions used when grid topology is enabled."), ShowIf(nameof(_useGridTopology))]
-        private GridTopology _gridTopology = new GridTopology(1, 1);
-
-        [FoldoutGroup("Placement")]
-        [SerializeReference, ManagedReferencePicker, InlineProperty, Tooltip("Lattice the placement grid runs on. Rectangular cells turn in 90-degree steps, hexagonal ones in 60. Custom lattices are added by deriving from PlacementTopologyProviderBase in your own assembly."), ShowIf(nameof(_useGridTopology))]
-        private PlacementTopologyProviderBase _topologyProvider = new RectGridTopologyProvider();
-
-        // Superseded by _topologyProvider. Kept only so inventories authored against the enum keep
-        // their cell shape: MigrateTopologyProvider reads them once and never writes them again.
-        [SerializeField, HideInInspector] private PlacementGridKind _gridKind = PlacementGridKind.Rectangular;
-        [SerializeField, HideInInspector] private HexOffsetLayout _hexOffsetLayout = HexOffsetLayout.OddRow;
-        [SerializeField, HideInInspector] private bool _topologyProviderUpgraded;
+        [SerializeReference, ManagedReferencePicker, InlineProperty, Tooltip("Lattice the placement grid runs on, dimensions included. Rectangular cells turn in 90-degree steps, hexagonal ones in 60. Custom lattices are added by deriving from PlacementTopologyBase in your own assembly."), ShowIf(nameof(_useGridTopology))]
+        private PlacementTopologyBase _placementTopology = new RectGridPlacementTopology();
 
         [FoldoutGroup("Placement")]
         [SerializeReference, ManagedReferencePicker, InlineProperty, HideLabel, Tooltip("Controls how a hovered grid slot is converted to a shaped-item placement anchor."), ShowIf(nameof(_useGridTopology))]
@@ -82,9 +72,8 @@ namespace UDND.Inventories
         
         private PlacementStore _placementStore;
         private bool _placementStoreUsesGrid;
-        private GridTopology _placementStoreGridTopology;
-        // The provider's own fingerprint rather than its type: a custom provider's settings can
-        // change which cells a footprint covers just as the hex staggering does.
+        // The lattice's own fingerprint rather than its type: a custom lattice's settings can change
+        // which cells a footprint covers just as its dimensions or the hex staggering do.
         private string _placementStoreTopologyDescription;
         private DropPreviewController _dropPreviewController;
 
@@ -103,30 +92,36 @@ namespace UDND.Inventories
         /// is on. Layout components and editors that need to know the cell shape test this rather
         /// than a fixed set of kinds, so a project's own provider is treated like the built-in ones.
         /// </summary>
-        public PlacementTopologyProviderBase TopologyProvider
+        public PlacementTopologyBase PlacementTopology
         {
             get
             {
-                MigrateTopologyProvider();
-                return _topologyProvider;
+                EnsurePlacementTopology();
+                return _placementTopology;
             }
         }
 
         /// <summary>
-        /// Whether placement runs on a hex grid. A convenience over <see cref="TopologyProvider"/>
+        /// Whether placement runs on a hex grid. A convenience over <see cref="PlacementTopology"/>
         /// for the built-in hex layout component; it is not a switch the placement pipeline consults.
         /// </summary>
         public bool UsesHexGridTopology
-            => _useGridTopology && TopologyProvider is HexGridTopologyProvider;
+            => _useGridTopology && PlacementTopology is HexGridPlacementTopology;
 
         /// <summary>Staggering of the hex grid. Only meaningful while <see cref="UsesHexGridTopology"/> is on.</summary>
         public HexOffsetLayout HexOffsetLayout
-            => TopologyProvider is HexGridTopologyProvider hexProvider
-                ? hexProvider.OffsetLayout
+            => PlacementTopology is HexGridPlacementTopology hexTopology
+                ? hexTopology.OffsetLayout
                 : HexOffsetLayout.OddRow;
 
-        /// <summary>Authored grid dimensions, whichever cell shape they describe.</summary>
-        public GridTopology GridDimensions => _gridTopology.Normalized();
+        /// <summary>
+        /// Authored grid dimensions, whichever cell shape they describe. They belong to the lattice,
+        /// so a lattice without dimensions — a plain slot list — reports a single cell.
+        /// </summary>
+        public GridTopology GridDimensions
+            => PlacementTopology is GridPlacementTopologyBase gridTopology
+                ? gridTopology.Grid
+                : new GridTopology(1, 1);
 
         public IInventoryTopology Topology => EnsurePlacementStore().Topology;
         public InventoryRuleValidator RuleValidator => _ruleValidator;
@@ -452,39 +447,24 @@ namespace UDND.Inventories
                 DescribeGridConfiguration());
         }
 
-        // Part of the strategy configuration fingerprint: switching lattice, or any setting inside
-        // one, changes which cells a footprint covers, so the strategy has to be rebuilt like it is
-        // for a dimension change. The provider describes itself so a custom lattice's own settings
-        // are covered without this method knowing about them.
+        // Part of the strategy configuration fingerprint: switching lattice, or any value inside one,
+        // changes which cells a footprint covers, so the strategy has to be rebuilt like it is for a
+        // dimension change. The lattice fingerprints itself, dimensions included, so a custom one's
+        // own settings are covered without this method knowing about them.
         private string DescribeGridConfiguration()
         {
-            var dimensions = _gridTopology.Normalized();
-            MigrateTopologyProvider();
-            return _topologyProvider?.DescribeConfiguration(dimensions) ?? dimensions.ToString();
+            EnsurePlacementTopology();
+            return _placementTopology.Fingerprint;
         }
 
         /// <summary>
-        /// Adopts the cell shape of an inventory authored before the lattice became a serialized
-        /// reference. Runs once and is idempotent; the enum fields are never written back, so an
-        /// inventory that has been through this is driven entirely by its provider afterwards.
+        /// Guarantees there is a lattice to place on. The reference can be empty either because it
+        /// was cleared in the inspector or because the inventory predates the field; a square grid is
+        /// the right answer for both, since square is what every inventory before this ran on.
         /// </summary>
-        private void MigrateTopologyProvider()
+        private void EnsurePlacementTopology()
         {
-            if (_topologyProviderUpgraded && _topologyProvider != null)
-                return;
-
-            if (!_topologyProviderUpgraded)
-            {
-                _topologyProvider = _gridKind == PlacementGridKind.Hexagonal
-                    ? new HexGridTopologyProvider(_hexOffsetLayout)
-                    : (PlacementTopologyProviderBase)new RectGridTopologyProvider();
-                _topologyProviderUpgraded = true;
-                return;
-            }
-
-            // Upgraded, but the reference was cleared in the inspector. A grid inventory without a
-            // lattice cannot resolve a single cell, so fall back rather than fail every query.
-            _topologyProvider = new RectGridTopologyProvider();
+            _placementTopology ??= new RectGridPlacementTopology();
         }
 
         /// <summary>
@@ -851,13 +831,11 @@ namespace UDND.Inventories
 
         private PlacementStore EnsurePlacementStore()
         {
-            var normalizedGrid = _gridTopology.Normalized();
             var topologyDescription = DescribeGridConfiguration();
             bool settingsChanged =
                 _placementStore == null ||
                 _placementStoreUsesGrid != _useGridTopology ||
-                _placementStoreTopologyDescription != topologyDescription ||
-                !_placementStoreGridTopology.Equals(normalizedGrid);
+                _placementStoreTopologyDescription != topologyDescription;
 
             if (!settingsChanged)
                 return _placementStore;
@@ -865,9 +843,8 @@ namespace UDND.Inventories
             var previousPlacements = _placementStore?.Placements != null
                 ? _placementStore.Placements.ToList()
                 : null;
-            _placementStore = new PlacementStore(CreatePlacementTopology(normalizedGrid));
+            _placementStore = new PlacementStore(CreatePlacementTopology());
             _placementStoreUsesGrid = _useGridTopology;
-            _placementStoreGridTopology = normalizedGrid;
             _placementStoreTopologyDescription = topologyDescription;
 
             if (previousPlacements != null)
@@ -910,28 +887,19 @@ namespace UDND.Inventories
                 EnsurePlacementStore);
         }
 
-        private IInventoryTopology CreatePlacementTopology(GridTopology normalizedGrid)
+        private IInventoryTopology CreatePlacementTopology()
         {
             return _useGridTopology
-                ? new SlotCountLimitedTopology(CreateGridTopology(normalizedGrid), () => _slots?.Count ?? 0)
+                ? new SlotCountLimitedTopology(PlacementTopology, () => _slots?.Count ?? 0)
                 : (IInventoryTopology)new SlotTopology(() => _slots?.Count ?? 0);
         }
 
-        private IInventoryTopology CreatePlacementTopology(GridTopology normalizedGrid, int slotCount)
+        private IInventoryTopology CreatePlacementTopology(int slotCount)
         {
             slotCount = Mathf.Max(0, slotCount);
             return _useGridTopology
-                ? new SlotCountLimitedTopology(CreateGridTopology(normalizedGrid), slotCount)
+                ? new SlotCountLimitedTopology(PlacementTopology, slotCount)
                 : (IInventoryTopology)new SlotTopology(slotCount);
-        }
-
-        // The lattice only changes which topology backs the grid: indices stay row-major and the
-        // rest of the placement pipeline is written against IInventoryTopology, not against squares.
-        private IInventoryTopology CreateGridTopology(GridTopology normalizedGrid)
-        {
-            MigrateTopologyProvider();
-            return _topologyProvider.CreateTopology(normalizedGrid)
-                   ?? new RectGridTopology(normalizedGrid);
         }
 
         private void ResetPlacementState()
@@ -1158,7 +1126,7 @@ namespace UDND.Inventories
                 return false;
 
             int desiredCount = snapshot.SlotCount;
-            var topology = CreatePlacementTopology(_gridTopology.Normalized(), desiredCount);
+            var topology = CreatePlacementTopology(desiredCount);
             if (!PlacementSnapshotCodec.TryBuildPlacementRequests(
                     snapshot,
                     topology,
@@ -1522,8 +1490,7 @@ namespace UDND.Inventories
 
         private void EnsurePlacementSettings()
         {
-            _gridTopology = _gridTopology.Normalized();
-            MigrateTopologyProvider();
+            EnsurePlacementTopology();
 
             // The drop policy is a plain serializable class and cannot see this component, so it is
             // handed the owner it belongs to and reads the configuration it needs from there.

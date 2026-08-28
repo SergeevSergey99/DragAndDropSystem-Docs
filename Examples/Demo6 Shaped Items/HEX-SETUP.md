@@ -22,7 +22,7 @@ size went from 100 to 71, so the 8x8 grid keeps the same proportion inside its s
 | `HexGridTopology`, `HexCoordinateUtility`, `HexOffsetLayout` | `Scripts/Core/Models/HexTopology.cs` |
 |  `HexPlacementShape`, `VariantPlacementShape` | `Scripts/Core/Models/HexPlacementShape.cs` |
 | `PlacementSpriteTransform` (draw-time artwork corrections) | `Scripts/Core/Models/PlacementSpriteTransform.cs` |
-|  `PlacementTopologyProviderBase` / `HexGridTopologyProvider` | `Scripts/Inventories/PlacementTopologyProvider.cs` |
+|  `PlacementTopologyBase` / `HexGridPlacementTopology` | `Scripts/Inventories/PlacementTopology.cs` |
 | `HexGridLayoutGroup` (hex counterpart of `GridLayoutGroup`) | `Scripts/UI/HexGridLayoutGroup.cs` |
 |  Per-item hex footprint variant | `HexFootprintVariant.cs` + its inspector in `Editor/` |
 | Hexagon-shaped pointer hit area | `HexSlotAlphaHitArea.cs` |
@@ -34,10 +34,11 @@ size went from 100 to 71, so the 8x8 grid keeps the same proportion inside its s
    a `PlacementOverlay` and a data binding).
 2. On the `UniversalInventory`, under **Placement**:
    - **Use Grid Topology**: on
-   - **Grid Topology**: the hex grid's columns and rows
-   - **Topology Provider**: pick `HexGridTopologyProvider` from the type dropdown
-   - its **Offset Layout**: which line is shifted by half a cell. `OddRow` / `EvenRow` are pointy-top
-     hexes in staggered rows, `OddColumn` / `EvenColumn` are flat-top hexes in staggered columns.
+   - **Placement Topology**: pick `HexGridPlacementTopology` from the type dropdown, then fill in
+     its own fields — the lattice carries everything it needs:
+     - **Grid**: the hex grid's columns and rows
+     - **Offset Layout**: which line is shifted by half a cell. `OddRow` / `EvenRow` are pointy-top
+       hexes in staggered rows, `OddColumn` / `EvenColumn` are flat-top hexes in staggered columns.
 3. On the slot container, replace `GridLayoutGroup` with `HexGridLayoutGroup`:
    - leave **Inventory** empty to auto-find the inventory on a parent, or assign it — columns, rows
      and staggering are then read from the inventory so the layout can never drift from the topology
