@@ -7,13 +7,18 @@ using UnityEngine;
 namespace UDND.Examples.ShapedItems.Editor
 {
     /// <summary>
-    /// Inspector for <see cref="HexFootprintDefinition"/>: a clickable staggered grid of hexagons
+    /// Inspector for <see cref="HexFootprintVariant"/>: a clickable staggered grid of hexagons
     /// that toggles occupied cells, drawn over the item's icon so the footprint can be matched to
     /// the artwork. The grid maps 1:1 to the serialized row-major mask (cell 0 = top-left), which is
     /// the same order the inventory indexes its hex slots in.
+    ///
+    /// Everything that is an ordinary value — the corrections included — is drawn with
+    /// <see cref="EditorGUI.PropertyField(Rect, SerializedProperty, bool)"/> rather than by hand, so
+    /// prefab overrides, right-click revert and multi-object editing keep working. Only the cell
+    /// sheet, which has no built-in equivalent, is drawn here.
     /// </summary>
-    [CustomPropertyDrawer(typeof(HexFootprintDefinition))]
-    public sealed class HexFootprintDefinitionDrawer : PropertyDrawer
+    [CustomPropertyDrawer(typeof(HexFootprintVariant))]
+    public sealed class HexFootprintVariantDrawer : PropertyDrawer
     {
         private const float PointyCellWidth = 46f;
         private const float CellGap = 3f;
@@ -21,31 +26,22 @@ namespace UDND.Examples.ShapedItems.Editor
         private static readonly Color EmptyTint = new Color(0f, 0f, 0f, 0.6f);
         private static readonly Color OutlineColor = new Color(0f, 0f, 0f, 0.75f);
 
-        private static readonly GUIContent InsetsLabel = new GUIContent(
-            "Sprite Insets (cells)",
-            "Trims the box the sprite is drawn into, per edge, in cells. 0.5 on the left starts the artwork at the middle of the leftmost cell.");
-
-        private static readonly GUIContent[] InsetSubLabels =
-        {
-            new GUIContent("L"), new GUIContent("R"), new GUIContent("T"), new GUIContent("B")
-        };
-
         public override float GetPropertyHeight(SerializedProperty property, GUIContent label)
         {
             float height = EditorGUIUtility.singleLineHeight + EditorGUIUtility.standardVerticalSpacing;
             if (!property.isExpanded)
                 return height;
 
-            var overrideProp = property.FindPropertyRelative("_overrideFootprint");
+            var authorsProp = property.FindPropertyRelative("_authorsFootprint");
             float lineStep = EditorGUIUtility.singleLineHeight + EditorGUIUtility.standardVerticalSpacing;
 
-            height += GetFieldHeight(property, "_overrideFootprint");
+            height += GetFieldHeight(property, "_authorsFootprint");
             // Both corrections show in either mode; a derived footprint needs them most.
             height += GetFieldHeight(property, "_spriteAngleOffset");
-            height += GetInsetsFieldHeight();
+            height += GetFieldHeight(property, "_spriteInsets");
             height += GetFieldHeight(property, "_sheetLayout");
 
-            if (overrideProp.boolValue)
+            if (authorsProp.boolValue)
             {
                 height += GetFieldHeight(property, "_columns");
                 height += GetFieldHeight(property, "_rows");
@@ -53,7 +49,7 @@ namespace UDND.Examples.ShapedItems.Editor
 
             height += lineStep; // section label
 
-            var gridSize = overrideProp.boolValue
+            var gridSize = authorsProp.boolValue
                 ? GetGridSize(property)
                 : GetDerivedFootprint(property).GridSize;
 
@@ -74,27 +70,28 @@ namespace UDND.Examples.ShapedItems.Editor
 
             using (new EditorGUI.IndentLevelScope())
             {
-                var overrideProp = property.FindPropertyRelative("_overrideFootprint");
-                DrawField(ref line, property, "_overrideFootprint");
+                var authorsProp = property.FindPropertyRelative("_authorsFootprint");
+                DrawField(ref line, property, "_authorsFootprint");
 
                 // Both corrections apply to derived footprints too — in fact those need them most,
                 // since a square-grid rectangle always lands diagonally on a hex grid.
                 DrawField(ref line, property, "_spriteAngleOffset");
-                DrawInsetsField(ref line, property);
+                DrawField(ref line, property, "_spriteInsets");
 
-                // The sheet layout shapes the derived footprint as well as the authored one: it is
-                // what the rectangle's cells are read through, so it stays visible either way.
+                // Visible in either mode, but it only ever describes this sheet: with a mask it says
+                // which drawn cells are neighbours, and without one it just picks the staggering the
+                // preview below is drawn in. Where the item actually lands is the inventory's call.
                 DrawField(ref line, property, "_sheetLayout");
 
                 var layout = (HexOffsetLayout)property.FindPropertyRelative("_sheetLayout").enumValueIndex;
                 var spriteTransform = GetSpriteTransform(property);
                 var icon = ResolveIcon(property);
 
-                if (!overrideProp.boolValue)
+                if (!authorsProp.boolValue)
                 {
                     EditorGUI.LabelField(
                         line,
-                        "Derived from the rectangular size (read-only)",
+                        "Derived from the rectangular size by the inventory (read-only)",
                         EditorStyles.boldLabel);
                     AdvanceLine(ref line);
 
@@ -152,47 +149,12 @@ namespace UDND.Examples.ShapedItems.Editor
             line.height = EditorGUIUtility.singleLineHeight;
         }
 
-        /// <summary>
-        /// Draws the four edge insets on one row. Unity would otherwise stack the struct's fields
-        /// vertically, which buries a set of values that only makes sense read together.
-        /// </summary>
-        private static void DrawInsetsField(ref Rect line, SerializedProperty property)
-        {
-            var insets = property.FindPropertyRelative("_spriteInsets");
-            var values = new[]
-            {
-                insets.FindPropertyRelative("_left").floatValue,
-                insets.FindPropertyRelative("_right").floatValue,
-                insets.FindPropertyRelative("_top").floatValue,
-                insets.FindPropertyRelative("_bottom").floatValue
-            };
-
-            EditorGUI.BeginChangeCheck();
-            EditorGUI.MultiFloatField(line, InsetsLabel, InsetSubLabels, values);
-            if (EditorGUI.EndChangeCheck())
-            {
-                insets.FindPropertyRelative("_left").floatValue = values[0];
-                insets.FindPropertyRelative("_right").floatValue = values[1];
-                insets.FindPropertyRelative("_top").floatValue = values[2];
-                insets.FindPropertyRelative("_bottom").floatValue = values[3];
-            }
-
-            AdvanceLine(ref line);
-        }
-
-        // The insets are drawn as one MultiFloatField row rather than the struct's four stacked
-        // fields, so their height is a single line and not the serialized property's own.
-        private static float GetInsetsFieldHeight()
-            => EditorGUIUtility.singleLineHeight + EditorGUIUtility.standardVerticalSpacing;
-
         private static PlacementSpriteInsets GetInsets(SerializedProperty property)
         {
             var insets = property.FindPropertyRelative("_spriteInsets");
             return new PlacementSpriteInsets(
-                insets.FindPropertyRelative("_left").floatValue,
-                insets.FindPropertyRelative("_right").floatValue,
-                insets.FindPropertyRelative("_top").floatValue,
-                insets.FindPropertyRelative("_bottom").floatValue);
+                insets.FindPropertyRelative("_horizontal").vector2Value,
+                insets.FindPropertyRelative("_vertical").vector2Value);
         }
 
         private static float GetFieldHeight(SerializedProperty property, string relativeName)
@@ -317,9 +279,13 @@ namespace UDND.Examples.ShapedItems.Editor
         }
 
         /// <summary>
-        /// The footprint an item without an authored mask actually gets, read straight off the item
-        /// through <see cref="ShapedItemExampleSO.GetHexOccupiedCells"/> rather than re-deriving it
-        /// here, so the preview cannot drift from what the game places.
+        /// The footprint an item without an authored mask gets: its rectangular cells, laid on the
+        /// hex sheet in the same row and column they occupy on the square grid.
+        ///
+        /// That is exactly what a hex inventory derives — it reads the rectangular cells as staggered
+        /// cells of its own grid and converts them to axial — so drawing them here needs no
+        /// conversion at all. The staggering below is the preview's; the real one belongs to whatever
+        /// inventory the item lands in, which is why an item without a mask is correct in all of them.
         /// </summary>
         private static DerivedFootprint GetDerivedFootprint(SerializedProperty property)
         {
@@ -328,9 +294,9 @@ namespace UDND.Examples.ShapedItems.Editor
 
             if (property.serializedObject.targetObject is ShapedItemExampleSO item)
             {
-                var axialCells = item.GetHexOccupiedCells();
-                for (int i = 0; i < axialCells.Count; i++)
-                    cells.Add(HexCoordinateUtility.ToOffset(axialCells[i], layout));
+                var rectangularCells = item.GetOccupiedCells();
+                for (int i = 0; i < rectangularCells.Count; i++)
+                    cells.Add(rectangularCells[i]);
             }
 
             if (cells.Count == 0)
@@ -494,7 +460,7 @@ namespace UDND.Examples.ShapedItems.Editor
             for (int i = 0; i < previous.Length; i++)
                 previous[i] = cellsProp.GetArrayElementAtIndex(i).boolValue;
 
-            var resized = HexFootprintDefinition.ResizeMask(
+            var resized = CellMaskUtility.Resize(
                 previous,
                 previousColumns,
                 previousRows,

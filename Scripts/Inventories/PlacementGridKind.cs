@@ -1,9 +1,10 @@
 namespace UDND.Inventories
 {
     /// <summary>
-    /// Cell shape of an inventory's placement grid. Both kinds index their slots row-major and
-    /// share the whole placement pipeline; they differ in how a footprint covers neighbouring cells
-    /// and in how many steps a full turn takes (4 for squares, 6 for hexes).
+    /// Cell shape of an inventory's placement grid, as it was authored before the lattice became a
+    /// serialized reference. Superseded by <see cref="PlacementTopologyProviderBase"/>, which can
+    /// also describe lattices this enum has no name for; it survives only so that inventories saved
+    /// against it keep their cell shape when they are next loaded.
     /// </summary>
     public enum PlacementGridKind
     {

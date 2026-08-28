@@ -28,6 +28,15 @@ namespace UDND.Core
         /// </summary>
         PlacementSpriteTransform GetSpriteTransform(IPlacementShape shape, int orientation)
             => new PlacementSpriteTransform(GetVisualAngleDegrees(orientation));
+
+        /// <summary>
+        /// Name this topology looks an item's lattice-specific footprint up under, or null to use the
+        /// item's base footprint. See <see cref="IPlacementShapeVariants"/>.
+        ///
+        /// A new lattice picks its own key and needs nothing added here; items that want a footprint
+        /// drawn for it register one under that key, and every other item falls back to the base.
+        /// </summary>
+        string ShapeVariantKey => null;
         Vector2Int RotateOffset(
             Vector2Int offset,
             IPlacementShape shape,
@@ -284,6 +293,8 @@ namespace UDND.Core
 
         public PlacementSpriteTransform GetSpriteTransform(IPlacementShape shape, int orientation)
             => _inner.GetSpriteTransform(shape, orientation);
+
+        public string ShapeVariantKey => _inner.ShapeVariantKey;
 
         public Vector2Int RotateOffset(
             Vector2Int offset,

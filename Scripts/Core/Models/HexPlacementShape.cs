@@ -6,47 +6,6 @@ using UnityEngine;
 namespace UDND.Core
 {
     /// <summary>
-    /// Optional contract for a placement shape that also knows its hexagonal footprint.
-    /// A square-grid shape and a hex shape describe the same item with different cell sets, so an
-    /// item that must look right in both kinds of inventory carries both and lets the target
-    /// topology pick: <see cref="RectGridTopology"/> uses the shape itself,
-    /// <see cref="HexGridTopology"/> uses the <see cref="HexPlacementShape"/> behind <see cref="HexShape"/>.
-    ///
-    /// This belongs on the <b>shape</b>, not on the item adapter: a topology is only ever handed an
-    /// <see cref="IPlacementShape"/> and cannot reach back to the adapter. Adapters that describe
-    /// both footprints pair them with <see cref="DualTopologyPlacementShape"/>.
-    /// </summary>
-    public interface IHexPlacementShapeProvider
-    {
-        IPlacementShape HexShape { get; }
-    }
-
-    /// <summary>
-    /// Pairs an item's square-grid footprint with its hexagonal one in a single shape, so the same
-    /// item can be placed in either kind of inventory and each topology reads the footprint meant
-    /// for it. Behaves exactly like the square-grid shape it wraps for everything else.
-    /// </summary>
-    public sealed class DualTopologyPlacementShape : IPlacementShape, IHexPlacementShapeProvider
-    {
-        private readonly IPlacementShape _squareGridShape;
-
-        public DualTopologyPlacementShape(IPlacementShape squareGridShape, IPlacementShape hexShape)
-        {
-            _squareGridShape = squareGridShape ?? RectPlacementShape.One;
-            HexShape = hexShape ?? HexPlacementShape.One;
-        }
-
-        public IPlacementShape SquareGridShape => _squareGridShape;
-        public IPlacementShape HexShape { get; }
-
-        public IReadOnlyList<Vector2Int> GetOffsets(int orientation)
-            => _squareGridShape.GetOffsets(orientation);
-
-        public bool SupportsOrientation(int orientation)
-            => _squareGridShape.SupportsOrientation(orientation);
-    }
-
-    /// <summary>
     /// Hexagonal footprint authored as a set of axial cell offsets (q, r).
     /// Axial coordinates are used instead of staggered offset coordinates because only they are
     /// translation invariant: a footprint may be added to any anchor cell without depending on the
@@ -60,40 +19,18 @@ namespace UDND.Core
     {
         private const int OrientationSteps = HexCoordinateUtility.OrientationCount;
 
-        // Keyed on the square-grid shape it was derived from, so a converted footprint is built once
-        // per item shape and released together with it.
-        private static readonly ConditionalWeakTable<IPlacementShape, HexPlacementShape> ConvertedShapes =
-            new ConditionalWeakTable<IPlacementShape, HexPlacementShape>();
+        // Keyed on the shape a footprint was derived from, so the conversion happens once per item
+        // shape and is released together with it. One entry per staggering, because deriving a
+        // footprint from a rectangle reads it through the staggering of the grid it lands on.
+        private static readonly ConditionalWeakTable<IPlacementShape, HexPlacementShape[]> ConvertedShapes =
+            new ConditionalWeakTable<IPlacementShape, HexPlacementShape[]>();
+
+        private const int OffsetLayoutCount = 4;
 
         private readonly IReadOnlyList<Vector2Int>[] _offsetsByOrientation;
 
-        private readonly PlacementSpriteTransform _spriteTransform;
-        private readonly IPlacementSpriteTransformSource _spriteTransformSource;
-
-        public HexPlacementShape(IReadOnlyList<Vector2Int> axialCells, PlacementSpriteTransform spriteTransform = default)
-            : this(axialCells, spriteTransform, null)
+        public HexPlacementShape(IReadOnlyList<Vector2Int> axialCells)
         {
-        }
-
-        /// <summary>
-        /// Footprint whose artwork corrections are read from <paramref name="spriteTransformSource"/>
-        /// each time they are drawn, so editing the item shows up immediately — including on
-        /// placements that already hold this shape.
-        /// </summary>
-        public HexPlacementShape(
-            IReadOnlyList<Vector2Int> axialCells,
-            IPlacementSpriteTransformSource spriteTransformSource)
-            : this(axialCells, default, spriteTransformSource)
-        {
-        }
-
-        private HexPlacementShape(
-            IReadOnlyList<Vector2Int> axialCells,
-            PlacementSpriteTransform spriteTransform,
-            IPlacementSpriteTransformSource spriteTransformSource)
-        {
-            _spriteTransform = spriteTransform;
-            _spriteTransformSource = spriteTransformSource;
             var current = CopyCells(axialCells);
             _offsetsByOrientation = new IReadOnlyList<Vector2Int>[OrientationSteps];
 
@@ -112,33 +49,32 @@ namespace UDND.Core
         public static HexPlacementShape One { get; } = new HexPlacementShape(new[] { Vector2Int.zero });
 
         /// <summary>
-        /// Corrections applied to the item's artwork on top of its orientation. A footprint that
-        /// runs diagonally across the hex grid — anything derived from a square grid rectangle, for
-        /// one — is drawn from a sprite that was never tilted or nudged to match, and this is that
-        /// correction. It affects drawing only, never which cells are covered.
+        /// Hex footprint to use for an arbitrary placement shape. Callers hand in the shape the hex
+        /// variant key already resolved to (see <see cref="PlacementShapeUtility.ResolveVariant"/>);
+        /// anything that is not already a hex footprint has its orientation-0 offsets read as
+        /// staggered cells of <paramref name="layout"/> and converted to axial, which turns a WxH
+        /// block into the patch of hexes drawn in the same place.
+        ///
+        /// The staggering is the target grid's, not the item's: the same asset then covers the cells
+        /// it visually should in an OddRow inventory and in an EvenRow one, instead of being correct
+        /// in whichever of the two it happened to be authored against.
         /// </summary>
-        public PlacementSpriteTransform SpriteTransform
-            => _spriteTransformSource?.SpriteTransform ?? _spriteTransform;
-
-        /// <summary>
-        /// Hex footprint to use for an arbitrary placement shape. Shapes that carry an authored hex
-        /// footprint supply it through <see cref="IHexPlacementShapeProvider"/>; anything else has
-        /// its orientation-0 offsets reinterpreted as axial cells, which turns a WxH rectangle into
-        /// the equivalent hex rhombus.
-        /// </summary>
-        public static HexPlacementShape Resolve(IPlacementShape shape)
+        public static HexPlacementShape Resolve(IPlacementShape shape, HexOffsetLayout layout)
         {
-            if (shape is IHexPlacementShapeProvider provider && provider.HexShape != null)
-                shape = provider.HexShape;
-
             switch (shape)
             {
                 case null:
                     return One;
                 case HexPlacementShape hexShape:
+                    // Already authored in axial cells, which are staggering-independent.
                     return hexShape;
                 default:
-                    return ConvertedShapes.GetValue(shape, CreateFromSquareGridShape);
+                    var byLayout = ConvertedShapes.GetValue(shape, _ => new HexPlacementShape[OffsetLayoutCount]);
+                    int index = (int)layout;
+                    if (index < 0 || index >= OffsetLayoutCount)
+                        index = 0;
+
+                    return byLayout[index] ??= CreateFromSquareGridShape(shape, layout);
             }
         }
 
@@ -158,10 +94,43 @@ namespace UDND.Core
             return byRow != 0 ? byRow : a.x.CompareTo(b.x);
         }
 
-        private static HexPlacementShape CreateFromSquareGridShape(IPlacementShape shape)
+        private static HexPlacementShape CreateFromSquareGridShape(
+            IPlacementShape shape,
+            HexOffsetLayout layout)
         {
-            var offsets = shape.SupportsOrientation(0) ? shape.GetOffsets(0) : null;
-            return new HexPlacementShape(offsets);
+            if (shape.SupportsOrientation(0))
+                return new HexPlacementShape(ToAxialCells(shape.GetOffsets(0), layout));
+
+            // The shape knows exactly one orientation and it is not 0 — a footprint rebuilt from a
+            // snapshot that predates captured shapes, typically. Those cells came out of a hex
+            // topology and are already axial, so they are turned back to orientation 0 and not
+            // converted again. Reading nothing instead would leave a single cell at the origin, and
+            // unlike an empty footprint that one places successfully, silently freeing every other
+            // cell the item used to cover.
+            for (int orientation = 1; orientation < OrientationSteps; orientation++)
+            {
+                if (!shape.SupportsOrientation(orientation))
+                    continue;
+
+                var authored = shape.GetOffsets(orientation);
+                if (authored == null || authored.Count == 0)
+                    break;
+
+                return new HexPlacementShape(RotateCells(CopyCells(authored), -orientation));
+            }
+
+            return One;
+        }
+
+        private static Vector2Int[] ToAxialCells(IReadOnlyList<Vector2Int> offsetCells, HexOffsetLayout layout)
+        {
+            if (offsetCells == null || offsetCells.Count == 0)
+                return new[] { Vector2Int.zero };
+
+            var result = new Vector2Int[offsetCells.Count];
+            for (int i = 0; i < offsetCells.Count; i++)
+                result[i] = HexCoordinateUtility.ToAxial(offsetCells[i], layout);
+            return result;
         }
 
         private static Vector2Int[] CopyCells(IReadOnlyList<Vector2Int> cells)
@@ -189,10 +158,18 @@ namespace UDND.Core
         }
 
         private static Vector2Int[] RotateClockwise(Vector2Int[] cells)
+            => RotateCells(cells, 1);
+
+        /// <summary>
+        /// Turns every cell by <paramref name="steps"/> 60-degree steps around the axial origin.
+        /// Negative steps turn the other way. Rotating a set of axial cells about any point yields a
+        /// congruent set, so the caller is free to rebase the result onto whichever anchor it wants.
+        /// </summary>
+        private static Vector2Int[] RotateCells(Vector2Int[] cells, int steps)
         {
             var result = new Vector2Int[cells.Length];
             for (int i = 0; i < cells.Length; i++)
-                result[i] = HexCoordinateUtility.Rotate(cells[i], 1);
+                result[i] = HexCoordinateUtility.Rotate(cells[i], steps);
             return result;
         }
     }

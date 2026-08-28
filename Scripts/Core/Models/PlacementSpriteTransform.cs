@@ -19,37 +19,45 @@ namespace UDND.Core
     [Serializable]
     public struct PlacementSpriteInsets : IEquatable<PlacementSpriteInsets>
     {
-        [SerializeField, Tooltip("Cells trimmed off the left edge. 0.5 starts at the middle of the leftmost cell.")]
-        private float _left;
+        // Stored as two Vector2 pairs rather than four floats so Unity's own Vector2 field draws
+        // them: two compact rows, and — unlike a hand-drawn multi-float row — with prefab override
+        // highlighting, right-click revert, multi-object editing and third-party inspectors all
+        // working, because every value is still an ordinary serialized property.
+        [SerializeField, Tooltip("Cells trimmed off the left (X) and right (Y) edges. 0.5 on the left starts the artwork at the middle of the leftmost cell.")]
+        private Vector2 _horizontal;
 
-        [SerializeField, Tooltip("Cells trimmed off the right edge.")]
-        private float _right;
-
-        [SerializeField, Tooltip("Cells trimmed off the top edge.")]
-        private float _top;
-
-        [SerializeField, Tooltip("Cells trimmed off the bottom edge.")]
-        private float _bottom;
+        [SerializeField, Tooltip("Cells trimmed off the top (X) and bottom (Y) edges.")]
+        private Vector2 _vertical;
 
         public PlacementSpriteInsets(float left, float right, float top, float bottom)
         {
-            _left = left;
-            _right = right;
-            _top = top;
-            _bottom = bottom;
+            _horizontal = new Vector2(left, right);
+            _vertical = new Vector2(top, bottom);
         }
 
-        public float Left => _left;
-        public float Right => _right;
-        public float Top => _top;
-        public float Bottom => _bottom;
+        public PlacementSpriteInsets(Vector2 horizontal, Vector2 vertical)
+        {
+            _horizontal = horizontal;
+            _vertical = vertical;
+        }
+
+        /// <summary>Trim off the left (X) and right (Y) edges, in cells.</summary>
+        public Vector2 Horizontal => _horizontal;
+
+        /// <summary>Trim off the top (X) and bottom (Y) edges, in cells.</summary>
+        public Vector2 Vertical => _vertical;
+
+        public float Left => _horizontal.x;
+        public float Right => _horizontal.y;
+        public float Top => _vertical.x;
+        public float Bottom => _vertical.y;
 
         public bool IsZero
-            => _left == 0f && _right == 0f && _top == 0f && _bottom == 0f;
+            => _horizontal == Vector2.zero && _vertical == Vector2.zero;
 
         /// <summary>How much narrower and shorter the artwork gets, in pixels.</summary>
         public Vector2 GetSizeReduction(Vector2 cellSize)
-            => new Vector2((_left + _right) * cellSize.x, (_top + _bottom) * cellSize.y);
+            => new Vector2((Left + Right) * cellSize.x, (Top + Bottom) * cellSize.y);
 
         /// <summary>
         /// How far the artwork's centre moves once the edges are trimmed, in pixels, for a space
@@ -57,28 +65,18 @@ namespace UDND.Core
         /// </summary>
         public Vector2 GetCenterShift(Vector2 cellSize)
             => new Vector2(
-                (_left - _right) * 0.5f * cellSize.x,
-                (_bottom - _top) * 0.5f * cellSize.y);
+                (Left - Right) * 0.5f * cellSize.x,
+                (Bottom - Top) * 0.5f * cellSize.y);
 
         public bool Equals(PlacementSpriteInsets other)
-            => _left.Equals(other._left) && _right.Equals(other._right) &&
-               _top.Equals(other._top) && _bottom.Equals(other._bottom);
+            => _horizontal.Equals(other._horizontal) && _vertical.Equals(other._vertical);
 
         public override bool Equals(object obj) => obj is PlacementSpriteInsets other && Equals(other);
 
         public override int GetHashCode()
-        {
-            unchecked
-            {
-                int hash = _left.GetHashCode();
-                hash = (hash * 397) ^ _right.GetHashCode();
-                hash = (hash * 397) ^ _top.GetHashCode();
-                hash = (hash * 397) ^ _bottom.GetHashCode();
-                return hash;
-            }
-        }
+            => (_horizontal.GetHashCode() * 397) ^ _vertical.GetHashCode();
 
-        public override string ToString() => $"L{_left} R{_right} T{_top} B{_bottom}";
+        public override string ToString() => $"L{Left} R{Right} T{Top} B{Bottom}";
     }
 
     /// <summary>

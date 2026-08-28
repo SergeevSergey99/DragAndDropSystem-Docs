@@ -1,16 +1,18 @@
 using System.Collections.Generic;
 using UnityEngine;
+using UDND.Core;
 
 namespace UDND.Examples.ShapedItems
 {
     /// <summary>
-    /// Base shaped item example. This is pure authoring data and intentionally has no dependency
-    /// on the inventory/placement system types — the Demo6 adapter converts <see cref="GetOccupiedCells"/>
-    /// and <see cref="GetHexOccupiedCells"/> into placement shapes; the only system type it touches is
-    /// the hex coordinate helper, which is plain geometry. On its own it describes a plain rectangle
-    /// (and the matching patch of hexes); derived types
-    /// (see <see cref="ComplexShapedItemExampleSO"/>) override the footprint. The base type exists so a
-    /// single inventory binding can hold both rectangular and complex items in one seed list.
+    /// Base shaped item example. On its own it describes a plain rectangle; derived types
+    /// (see <see cref="ComplexShapedItemExampleSO"/>) override the footprint. The base type exists so
+    /// a single inventory binding can hold both rectangular and complex items in one seed list.
+    ///
+    /// The rectangular footprint is the item's base shape and stays plain authoring data. Anything a
+    /// non-square lattice needs on top of it lives in <see cref="FootprintVariants"/> — one entry per
+    /// lattice the item has something to say about, and none at all for the common case where the
+    /// inventory can derive the footprint itself.
     /// </summary>
     [CreateAssetMenu(fileName = "ShapedItemExampleSO", menuName = "DragAndDrop/Examples/Shaped Item", order = 6)]
     public class ShapedItemExampleSO : ScriptableObject
@@ -19,12 +21,20 @@ namespace UDND.Examples.ShapedItems
         [SerializeField] private Sprite _icon;
         [SerializeField, Min(1)] private int _width = 1;
         [SerializeField, Min(1)] private int _height = 1;
-        [SerializeField] private HexFootprintDefinition _hexFootprint = new HexFootprintDefinition();
+
+        // Plain [SerializeReference]: Unity's own managed-reference picker supplies the type dropdown
+        // and, unlike the project's ManagedReferencePicker, leaves each element to be drawn by its
+        // own property drawer — which is what puts the clickable hex sheet on screen.
+        [SerializeReference, Tooltip("How this item behaves on lattices its rectangular footprint does not describe. Leave empty unless it needs a footprint or an artwork correction of its own there.")]
+        private List<FootprintVariantBase> _footprintVariants = new List<FootprintVariantBase>();
 
         public string ItemName => string.IsNullOrEmpty(_itemName) ? name : _itemName;
         public Sprite Icon => _icon;
         public Vector2Int ShapeSize => new Vector2Int(Width, Height);
-        public HexFootprintDefinition HexFootprint => _hexFootprint ??= new HexFootprintDefinition();
+
+        /// <summary>Lattice-specific footprints and artwork corrections, in authoring order.</summary>
+        public IReadOnlyList<FootprintVariantBase> FootprintVariants =>
+            (IReadOnlyList<FootprintVariantBase>)_footprintVariants ?? System.Array.Empty<FootprintVariantBase>();
 
         protected int Width => _width;
         protected int Height => _height;
@@ -46,28 +56,41 @@ namespace UDND.Examples.ShapedItems
         }
 
         /// <summary>
-        /// Occupied cells of this item's hexagonal footprint, in axial coordinates. Items that do
-        /// not author one fall back to their rectangular footprint read as a hex sheet, which turns
-        /// a WxH block into the equivalent staggered patch of hexes.
+        /// The authored variants in the form the placement system consumes. Each variant hands over
+        /// itself as the artwork-correction source, so edits to it show up on the next draw rather
+        /// than only on the next placement.
         /// </summary>
-        public virtual IReadOnlyList<Vector2Int> GetHexOccupiedCells()
+        public IReadOnlyList<PlacementShapeVariant> BuildFootprintVariants()
         {
-            var footprint = HexFootprint;
-            if (footprint.OverrideFootprint)
+            if (_footprintVariants == null || _footprintVariants.Count == 0)
+                return System.Array.Empty<PlacementShapeVariant>();
+
+            var variants = new List<PlacementShapeVariant>(_footprintVariants.Count);
+            for (int i = 0; i < _footprintVariants.Count; i++)
             {
-                var authored = footprint.GetAxialCells();
-                if (authored.Count > 0)
-                    return authored;
+                var variant = _footprintVariants[i];
+                if (variant == null || string.IsNullOrEmpty(variant.VariantKey))
+                    continue;
+
+                variants.Add(new PlacementShapeVariant(
+                    variant.VariantKey,
+                    variant.CreateShape(),
+                    variant));
             }
 
-            return footprint.ConvertToAxial(GetOccupiedCells());
+            return variants;
         }
 
         protected virtual void OnValidate()
         {
             _width = Mathf.Max(1, _width);
             _height = Mathf.Max(1, _height);
-            HexFootprint.EnsureMaskSize();
+
+            if (_footprintVariants == null)
+                return;
+
+            for (int i = 0; i < _footprintVariants.Count; i++)
+                (_footprintVariants[i] as HexFootprintVariant)?.EnsureMaskSize();
         }
     }
 }

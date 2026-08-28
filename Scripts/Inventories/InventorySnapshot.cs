@@ -44,8 +44,10 @@ namespace UDND.Inventories
             int orientation,
             Vector2Int boundingSize,
             IReadOnlyList<int> coveredIndices = null,
-            IReadOnlyList<Vector2Int> coveredOffsets = null)
+            IReadOnlyList<Vector2Int> coveredOffsets = null,
+            IPlacementShape shape = null)
         {
+            Shape = shape;
             AnchorIndex = anchorIndex;
             Adapters = adapters == null || adapters.Count == 0
                 ? System.Array.Empty<IItemAdapter>()
@@ -60,6 +62,15 @@ namespace UDND.Inventories
             BoundingSize = boundingSize.x > 0 && boundingSize.y > 0 ? boundingSize : Vector2Int.one;
         }
 
+        /// <summary>
+        /// The footprint the placement was committed with, kept by reference.
+        ///
+        /// A snapshot lives only as long as the transfer it may have to roll back, so it can hold the
+        /// real shape instead of a description of it. That matters: the covered offsets below record
+        /// one orientation, and rebuilding a shape from them yields a footprint that cannot be turned
+        /// afterwards. Null only for snapshots taken before a shape was known.
+        /// </summary>
+        public IPlacementShape Shape { get; }
         public int AnchorIndex { get; }
         public IReadOnlyList<IItemAdapter> Adapters { get; }
         public int Orientation { get; }

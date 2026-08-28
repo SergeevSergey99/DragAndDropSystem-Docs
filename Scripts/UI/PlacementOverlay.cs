@@ -176,8 +176,21 @@ namespace UDND.UI
             return _coveredSlotsBuffer;
         }
         /// <summary>
-        /// How the item's artwork should be drawn over the cells it covers: the orientation angle,
-        /// plus whatever correction the topology adds for footprints that run at an angle to the art.
+        /// Angle the orientation step alone turns the artwork by. This is the topology's own
+        /// definition of the step — the quantity orientations are projected between topologies by —
+        /// and carries no per-item correction.
+        ///
+        /// Deliberately not what the overlay draws with: see <see cref="GetSpriteTransform"/>, which
+        /// composes this with the footprint's authored artwork corrections. The two answer different
+        /// questions and both stay available.
+        /// </summary>
+        public float GetRotation(Placement placement)
+            => GetPlacementTopology().GetVisualAngleDegrees(placement.Orientation);
+
+        /// <summary>
+        /// How the item's artwork should be drawn over the cells it covers: <see cref="GetRotation"/>
+        /// composed with whatever correction the footprint carries for artwork that was not drawn
+        /// for the cells it ends up on.
         /// </summary>
         public PlacementSpriteTransform GetSpriteTransform(Placement placement)
         {

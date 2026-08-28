@@ -170,7 +170,7 @@ namespace UDND.Tests.Inventories
             var topology = new HexGridTopology(6, 6);
             // A square-grid 1x2 derives into a pair leaning south-east, which sits 60 degrees off
             // horizontal while the artwork points straight down; +30 turns the sprite onto it.
-            var shape = new HexPlacementShape(
+            var shape = HexVariantShape(
                 new[] { Vector2Int.zero, new Vector2Int(0, 1) },
                 new PlacementSpriteTransform(30f));
 
@@ -227,7 +227,7 @@ namespace UDND.Tests.Inventories
             {
                 SpriteTransform = new PlacementSpriteTransform(30f, new PlacementSpriteInsets(0.5f, 0f, 0f, 0f))
             };
-            var shape = new HexPlacementShape(new[] { Vector2Int.zero }, source);
+            var shape = HexVariantShape(new[] { Vector2Int.zero }, correctionSource: source);
             IInventoryTopology topology = new SlotCountLimitedTopology(new HexGridTopology(6, 6), 36);
 
             Assert.AreEqual(30f, topology.GetSpriteTransform(shape, 0).AngleDegrees, 0.001f);
@@ -241,15 +241,19 @@ namespace UDND.Tests.Inventories
         }
 
         [Test]
-        public void SpriteTransform_SnapshotShapeKeepsItsOwnCorrections()
+        public void SpriteTransform_IsScopedToTheLatticeItWasAuthoredFor()
         {
-            // The value constructor stays a snapshot; only the source-backed one is live.
-            var shape = new HexPlacementShape(
+            // Corrections belong to one lattice, not to the item as a whole: a turn that lines the
+            // artwork up with hexes would be plain wrong on the square grid the sprite was drawn for.
+            var shape = HexVariantShape(
                 new[] { Vector2Int.zero },
                 new PlacementSpriteTransform(15f));
-            IInventoryTopology topology = new HexGridTopology(6, 6);
 
-            Assert.AreEqual(15f, topology.GetSpriteTransform(shape, 0).AngleDegrees, 0.001f);
+            IInventoryTopology hexTopology = new HexGridTopology(6, 6);
+            Assert.AreEqual(15f, hexTopology.GetSpriteTransform(shape, 0).AngleDegrees, 0.001f);
+
+            IInventoryTopology rectTopology = new RectGridTopology(6, 6);
+            Assert.AreEqual(0f, rectTopology.GetSpriteTransform(shape, 0).AngleDegrees, 0.001f);
         }
 
         [Test]
@@ -257,7 +261,7 @@ namespace UDND.Tests.Inventories
         {
             var topology = new HexGridTopology(6, 6);
             var insets = new PlacementSpriteInsets(0.5f, 0f, 0f, 0f);
-            var shape = new HexPlacementShape(
+            var shape = HexVariantShape(
                 new[] { Vector2Int.zero },
                 new PlacementSpriteTransform(0f, insets));
 
@@ -276,7 +280,7 @@ namespace UDND.Tests.Inventories
         public void SpriteTransform_LeavesOrientationProjectionAlone()
         {
             var topology = new HexGridTopology(6, 6);
-            var tilted = new HexPlacementShape(
+            var tilted = HexVariantShape(
                 new[] { Vector2Int.zero },
                 new PlacementSpriteTransform(30f, new PlacementSpriteInsets(0.1f, 0.2f, 0f, 0f)));
 
@@ -319,7 +323,7 @@ namespace UDND.Tests.Inventories
             // Inventories always wrap their topology, so the correction has to be forwarded or it
             // would work in isolation and vanish in a real inventory.
             IInventoryTopology wrapped = new SlotCountLimitedTopology(new HexGridTopology(6, 6), 36);
-            var shape = new HexPlacementShape(
+            var shape = HexVariantShape(
                 new[] { Vector2Int.zero },
                 new PlacementSpriteTransform(30f, new PlacementSpriteInsets(0.5f, 0f, 0f, 0f)));
 
@@ -363,7 +367,7 @@ namespace UDND.Tests.Inventories
                 false, true
             };
 
-            var resized = HexFootprintDefinition.ResizeMask(original, 2, 2, 3, 2);
+            var resized = CellMaskUtility.Resize(original, 2, 2, 3, 2);
 
             CollectionAssert.AreEqual(
                 new[]
@@ -384,7 +388,7 @@ namespace UDND.Tests.Inventories
                 true, false
             };
 
-            var resized = HexFootprintDefinition.ResizeMask(original, 2, 3, 3, 2);
+            var resized = CellMaskUtility.Resize(original, 2, 3, 3, 2);
 
             CollectionAssert.AreEqual(
                 new[]
@@ -417,6 +421,11 @@ namespace UDND.Tests.Inventories
             var item = ScriptableObject.CreateInstance<ShapedItemExampleSO>();
             try
             {
+                var hexVariant = new HexFootprintVariant();
+                typeof(ShapedItemExampleSO)
+                    .GetField("_footprintVariants", BindingFlags.Instance | BindingFlags.NonPublic)
+                    ?.SetValue(item, new List<FootprintVariantBase> { hexVariant });
+
                 var adapter = new ShapedItemAdapter(item);
                 var initialShape = adapter.PlacementShape;
 
@@ -425,9 +434,9 @@ namespace UDND.Tests.Inventories
                 Assert.AreSame(initialShape, adapter.PlacementShape,
                     "Resolving the shape must not rebuild it on every access");
 
-                typeof(HexFootprintDefinition)
+                typeof(HexFootprintVariant)
                     .GetField("_spriteAngleOffset", BindingFlags.Instance | BindingFlags.NonPublic)
-                    ?.SetValue(item.HexFootprint, 30f);
+                    ?.SetValue(hexVariant, 30f);
 
                 // Artwork corrections are read from the item as they are drawn, so an edit shows up
                 // immediately — on the cached shape and on placements already holding it.
@@ -527,7 +536,7 @@ namespace UDND.Tests.Inventories
         [Test]
         public void PlacementShape_ResolvesRectangularShapeAsAxialCells()
         {
-            var resolved = HexPlacementShape.Resolve(new RectPlacementShape(2, 1));
+            var resolved = HexPlacementShape.Resolve(new RectPlacementShape(2, 1), HexOffsetLayout.OddRow);
 
             CollectionAssert.AreEqual(
                 new[] { Vector2Int.zero, new Vector2Int(1, 0) },
@@ -535,12 +544,38 @@ namespace UDND.Tests.Inventories
         }
 
         [Test]
+        public void PlacementShape_DerivesARectangleThroughTheGridsOwnStaggering()
+        {
+            // The same 1x2 asset, read by two inventories that stagger opposite lines. Reading it
+            // through the item's own staggering instead would make one of the two wrong, which is
+            // what an authored-once sheet layout used to do.
+            var shape = new RectPlacementShape(1, 2);
+
+            // Offsets are anchored at the footprint's first occupied cell, so the difference shows
+            // in the second cell: south-east of the anchor under OddRow, south-west under EvenRow.
+            CollectionAssert.AreEqual(
+                new[] { Vector2Int.zero, new Vector2Int(0, 1) },
+                new HexGridTopology(4, 4, HexOffsetLayout.OddRow).GetPlacementOffsets(shape, 0),
+                "OddRow shifts odd rows, so the lower cell keeps its axial column");
+
+            CollectionAssert.AreEqual(
+                new[] { Vector2Int.zero, new Vector2Int(-1, 1) },
+                new HexGridTopology(4, 4, HexOffsetLayout.EvenRow).GetPlacementOffsets(shape, 0),
+                "EvenRow shifts the other line, so the pair leans the other way");
+        }
+
+        [Test]
         public void PlacementShape_PrefersAnAuthoredHexFootprint()
         {
             var hexShape = new HexPlacementShape(new[] { Vector2Int.zero, new Vector2Int(0, 1) });
-            var provider = new DualTopologyPlacementShape(new RectPlacementShape(3, 3), hexShape);
+            var withVariant = new VariantPlacementShape(
+                new RectPlacementShape(3, 3),
+                new[] { new PlacementShapeVariant(HexGridTopology.ShapeVariant, hexShape) });
 
-            Assert.AreSame(hexShape, HexPlacementShape.Resolve(provider));
+            CollectionAssert.AreEqual(
+                hexShape.GetOffsets(0),
+                new HexGridTopology(6, 6).GetPlacementOffsets(withVariant, 0),
+                "The authored hex footprint must win over the 3x3 base shape");
         }
 
         [Test]
@@ -562,12 +597,17 @@ namespace UDND.Tests.Inventories
         }
 
         [Test]
-        public void DualTopologyShape_BehavesLikeItsSquareGridShapeOnARectGrid()
+        public void VariantShape_BehavesLikeItsBaseShapeOnARectGrid()
         {
             var squareShape = new RectPlacementShape(2, 3);
-            var paired = new DualTopologyPlacementShape(
+            var paired = new VariantPlacementShape(
                 squareShape,
-                new HexPlacementShape(new[] { Vector2Int.zero }));
+                new[]
+                {
+                    new PlacementShapeVariant(
+                        HexGridTopology.ShapeVariant,
+                        new HexPlacementShape(new[] { Vector2Int.zero }))
+                });
 
             var topology = new RectGridTopology(8, 8);
             for (int orientation = 0; orientation < 4; orientation++)
@@ -783,7 +823,7 @@ namespace UDND.Tests.Inventories
             try
             {
                 Assert.IsTrue(inventory.UsesHexGridTopology);
-                Assert.AreEqual(PlacementGridKind.Hexagonal, inventory.GridKind);
+                Assert.IsInstanceOf<HexGridTopologyProvider>(inventory.TopologyProvider);
                 Assert.AreEqual(6, inventory.Topology.OrientationCount);
                 Assert.AreEqual(HexOffsetLayout.EvenRow, inventory.HexOffsetLayout);
             }
@@ -805,10 +845,139 @@ namespace UDND.Tests.Inventories
                 topology,
                 PlacementBoundsMode.RequireAllInBounds);
 
+        [Test]
+        public void SnapshotRollback_KeepsAFootprintThatCanStillBeTurned()
+        {
+            // The bug this pins: a rollback used to rebuild placements from their covered offsets,
+            // which record one orientation only. On a rect grid asking such a shape for another
+            // orientation yields no cells and the placement is refused — visibly wrong, but safe.
+            // On a hex grid it used to fall through to a single cell at the origin, which places
+            // successfully and silently frees every other cell the item covered.
+            var inventory = new InventoryBuilder()
+                .WithHexGridTopology(5, 5)
+                .WithFixedSlots(25)
+                .Build();
+
+            try
+            {
+                var stack = ItemStackBuilder.Of(new HexShapeAdapter(
+                    "spear",
+                    new[] { Vector2Int.zero, new Vector2Int(1, 0), new Vector2Int(2, 0) }));
+
+                Assert.IsTrue(inventory.TryPlace(new PlacementRequest(stack, 0, 1), out var placed));
+                Assert.AreEqual(3, placed.CoveredIndices.Count);
+
+                var snapshot = inventory.CaptureSnapshot();
+                Assert.IsTrue(inventory.RemovePlacement(placed));
+                Assert.IsTrue(inventory.TryRestoreSnapshot(snapshot));
+
+                var restored = inventory.GetPlacementAt(placed.AnchorIndex);
+                Assert.IsNotNull(restored, "The rolled-back placement is gone");
+                Assert.AreEqual(3, restored.CoveredIndices.Count, "Restoring lost cells");
+
+                // The real damage only shows on the next turn, which is why restoring alone passing
+                // was never enough to call the footprint intact.
+                for (int orientation = 0; orientation < 6; orientation++)
+                {
+                    Assert.AreEqual(
+                        3,
+                        inventory.Topology.GetPlacementOffsets(restored.Shape, orientation).Count,
+                        $"Restored footprint collapsed at orientation {orientation}");
+                }
+            }
+            finally
+            {
+                InventoryBuilder.Destroy(inventory);
+            }
+        }
+
+        [Test]
+        public void OrientationLockedFootprint_IsTurnedRatherThanCollapsed()
+        {
+            // Defence in depth for the same failure, at the level it actually happened: a shape that
+            // knows exactly one orientation and is asked for a different one. Anyone hand-building
+            // an InventoryPlacementState still reaches this path.
+            var topology = new HexGridTopology(6, 6);
+            var cells = new[] { Vector2Int.zero, new Vector2Int(1, 0), new Vector2Int(1, 1) };
+            var locked = new OffsetPlacementShape(cells, 2);
+
+            CollectionAssert.AreEqual(
+                cells,
+                topology.GetPlacementOffsets(locked, 2),
+                "The authored orientation must come back untouched");
+
+            for (int orientation = 0; orientation < 6; orientation++)
+            {
+                Assert.AreEqual(
+                    cells.Length,
+                    topology.GetPlacementOffsets(locked, orientation).Count,
+                    $"Orientation {orientation} lost cells");
+            }
+        }
+
+        [Test]
+        public void CustomTopologyProvider_DrivesAnInventoryWithoutTouchingTheCore()
+        {
+            // The extensibility claim, tested rather than asserted in a comment: a lattice declared
+            // entirely outside the runtime assembly configures a stock UniversalInventory. If this
+            // ever needs an edit inside UDND.Inventories, the claim has stopped being true.
+            var inventory = new InventoryBuilder()
+                .WithTopologyProvider(new SingleRowTopologyProvider(), 6, 1)
+                .WithFixedSlots(6)
+                .Build();
+
+            try
+            {
+                Assert.IsInstanceOf<SingleRowTopologyProvider>(inventory.TopologyProvider);
+                Assert.AreEqual(1, inventory.Topology.OrientationCount, "The custom lattice's own orientation count");
+
+                var stack = ItemStackBuilder.Of(new HexShapeAdapter("rod", new[] { Vector2Int.zero }));
+                Assert.IsTrue(inventory.TryPlace(new PlacementRequest(stack, 2), out var placement));
+                CollectionAssert.AreEqual(new[] { 2 }, placement.CoveredIndices);
+            }
+            finally
+            {
+                InventoryBuilder.Destroy(inventory);
+            }
+        }
+
+        /// <summary>
+        /// A deliberately minimal lattice defined outside the runtime assembly: one row of cells that
+        /// never turn. It exists to prove a third-party topology needs no hook inside the core.
+        /// </summary>
+        private sealed class SingleRowTopologyProvider : PlacementTopologyProviderBase
+        {
+            public override IInventoryTopology CreateTopology(GridTopology grid)
+                => new SlotTopology(grid.CellCount);
+
+            public override string DescribeConfiguration(GridTopology grid)
+                => $"SingleRow {grid.CellCount}";
+        }
+
         private sealed class MutableSpriteTransformSource : IPlacementSpriteTransformSource
         {
             public PlacementSpriteTransform SpriteTransform { get; set; }
         }
+
+        /// <summary>
+        /// An item shape that covers <paramref name="axialCells"/> on hex grids and draws its artwork
+        /// with a correction there, exactly as <c>ShapedItemAdapter</c> builds one from an authored
+        /// item. The base footprint stays a single square cell, so anything read off it instead of
+        /// off the hex variant shows up as a wrong answer rather than a coincidentally right one.
+        /// </summary>
+        private static IPlacementShape HexVariantShape(
+            IReadOnlyList<Vector2Int> axialCells,
+            PlacementSpriteTransform correction = default,
+            IPlacementSpriteTransformSource correctionSource = null)
+            => new VariantPlacementShape(
+                RectPlacementShape.One,
+                new[]
+                {
+                    new PlacementShapeVariant(
+                        HexGridTopology.ShapeVariant,
+                        new HexPlacementShape(axialCells),
+                        correctionSource ?? new MutableSpriteTransformSource { SpriteTransform = correction })
+                });
 
         private static int AxialDistance(Vector2Int axial)
         {
@@ -829,9 +998,7 @@ namespace UDND.Tests.Inventories
             {
                 ItemId = itemId;
                 DisplayName = itemId;
-                PlacementShape = new DualTopologyPlacementShape(
-                    RectPlacementShape.One,
-                    new HexPlacementShape(axialCells, spriteTransform));
+                PlacementShape = HexVariantShape(axialCells, spriteTransform);
             }
 
             public string ItemId { get; }

@@ -14,6 +14,12 @@ namespace UDND.Examples.ShapedItems
     {
         [SerializeField] private bool[] _cells;
 
+        // Stored separately so OnValidate can tell a dimension change from a plain array resize,
+        // including changes where Width * Height stays the same (2x3 -> 3x2). Without them a mask
+        // that keeps its length is silently reinterpreted under the new width.
+        [SerializeField, HideInInspector] private int _maskWidth = 1;
+        [SerializeField, HideInInspector] private int _maskHeight = 1;
+
         public bool GetCell(int x, int y)
         {
             int index = CellIndex(x, y);
@@ -56,30 +62,29 @@ namespace UDND.Examples.ShapedItems
         private void EnsureMaskSize()
         {
             int expected = Width * Height;
-            if (_cells != null && _cells.Length == expected)
-                return;
+            bool hasTrackedDimensions =
+                _maskWidth > 0 && _maskHeight > 0 &&
+                _cells != null && _maskWidth * _maskHeight == _cells.Length;
 
-            int oldWidth = _cells != null && Height > 0 ? Mathf.Max(1, _cells.Length / Mathf.Max(1, Height)) : 0;
-            int oldHeight = oldWidth > 0 ? _cells.Length / oldWidth : 0;
-
-            var resized = new bool[expected];
-            for (int i = 0; i < expected; i++)
-                resized[i] = true;
-
-            if (_cells != null && oldWidth > 0)
+            // Masks authored before the tracking fields existed already have a correctly shaped
+            // array. Adopt their current dimensions without reinterpreting their contents.
+            if (!hasTrackedDimensions && _cells != null && _cells.Length == expected)
             {
-                for (int y = 0; y < Mathf.Min(Height, oldHeight); y++)
-                {
-                    for (int x = 0; x < Mathf.Min(Width, oldWidth); x++)
-                    {
-                        int oldIndex = y * oldWidth + x;
-                        if (oldIndex < _cells.Length)
-                            resized[y * Width + x] = _cells[oldIndex];
-                    }
-                }
+                _maskWidth = Width;
+                _maskHeight = Height;
+                return;
             }
 
-            _cells = resized;
+            int previousWidth = hasTrackedDimensions ? _maskWidth : 0;
+            int previousHeight = hasTrackedDimensions ? _maskHeight : 0;
+
+            if (previousWidth == Width && previousHeight == Height &&
+                _cells != null && _cells.Length == expected)
+                return;
+
+            _cells = CellMaskUtility.Resize(_cells, previousWidth, previousHeight, Width, Height);
+            _maskWidth = Width;
+            _maskHeight = Height;
         }
     }
 }

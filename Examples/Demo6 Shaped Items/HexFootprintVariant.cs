@@ -6,23 +6,27 @@ using UDND.Core;
 namespace UDND.Examples.ShapedItems
 {
     /// <summary>
-    /// How a shaped item looks on a hexagonal grid, authored as a cell mask over a
-    /// <c>Columns x Rows</c> staggered sheet (index = row * Columns + column, same row-major order
-    /// as the rectangular mask).
+    /// What a shaped item looks like on a hexagonal grid.
     ///
-    /// The mask is converted to axial coordinates before it reaches the placement system, so the
-    /// sheet's staggering is only an authoring convention: it decides which drawn cells are
-    /// neighbours, not where the item may be placed. Pick the staggering the inventory uses and
-    /// what you draw is what you get.
+    /// Two independent things live here, and an item may want either on its own:
     ///
-    /// While <see cref="OverrideFootprint"/> is off the item has no hex footprint of its own and
-    /// its rectangular size is reused instead.
+    /// <list type="bullet">
+    /// <item>an explicit footprint, authored as a cell mask over a <c>Columns x Rows</c> staggered
+    /// sheet (index = row * Columns + column, the same row-major order as the rectangular mask);</item>
+    /// <item>artwork corrections — a turn and a per-edge trim — for a sprite that was not drawn for
+    /// the cells the item ends up on.</item>
+    /// </list>
+    ///
+    /// While <see cref="AuthorsFootprint"/> is off the item covers whatever the inventory derives
+    /// from its rectangular size, read through <i>that inventory's</i> staggering. The sheet layout
+    /// below only decides which drawn cells are neighbours while authoring an explicit mask; it is
+    /// not something the item carries into inventories.
     /// </summary>
     [Serializable]
-    public class HexFootprintDefinition : IPlacementSpriteTransformSource
+    public sealed class HexFootprintVariant : FootprintVariantBase
     {
-        [SerializeField, Tooltip("Author an explicit hex footprint. Off reuses the item's rectangular size.")]
-        private bool _overrideFootprint;
+        [SerializeField, Tooltip("Author an explicit hex footprint. Off covers whatever the inventory derives from the item's rectangular size.")]
+        private bool _authorsFootprint;
 
         [SerializeField, Min(1), Tooltip("Cells across the authoring sheet.")]
         private int _columns = 1;
@@ -30,7 +34,7 @@ namespace UDND.Examples.ShapedItems
         [SerializeField, Min(1), Tooltip("Cells down the authoring sheet.")]
         private int _rows = 1;
 
-        [SerializeField, Tooltip("Staggering of the authoring sheet. Row layouts are pointy-top hexes, Column layouts are flat-top.")]
+        [SerializeField, Tooltip("Staggering of the authoring sheet, which decides which drawn cells are neighbours. Row layouts are pointy-top hexes, Column layouts are flat-top.")]
         private HexOffsetLayout _sheetLayout = HexOffsetLayout.OddRow;
 
         [SerializeField, Range(-180f, 180f), Tooltip("Rotates the item's sprite on a hex grid only. A footprint derived from a square-grid rectangle runs diagonally, so upright artwork needs about 30 degrees to line up with its cells.")]
@@ -46,7 +50,9 @@ namespace UDND.Examples.ShapedItems
         [SerializeField, HideInInspector] private int _maskColumns = 1;
         [SerializeField, HideInInspector] private int _maskRows = 1;
 
-        public bool OverrideFootprint => _overrideFootprint;
+        public override string VariantKey => HexGridTopology.ShapeVariant;
+
+        public bool AuthorsFootprint => _authorsFootprint;
         public int Columns => Mathf.Max(1, _columns);
         public int Rows => Mathf.Max(1, _rows);
         public HexOffsetLayout SheetLayout => _sheetLayout;
@@ -62,9 +68,21 @@ namespace UDND.Examples.ShapedItems
         /// </summary>
         public PlacementSpriteInsets SpriteInsets => _spriteInsets;
 
-        /// <summary>Both artwork corrections in the form the placement system consumes.</summary>
-        public PlacementSpriteTransform SpriteTransform
+        public override PlacementSpriteTransform SpriteTransform
             => new PlacementSpriteTransform(_spriteAngleOffset, _spriteInsets);
+
+        /// <summary>
+        /// The authored footprint, or null when this variant exists only for its artwork corrections
+        /// and the inventory should derive the cells itself.
+        /// </summary>
+        public override IPlacementShape CreateShape()
+        {
+            if (!_authorsFootprint)
+                return null;
+
+            var axialCells = GetAxialCells();
+            return axialCells.Count > 0 ? new HexPlacementShape(axialCells) : null;
+        }
 
         public bool GetCell(int column, int row)
         {
@@ -85,22 +103,6 @@ namespace UDND.Examples.ShapedItems
                         result.Add(HexCoordinateUtility.ToAxial(new Vector2Int(column, row), _sheetLayout));
                 }
             }
-
-            return result;
-        }
-
-        /// <summary>
-        /// Reads a rectangular footprint as if it had been drawn on this sheet, which is what an
-        /// item without an authored hex footprint falls back to.
-        /// </summary>
-        public IReadOnlyList<Vector2Int> ConvertToAxial(IReadOnlyList<Vector2Int> rectangularCells)
-        {
-            if (rectangularCells == null || rectangularCells.Count == 0)
-                return new[] { Vector2Int.zero };
-
-            var result = new Vector2Int[rectangularCells.Count];
-            for (int i = 0; i < rectangularCells.Count; i++)
-                result[i] = HexCoordinateUtility.ToAxial(rectangularCells[i], _sheetLayout);
 
             return result;
         }
@@ -135,45 +137,9 @@ namespace UDND.Examples.ShapedItems
                 _cells != null && _cells.Length == expected)
                 return;
 
-            _cells = ResizeMask(_cells, previousColumns, previousRows, Columns, Rows);
+            _cells = CellMaskUtility.Resize(_cells, previousColumns, previousRows, Columns, Rows);
             _maskColumns = Columns;
             _maskRows = Rows;
-        }
-
-        /// <summary>
-        /// Resizes a row-major mask while preserving the cells whose row and column exist in both
-        /// dimensions. Newly exposed cells start occupied.
-        /// </summary>
-        public static bool[] ResizeMask(
-            IReadOnlyList<bool> cells,
-            int previousColumns,
-            int previousRows,
-            int columns,
-            int rows)
-        {
-            columns = Mathf.Max(1, columns);
-            rows = Mathf.Max(1, rows);
-            previousColumns = Mathf.Max(0, previousColumns);
-            previousRows = Mathf.Max(0, previousRows);
-
-            var resized = new bool[columns * rows];
-            for (int i = 0; i < resized.Length; i++)
-                resized[i] = true;
-
-            if (cells != null && previousColumns > 0 && previousRows > 0)
-            {
-                for (int row = 0; row < Mathf.Min(rows, previousRows); row++)
-                {
-                    for (int column = 0; column < Mathf.Min(columns, previousColumns); column++)
-                    {
-                        int previousIndex = row * previousColumns + column;
-                        if (previousIndex < cells.Count)
-                            resized[row * columns + column] = cells[previousIndex];
-                    }
-                }
-            }
-
-            return resized;
         }
 
         private int CellIndex(int column, int row)

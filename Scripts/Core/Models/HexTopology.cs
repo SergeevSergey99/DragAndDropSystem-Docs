@@ -194,6 +194,14 @@ namespace UDND.Core
         public int CellCount => _grid.CellCount;
         public int OrientationCount => HexCoordinateUtility.OrientationCount;
 
+        /// <summary>
+        /// Name items register their hexagonal footprint under. Public so authoring code outside
+        /// this assembly can key a variant to hex grids without hardcoding the string.
+        /// </summary>
+        public const string ShapeVariant = "hex";
+
+        public string ShapeVariantKey => ShapeVariant;
+
         public bool Contains(Vector2Int cell)
             => TryToIndex(cell, out _);
 
@@ -229,7 +237,7 @@ namespace UDND.Core
         /// </summary>
         public PlacementSpriteTransform GetSpriteTransform(IPlacementShape shape, int orientation)
             => new PlacementSpriteTransform(GetVisualAngleDegrees(orientation))
-                .Combine(HexPlacementShape.Resolve(shape).SpriteTransform);
+                .Combine(PlacementShapeUtility.ResolveVariantSpriteTransform(shape, ShapeVariant));
 
         /// <summary>
         /// Moves an anchor-relative offset (a grab point, typically) from one orientation to another.
@@ -274,14 +282,20 @@ namespace UDND.Core
             int orientation)
         {
             int normalized = NormalizeOrientation(orientation);
+            var hexShape = PlacementShapeUtility.ResolveVariant(shape, ShapeVariant);
 
-            // A footprint authored for one orientation only — a placement restored from a snapshot,
-            // for instance — already holds that orientation's axial cells. Rebuilding it from
-            // orientation 0 would turn it a second time and land the item on the wrong cells.
-            if (shape != null && !shape.SupportsOrientation(0) && shape.SupportsOrientation(normalized))
-                return shape.GetOffsets(normalized) ?? Array.Empty<Vector2Int>();
+            // A footprint authored for one orientation only — a placement restored from a snapshot
+            // that predates captured shapes, for instance — already holds that orientation's axial
+            // cells. Rebuilding it from orientation 0 would turn it a second time and land the item
+            // on the wrong cells.
+            if (hexShape != null &&
+                !hexShape.SupportsOrientation(0) &&
+                hexShape.SupportsOrientation(normalized))
+            {
+                return hexShape.GetOffsets(normalized) ?? Array.Empty<Vector2Int>();
+            }
 
-            return HexPlacementShape.Resolve(shape).GetOffsets(normalized);
+            return HexPlacementShape.Resolve(hexShape, _layout).GetOffsets(normalized);
         }
 
         public bool Equals(HexGridTopology other)

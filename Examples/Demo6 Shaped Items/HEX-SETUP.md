@@ -20,11 +20,11 @@ size went from 100 to 71, so the 8x8 grid keeps the same proportion inside its s
 | Piece | Where |
 | --- | --- |
 | `HexGridTopology`, `HexCoordinateUtility`, `HexOffsetLayout` | `Scripts/Core/Models/HexTopology.cs` |
-| `HexPlacementShape`, `IHexPlacementShapeProvider` | `Scripts/Core/Models/HexPlacementShape.cs` |
+|  `HexPlacementShape`, `VariantPlacementShape` | `Scripts/Core/Models/HexPlacementShape.cs` |
 | `PlacementSpriteTransform` (draw-time artwork corrections) | `Scripts/Core/Models/PlacementSpriteTransform.cs` |
-| `Grid Kind` / `Hex Offset Layout` inventory settings | `Scripts/Inventories/UniversalInventory.cs` |
+|  `PlacementTopologyProviderBase` / `HexGridTopologyProvider` | `Scripts/Inventories/PlacementTopologyProvider.cs` |
 | `HexGridLayoutGroup` (hex counterpart of `GridLayoutGroup`) | `Scripts/UI/HexGridLayoutGroup.cs` |
-| Per-item hex footprint | `HexFootprintDefinition.cs` + its inspector in `Editor/` |
+|  Per-item hex footprint variant | `HexFootprintVariant.cs` + its inspector in `Editor/` |
 | Hexagon-shaped pointer hit area | `HexSlotAlphaHitArea.cs` |
 | Generated hexagon slot sprite | `HexSlot.png` |
 
@@ -35,8 +35,8 @@ size went from 100 to 71, so the 8x8 grid keeps the same proportion inside its s
 2. On the `UniversalInventory`, under **Placement**:
    - **Use Grid Topology**: on
    - **Grid Topology**: the hex grid's columns and rows
-   - **Grid Kind**: `Hexagonal`
-   - **Hex Offset Layout**: which line is shifted by half a cell. `OddRow` / `EvenRow` are pointy-top
+   - **Topology Provider**: pick `HexGridTopologyProvider` from the type dropdown
+   - its **Offset Layout**: which line is shifted by half a cell. `OddRow` / `EvenRow` are pointy-top
      hexes in staggered rows, `OddColumn` / `EvenColumn` are flat-top hexes in staggered columns.
 3. On the slot container, replace `GridLayoutGroup` with `HexGridLayoutGroup`:
    - leave **Inventory** empty to auto-find the inventory on a parent, or assign it — columns, rows
@@ -53,17 +53,27 @@ Grid placement requires fixed slot management; the inventory enforces that autom
 
 ## Authoring how an item looks on a hex grid
 
-Every `ShapedItemExampleSO` (and `ComplexShapedItemExampleSO`) has a **Hex Footprint** section:
+Every `ShapedItemExampleSO` (and `ComplexShapedItemExampleSO`) has a **Footprint Variants** list —
+one entry per lattice the item has something to say about. Most items need none at all: leave the
+list empty and a hex inventory derives the footprint from the item's `Width x Height`, reading it
+through *its own* staggering, so the same asset is correct in an `OddRow` inventory and an `EvenRow`
+one alike.
 
-- **Override Footprint** off: the item reuses its rectangular `Width x Height` read as a hex sheet.
-  Good enough for compact items, and the default so nothing has to be re-authored.
-- **Override Footprint** on: draw the footprint on a hex sheet by clicking cells, over the item icon.
-  **Sheet Layout** should match the inventory's staggering — it decides which drawn cells are
-  neighbours. The mask is stored as axial cells, so the footprint itself is independent of where the
-  item is later placed.
+Add a **Hex Footprint Variant** when the item needs more than that:
 
-An item carries both footprints at once; the target inventory's topology picks the one it needs, so
-the same asset can be dragged between a square inventory and a hex one.
+- **Authors Footprint** off: the variant exists only for its artwork corrections below; cells are
+  still derived by the inventory.
+- **Authors Footprint** on: draw the footprint on a hex sheet by clicking cells, over the item icon.
+  **Sheet Layout** decides which drawn cells are neighbours while authoring. The mask is stored as
+  axial cells, so the footprint itself is independent of where the item is later placed.
+
+The rectangular footprint stays the item's base shape and the variants ride alongside it on one
+`VariantPlacementShape`; the target inventory's topology picks what it needs, so the same asset can
+be dragged between a square inventory and a hex one.
+
+Adding a lattice of your own means adding one variant type, never another field on every item asset:
+derive from `FootprintVariantBase`, return your topology's `ShapeVariantKey` from `VariantKey`, and
+it shows up in the list's type dropdown.
 
 ## Lining the artwork up with the cells
 
@@ -71,21 +81,24 @@ Hex footprints often run diagonally. A square-grid 1x2 derives into a pair leani
 sits 60 degrees off horizontal, while the sprite was drawn pointing straight down — so the item
 covers two cells at an angle but looks upright.
 
-The Hex Footprint section carries two corrections for this, both applying on hex grids only, on top
-of the orientation, and neither changing which cells are covered:
+The hex variant carries two corrections for this, both applying on hex grids only, on top of the
+orientation, and neither changing which cells are covered. They belong to the variant rather than to
+the item, because a turn that lines artwork up with hexes would be plain wrong on the square grid the
+sprite was drawn for:
 
 - **Sprite Angle Offset** — degrees to turn the artwork by. Positive turns counter-clockwise,
   matching Unity's Z rotation.
-- **Sprite Insets (cells)** — trims the box the artwork is drawn into, one edge at a time. That box
-  is otherwise the bounding box of the covered slots, taken from their *outer* edges, which on a hex
-  grid reaches well past the hexes themselves. `L 0.5` starts the artwork at the middle of the
-  leftmost cell; negative values let it spill outward. Measured in cells, so `1` is always one slot
-  whatever the slot's pixel size, and unlike a screen-space nudge the insets change the drawn size,
-  not just the position.
+- **Sprite Insets** — trims the box the artwork is drawn into, one edge at a time, as two pairs:
+  **Horizontal** is `(left, right)` and **Vertical** is `(top, bottom)`. That box is otherwise the
+  bounding box of the covered slots, taken from their *outer* edges, which on a hex grid reaches well
+  past the hexes themselves. `Horizontal.x = 0.5` starts the artwork at the middle of the leftmost
+  cell; negative values let it spill outward. Measured in cells, so `1` is always one slot whatever
+  the slot's pixel size, and unlike a screen-space nudge the insets change the drawn size, not just
+  the position.
 
 Both apply to derived footprints as well as authored ones, which is why they sit outside the
-Override toggle. They travel together as a `PlacementSpriteTransform`, so a further correction can
-be added later without changing any draw site's signature.
+**Authors Footprint** toggle. They travel together as a `PlacementSpriteTransform`, so a further
+correction can be added later without changing any draw site's signature.
 
 Insets apply where the artwork is sized from cells: the placement overlay and `SourceSizedDragVisual`.
 `DefaultDragVisual` and `FancyDragVisual` draw at a fixed prefab size, so they take only the angle.
@@ -105,13 +118,13 @@ The inspector previews the result either way: the hex cells stay put and the ico
 the same way slots sit on the lattice while the sprite is trimmed and turned over them. Dial the
 angle and the insets until the artwork covers the cells.
 
-With **Override Footprint** off the preview is read-only and shows the derived footprint — the
-rectangle read onto the hex sheet, which is where the diagonal comes from. It is taken straight from
-`GetHexOccupiedCells()`, the same call the adapter makes, so it cannot drift from what the game
-places. With Override on the cells become clickable.
+With **Authors Footprint** off the preview is read-only and shows the derived footprint — the
+rectangle laid onto the hex sheet, which is where the diagonal comes from. With it on the cells
+become clickable.
 
-**Sheet Layout** stays visible in both modes because it shapes the derived footprint too: it is the
-staggering the rectangle's cells are read through.
+**Sheet Layout** stays visible in both modes, but it only ever describes this sheet: with a mask it
+says which drawn cells are neighbours, and without one it just picks the staggering the preview is
+drawn in. Where the item actually lands is the inventory's call, not the asset's.
 
 Under the hood this is `IInventoryTopology.GetSpriteTransform`, which only drawing code calls.
 `GetVisualAngleDegrees` stays untouched because orientations are projected between topologies by it,

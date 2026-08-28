@@ -23,7 +23,8 @@ namespace UDND.Inventories
                         placement.Orientation,
                         placement.BoundingSize,
                         placement.CoveredIndices,
-                        ResolvePlacementOffsets(placement)));
+                        ResolvePlacementOffsets(placement),
+                        placement.Shape));
                 }
             }
 
@@ -72,8 +73,20 @@ namespace UDND.Inventories
             return true;
         }
 
+        /// <summary>
+        /// The footprint a restored placement is rebuilt with.
+        ///
+        /// The captured shape is preferred whenever there is one, because it is the only form that
+        /// still knows every orientation. The offsets below describe the one orientation the
+        /// placement happened to sit at, so a shape rebuilt from them cannot be rotated afterwards
+        /// and cannot be carried into a topology whose orientation steps differ. They remain the
+        /// fallback for snapshots that predate the captured shape.
+        /// </summary>
         private static IPlacementShape ResolveShape(InventoryPlacementState placementState)
         {
+            if (placementState.Shape != null)
+                return placementState.Shape;
+
             return placementState.CoveredOffsets != null && placementState.CoveredOffsets.Count > 0
                 ? new OffsetPlacementShape(placementState.CoveredOffsets, placementState.Orientation)
                 : PlacementShapeUtility.FromRectSize(placementState.BoundingSize);

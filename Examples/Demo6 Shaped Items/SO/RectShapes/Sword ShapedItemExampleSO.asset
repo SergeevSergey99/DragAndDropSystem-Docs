@@ -16,15 +16,22 @@ MonoBehaviour:
   _icon: {fileID: -1259840735, guid: 69b27f78b88b4d54e8381a27329d0cba, type: 3}
   _width: 1
   _height: 2
-  _hexFootprint:
-    _overrideFootprint: 0
-    _columns: 1
-    _rows: 1
-    _sheetLayout: 0
-    _spriteAngleOffset: 30
-    _spriteInsets:
-      _left: 0
-      _right: 0
-      _top: 0
-      _bottom: 0
-    _cells: 01
+  _footprintVariants:
+  - rid: 4611686018427387904
+  references:
+    version: 2
+    RefIds:
+    - rid: 4611686018427387904
+      type: {class: HexFootprintVariant, ns: UDND.Examples.ShapedItems, asm: UDND.Examples}
+      data:
+        _authorsFootprint: 0
+        _columns: 1
+        _rows: 1
+        _sheetLayout: 0
+        _spriteAngleOffset: 30
+        _spriteInsets:
+          _horizontal: {x: 0, y: 0}
+          _vertical: {x: 0, y: 0}
+        _cells: 01
+        _maskColumns: 1
+        _maskRows: 1
