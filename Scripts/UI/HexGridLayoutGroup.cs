@@ -1,21 +1,23 @@
 using UnityEngine;
 using UnityEngine.UI;
 using UDND.Core;
-using UDND.Inventories;
 
 namespace UDND.UI
 {
     /// <summary>
     /// Hexagonal counterpart of Unity's <see cref="GridLayoutGroup"/>: children are placed on a
-    /// staggered hex grid, in sibling order, row-major. Because inventory slots take their index
-    /// from sibling order, child <c>i</c> lands on cell <c>i</c> of a
-    /// <see cref="HexGridTopology"/> with the same columns, rows and staggering.
+    /// staggered hex grid, in sibling order, row-major, filling <see cref="Columns"/> cells per row.
+    /// Like every other layout group it only positions and sizes RectTransforms — it reads no
+    /// inventory, no topology and no slot, and nothing it does depends on what the children are.
     ///
     /// <b>Usage:</b>
     /// <list type="number">
-    /// <item>Put it on the inventory's slot container, in place of a GridLayoutGroup.</item>
-    /// <item>Assign the inventory (or leave it empty and let it find one on a parent) so columns,
-    /// rows and staggering follow the inventory's hex placement settings.</item>
+    /// <item>Put it on the container whose children should form the hex grid, in place of a
+    /// GridLayoutGroup.</item>
+    /// <item>Set Columns and Offset Layout. Driving an inventory's slots means matching the grid
+    /// the inventory is configured with: slots take their index from sibling order, so with the
+    /// same columns and staggering child <c>i</c> lands on cell <c>i</c> of a
+    /// <see cref="HexGridTopology"/>.</item>
     /// <item>Give Cell Size the bounding box of the hex sprite; the layout handles the
     /// three-quarter overlap between neighbouring lines itself.</item>
     /// </list>
@@ -29,13 +31,10 @@ namespace UDND.UI
         [SerializeField, Tooltip("Extra gap inserted between neighbouring cells.")]
         private Vector2 _spacing = Vector2.zero;
 
-        [SerializeField, Tooltip("Inventory whose hex placement settings drive this layout. Empty searches this GameObject and its parents.")]
-        private BaseInventory _inventory;
-
-        [SerializeField, Tooltip("Columns used when no hex inventory drives the layout.")]
+        [SerializeField, Tooltip("Cells per row. Children fill rows left to right, top to bottom.")]
         private int _columns = 6;
 
-        [SerializeField, Tooltip("Staggering used when no hex inventory drives the layout.")]
+        [SerializeField, Tooltip("Which line is shifted by half a cell. Row layouts are pointy-top hexes in staggered rows, Column layouts flat-top hexes in staggered columns.")]
         private HexOffsetLayout _offsetLayout = HexOffsetLayout.OddRow;
 
         public Vector2 CellSize
@@ -52,15 +51,18 @@ namespace UDND.UI
 
         public int Columns
         {
-            get => ResolveColumns();
+            get => Mathf.Max(1, _columns);
             set => SetProperty(ref _columns, Mathf.Max(1, value));
         }
 
         public HexOffsetLayout OffsetLayout
         {
-            get => ResolveOffsetLayout();
+            get => _offsetLayout;
             set => SetProperty(ref _offsetLayout, value);
         }
+
+        /// <summary>Rows the current children fill, given <see cref="Columns"/>.</summary>
+        public int Rows => GetRows(rectChildren.Count);
 
         public override void CalculateLayoutInputHorizontal()
         {
@@ -79,12 +81,6 @@ namespace UDND.UI
         public override void SetLayoutHorizontal() => SetCellsAlongAxis(0);
 
         public override void SetLayoutVertical() => SetCellsAlongAxis(1);
-
-        protected override void OnEnable()
-        {
-            base.OnEnable();
-            ResolveInventory();
-        }
 
 #if UNITY_EDITOR
         protected override void OnValidate()
@@ -121,19 +117,16 @@ namespace UDND.UI
             if (count == 0)
                 return;
 
-            var offsetLayout = ResolveOffsetLayout();
-            int columns = Mathf.Max(1, ResolveColumns());
-            int rows = Mathf.Max(1, Mathf.CeilToInt(count / (float)columns));
-
-            var step = HexCoordinateUtility.GetCellStep(offsetLayout, _cellSize, _spacing);
-            var gridSize = HexCoordinateUtility.GetGridSize(offsetLayout, columns, rows, _cellSize, _spacing);
+            int columns = Columns;
+            var step = HexCoordinateUtility.GetCellStep(_offsetLayout, _cellSize, _spacing);
+            var gridSize = GetGridSize();
             float startX = GetStartOffset(0, gridSize.x);
             float startY = GetStartOffset(1, gridSize.y);
 
             for (int i = 0; i < count; i++)
             {
                 var cell = new Vector2Int(i % columns, i / columns);
-                var position = HexCoordinateUtility.GetCellPosition(cell, offsetLayout, step);
+                var position = HexCoordinateUtility.GetCellPosition(cell, _offsetLayout, step);
 
                 SetChildAlongAxis(rectChildren[i], 0, startX + position.x, _cellSize.x);
                 SetChildAlongAxis(rectChildren[i], 1, startY + position.y, _cellSize.y);
@@ -142,42 +135,14 @@ namespace UDND.UI
 
         private Vector2 GetGridSize()
         {
-            int count = rectChildren.Count;
-            int columns = Mathf.Max(1, ResolveColumns());
-            int rows = count > 0 ? Mathf.CeilToInt(count / (float)columns) : 1;
-            return HexCoordinateUtility.GetGridSize(ResolveOffsetLayout(), columns, rows, _cellSize, _spacing);
+            int rows = GetRows(rectChildren.Count);
+            if (rows == 0)
+                return Vector2.zero;
+
+            return HexCoordinateUtility.GetGridSize(_offsetLayout, Columns, rows, _cellSize, _spacing);
         }
 
-        // The inventory owns the authoritative grid: taking columns and staggering from its
-        // topology is what keeps slot index i and hex cell i the same cell.
-        private bool TryGetInventoryTopology(out HexGridTopology topology)
-        {
-            topology = default;
-            var inventory = ResolveInventory();
-            if (inventory is not UniversalInventory universalInventory ||
-                !universalInventory.UsesHexGridTopology)
-            {
-                return false;
-            }
-
-            topology = new HexGridTopology(
-                universalInventory.GridDimensions,
-                universalInventory.HexOffsetLayout);
-            return true;
-        }
-
-        private BaseInventory ResolveInventory()
-        {
-            if (_inventory == null)
-                _inventory = GetComponentInParent<BaseInventory>();
-
-            return _inventory;
-        }
-
-        private int ResolveColumns()
-            => TryGetInventoryTopology(out var topology) ? topology.Columns : Mathf.Max(1, _columns);
-
-        private HexOffsetLayout ResolveOffsetLayout()
-            => TryGetInventoryTopology(out var topology) ? topology.Layout : _offsetLayout;
+        private int GetRows(int count)
+            => count > 0 ? Mathf.CeilToInt(count / (float)Columns) : 0;
     }
 }

@@ -17338,10 +17338,10 @@ RectTransform:
   - {fileID: 1271468622}
   m_Father: {fileID: 1028824630}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-  m_AnchorMin: {x: 0.5, y: 0.5}
-  m_AnchorMax: {x: 0.5, y: 0.5}
+  m_AnchorMin: {x: 0, y: 0}
+  m_AnchorMax: {x: 1, y: 1}
   m_AnchoredPosition: {x: 0, y: 0}
-  m_SizeDelta: {x: 100, y: 100}
+  m_SizeDelta: {x: 0, y: 0}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &1626910294
 MonoBehaviour:
@@ -17363,7 +17363,6 @@ MonoBehaviour:
   m_ChildAlignment: 4
   _cellSize: {x: 84, y: 96.99485}
   _spacing: {x: 0, y: 0}
-  _inventory: {fileID: 1028824631}
   _columns: 7
   _offsetLayout: 0
 --- !u!1001 &1639271364

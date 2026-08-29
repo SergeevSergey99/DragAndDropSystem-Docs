@@ -103,7 +103,8 @@ namespace UDND.Inventories
 
         /// <summary>
         /// Whether placement runs on a hex grid. A convenience over <see cref="PlacementTopology"/>
-        /// for the built-in hex layout component; it is not a switch the placement pipeline consults.
+        /// for presentation code that has to mirror the lattice; it is not a switch the placement
+        /// pipeline consults.
         /// </summary>
         public bool UsesHexGridTopology
             => _useGridTopology && PlacementTopology is HexGridPlacementTopology;

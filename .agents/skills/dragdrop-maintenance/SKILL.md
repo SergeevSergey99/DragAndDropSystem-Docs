@@ -159,7 +159,7 @@ grep -r "public.*interface\|public.*class" Scripts/Core/ Scripts/Inventories/ Sc
 - `Scripts/DataBinding/MappedSlotInventoryDataBinding.cs` - Template for slot-mapped DataBindings
 - `Scripts/Slots/BaseSlot.cs` - Slot base class
 - `Scripts/UI/FreeFormSlotLayout.cs` - Free-form slot positioning; layout only, no item mutation
-- `Scripts/UI/HexGridLayoutGroup.cs` - Hex slot positioning matching `HexGridTopology`; layout only
+- `Scripts/UI/HexGridLayoutGroup.cs` - Plain uGUI hex layout group (columns/staggering are authored on it, not read from an inventory)
 - `Scripts/Rules/` - Rule system files
 
 ---

@@ -40,8 +40,9 @@ size went from 100 to 71, so the 8x8 grid keeps the same proportion inside its s
      - **Offset Layout**: which line is shifted by half a cell. `OddRow` / `EvenRow` are pointy-top
        hexes in staggered rows, `OddColumn` / `EvenColumn` are flat-top hexes in staggered columns.
 3. On the slot container, replace `GridLayoutGroup` with `HexGridLayoutGroup`:
-   - leave **Inventory** empty to auto-find the inventory on a parent, or assign it — columns, rows
-     and staggering are then read from the inventory so the layout can never drift from the topology
+   - set **Columns** and **Offset Layout** to the same values as the topology above. The layout is a
+     plain uGUI layout group and reads nothing from the inventory, so these are what keep slot index
+     `i` and hex cell `i` the same cell — change one and change the other
    - set **Cell Size** to the bounding box of the hex slot sprite (the layout applies the
      three-quarter overlap between lines itself)
 4. Give the slots a hexagonal sprite (`HexSlot.png` ships with the demo) and add
