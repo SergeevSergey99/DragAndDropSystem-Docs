@@ -359,47 +359,6 @@ namespace UDND.Tests.Inventories
         }
 
         [Test]
-        public void HexFootprintMaskResize_PreservesRowAndColumnCoordinates()
-        {
-            var original = new[]
-            {
-                true, false,
-                false, true
-            };
-
-            var resized = CellMaskUtility.Resize(original, 2, 2, 3, 2);
-
-            CollectionAssert.AreEqual(
-                new[]
-                {
-                    true, false, true,
-                    false, true, true
-                },
-                resized);
-        }
-
-        [Test]
-        public void HexFootprintMaskResize_RemapsWhenCellCountIsUnchanged()
-        {
-            var original = new[]
-            {
-                true, false,
-                false, true,
-                true, false
-            };
-
-            var resized = CellMaskUtility.Resize(original, 2, 3, 3, 2);
-
-            CollectionAssert.AreEqual(
-                new[]
-                {
-                    true, false, true,
-                    false, true, true
-                },
-                resized);
-        }
-
-        [Test]
         public void SpriteTransform_ReachesTheTopologyThroughTheItemAdapter()
         {
             var adapter = new HexShapeAdapter(
@@ -421,7 +380,7 @@ namespace UDND.Tests.Inventories
             // Editing an item in Play Mode has to move the cells it covers. The adapter caches its
             // shape — rebuilding it on every probe would allocate through every hover — so without
             // an invalidation signal the cache silently outlives the authoring it was built from.
-            var item = ScriptableObject.CreateInstance<ShapedItemExampleSO>();
+            var item = ScriptableObject.CreateInstance<RectShapedItemExampleSO>();
             try
             {
                 SetPrivate(item, "_width", 1);
@@ -449,7 +408,12 @@ namespace UDND.Tests.Inventories
 
         private static void SetPrivate(object target, string fieldName, object value)
         {
-            var field = target.GetType().GetField(fieldName, BindingFlags.Instance | BindingFlags.NonPublic);
+            // Walks up: a mask's shared fields are declared on its base, and GetField only looks at
+            // the type it is called on.
+            FieldInfo field = null;
+            for (var type = target.GetType(); type != null && field == null; type = type.BaseType)
+                field = type.GetField(fieldName, BindingFlags.Instance | BindingFlags.NonPublic);
+
             Assert.IsNotNull(field, $"Field {fieldName} must exist");
             field.SetValue(target, value);
         }
@@ -457,16 +421,10 @@ namespace UDND.Tests.Inventories
         [Test]
         public void ShapedItemAdapter_ExposesCurrentAuthoringWithoutRebuildingPerAccess()
         {
-            // Per-lattice authoring lives on the complex item; the plain one is a size and nothing else.
+            // Per-lattice masks live on the complex item; the plain one is a size and nothing else.
             var item = ScriptableObject.CreateInstance<ComplexShapedItemExampleSO>();
             try
             {
-                var hexVariant = new HexFootprintVariant();
-                var variantsField = typeof(ComplexShapedItemExampleSO)
-                    .GetField("_footprintVariants", BindingFlags.Instance | BindingFlags.NonPublic);
-                Assert.IsNotNull(variantsField, "Field _footprintVariants must exist");
-                variantsField.SetValue(item, new List<FootprintVariantBase> { hexVariant });
-
                 var adapter = new ShapedItemAdapter(item);
                 var initialShape = adapter.PlacementShape;
 
@@ -475,11 +433,9 @@ namespace UDND.Tests.Inventories
                 Assert.AreSame(initialShape, adapter.PlacementShape,
                     "Resolving the shape must not rebuild it on every access");
 
-                typeof(HexFootprintVariant)
-                    .GetField("_spriteAngleOffset", BindingFlags.Instance | BindingFlags.NonPublic)
-                    ?.SetValue(hexVariant, 30f);
+                SetPrivate(item.HexFootprint, "_spriteAngle", 30f);
 
-                // Artwork corrections are read from the item as they are drawn, so an edit shows up
+                // Artwork corrections are read from the mask as they are drawn, so an edit shows up
                 // immediately — on the cached shape and on placements already holding it.
                 var transform = new HexGridTopology(4, 4).GetSpriteTransform(adapter.PlacementShape, 0);
                 Assert.AreEqual(30f, transform.AngleDegrees, 0.001f);
@@ -495,7 +451,7 @@ namespace UDND.Tests.Inventories
         [Test]
         public void DragEntry_CarriesTheFootprintTheSourcePlacementWasCommittedWith()
         {
-            var item = ScriptableObject.CreateInstance<ShapedItemExampleSO>();
+            var item = ScriptableObject.CreateInstance<RectShapedItemExampleSO>();
             try
             {
                 var stack = ItemStackBuilder.Of(new ShapedItemAdapter(item));
