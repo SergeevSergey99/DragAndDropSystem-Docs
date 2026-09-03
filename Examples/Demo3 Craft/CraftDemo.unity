@@ -645,9 +645,6 @@ MonoBehaviour:
   - {fileID: 3958884}
   - {fileID: 2053306632}
   _useGridTopology: 0
-  _gridTopology:
-    _columns: 1
-    _rows: 1
   _shapedPlacementAnchorStrategy:
     rid: 8248672788823146514
   references:
@@ -1450,9 +1447,6 @@ MonoBehaviour:
   _slots:
   - {fileID: 1477194708}
   _useGridTopology: 0
-  _gridTopology:
-    _columns: 1
-    _rows: 1
   _shapedPlacementAnchorStrategy:
     rid: 8248672788823146517
   references:
@@ -2870,9 +2864,6 @@ MonoBehaviour:
   - {fileID: 1057926116}
   - {fileID: 1767866537}
   _useGridTopology: 0
-  _gridTopology:
-    _columns: 1
-    _rows: 1
   _shapedPlacementAnchorStrategy:
     rid: 8248672788823146520
   references:
@@ -7533,9 +7524,6 @@ MonoBehaviour:
   - {fileID: 1254425740}
   - {fileID: 190943086}
   _useGridTopology: 0
-  _gridTopology:
-    _columns: 1
-    _rows: 1
   _shapedPlacementAnchorStrategy:
     rid: 8248672788823146511
   references:

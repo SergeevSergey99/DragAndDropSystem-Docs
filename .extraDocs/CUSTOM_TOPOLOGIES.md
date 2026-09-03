@@ -5,6 +5,34 @@ factory registration or triangle-specific code is needed in the package. Supply 
 `PlacementTopologyBase` configuration, a runtime `IInventoryTopology`, and a layout for the slots.
 `GridPlacementTopologyBase` is convenient when slots have row-major columns and rows.
 
+## Where the lattice is authored
+
+`UniversalInventory` stores it in a `[SerializeReference] PlacementTopologyBase _placementTopology`
+field, shown in the inspector under Placement while Use Grid Topology is on. The lattice carries its
+own settings, dimensions included, so a project's type needs no field on the inventory: the
+managed-reference picker lists every type derived from `PlacementTopologyBase` through `TypeCache`.
+
+Two rules keep the inspector value and the runtime geometry in sync:
+
+- `Fingerprint` must change whenever any authored value does. `UniversalInventory` rebuilds its
+  `PlacementStore` when the fingerprint changes, and `PlacementTopologyBase` rebuilds its cached
+  runtime topology from the same string. A settings change that leaves the fingerprint equal leaves
+  placements resolved against the old lattice.
+- `CreateTopology()` may return a fresh instance on every call; it is invoked only when the
+  fingerprint changed.
+
+The inventory exposes no lattice-kind flag. Read `PlacementTopology` and type-test it, or read
+`GridDimensions` for the authored columns and rows.
+
+### No back-compat with the pre-lattice field
+
+The lattice replaced the older serialized `GridTopology _gridTopology` struct field outright, with no
+migration and no legacy key left in the component. A scene or prefab authored against that field
+deserializes with no lattice, silently falls back to a 1x1 rectangular grid, and has to have its grid
+re-authored. This was decided deliberately while the package had no released users, so that the
+component carries one way to describe a lattice instead of two. If a future field has to change
+shape after release, add a migration then; do not resurrect this one.
+
 ## Local cells and inventory cells
 
 An item's local footprint identifies its occupied cells and how those identities rotate.

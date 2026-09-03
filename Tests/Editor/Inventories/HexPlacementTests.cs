@@ -819,10 +819,12 @@ namespace UDND.Tests.Inventories
 
             try
             {
-                Assert.IsTrue(inventory.UsesHexGridTopology);
-                Assert.IsInstanceOf<HexGridPlacementTopology>(inventory.PlacementTopology);
+                Assert.IsTrue(inventory.UsesGridTopology);
+                var hexTopology = inventory.PlacementTopology as HexGridPlacementTopology;
+                Assert.IsNotNull(hexTopology, "The lattice is read off PlacementTopology, not off an is-hex flag.");
                 Assert.AreEqual(6, inventory.Topology.OrientationCount);
-                Assert.AreEqual(HexOffsetLayout.EvenRow, inventory.HexOffsetLayout);
+                Assert.AreEqual(HexOffsetLayout.EvenRow, hexTopology.OffsetLayout);
+                Assert.AreEqual(new GridTopology(4, 3), inventory.GridDimensions);
             }
             finally
             {

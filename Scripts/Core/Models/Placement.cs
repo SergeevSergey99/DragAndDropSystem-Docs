@@ -121,6 +121,14 @@ namespace UDND.Core
         public IReadOnlyItemStack Stack => MutableStack;
         internal ItemStack MutableStack { get; }
         public IReadOnlyList<int> CoveredIndices => _coveredIndicesView;
+
+        /// <summary>
+        /// Cells this placement actually covers, relative to <see cref="AnchorCell"/> and in the same
+        /// order as <see cref="CoveredIndices"/>. They describe where the item ended up, which on a
+        /// lattice whose projection depends on the anchor is not the same thing as the footprint's
+        /// local coordinates — those come from <see cref="IInventoryTopology.GetPlacementOffsets"/>
+        /// and are what grabbing and rotation are expressed in.
+        /// </summary>
         public IReadOnlyList<Vector2Int> CoveredOffsets => _coveredOffsetsView;
 
         private void SetCoveredIndices(IReadOnlyList<int> coveredIndices, int fallbackAnchorIndex)

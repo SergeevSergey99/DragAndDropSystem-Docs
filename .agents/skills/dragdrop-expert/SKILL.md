@@ -20,7 +20,9 @@ description: Expert guidance for reviewing and extending UniversalDragAndDrop wi
 8. Preserve target-aware preview conversion and acceptance requests before mutation.
 9. Keep UI layout concerns separate from transfer semantics.
 10. Treat `IPlacementInventory.Topology` as authoritative; do not branch shared placement code on
-    `GridTopology` or an `is grid` flag.
+    `GridTopology` or an `is grid` flag. The authored lattice lives in the inventory's
+    `[SerializeReference] PlacementTopologyBase`; presentation code that must mirror the cell shape
+    type-tests `PlacementTopology`, and the inventory carries no lattice-kind flag of its own.
 11. Keep `IAsyncTransferDomainHandler` optional and transfer-wide; invoke it once before any
     mutation through the asynchronous execution path.
 12. Keep orientation topology-defined; manager, UI, snapshots, and placement code must not assume

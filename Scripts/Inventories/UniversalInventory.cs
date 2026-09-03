@@ -102,20 +102,6 @@ namespace UDND.Inventories
         }
 
         /// <summary>
-        /// Whether placement runs on a hex grid. A convenience over <see cref="PlacementTopology"/>
-        /// for presentation code that has to mirror the lattice; it is not a switch the placement
-        /// pipeline consults.
-        /// </summary>
-        public bool UsesHexGridTopology
-            => _useGridTopology && PlacementTopology is HexGridPlacementTopology;
-
-        /// <summary>Staggering of the hex grid. Only meaningful while <see cref="UsesHexGridTopology"/> is on.</summary>
-        public HexOffsetLayout HexOffsetLayout
-            => PlacementTopology is HexGridPlacementTopology hexTopology
-                ? hexTopology.OffsetLayout
-                : HexOffsetLayout.OddRow;
-
-        /// <summary>
         /// Authored grid dimensions, whichever cell shape they describe. They belong to the lattice,
         /// so a lattice without dimensions — a plain slot list — reports a single cell.
         /// </summary>

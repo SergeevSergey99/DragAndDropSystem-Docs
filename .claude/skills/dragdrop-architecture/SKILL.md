@@ -47,7 +47,10 @@ Transfer architecture is centered on:
     spatial topologies project local footprint cells at an anchor, and `PlacementStore` validates bounds/occupancy.
 12. Validate an explicit target directly; enumerate and order candidates only for automatic placement.
 13. Keep `IPlacementInventory` topology-neutral: expose `IInventoryTopology`, never a grid-specific
-    flag or nullable `GridTopology` through the shared contract.
+    flag or nullable `GridTopology` through the shared contract. The concrete lattice is authored as
+    a `[SerializeReference] PlacementTopologyBase` and read back through
+    `UniversalInventory.PlacementTopology`; do not add `UsesHexGrid`-style convenience flags, and do
+    not reintroduce a legacy serialized grid field for back-compat.
 14. Treat orientation as a topology-defined discrete step. Shared code must not assume four
     directions or multiply orientation values by 90 degrees.
 15. Keep the adapter-domain boundary in one place: start rules see the source domain, drop rules see

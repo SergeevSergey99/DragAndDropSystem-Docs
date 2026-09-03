@@ -98,16 +98,38 @@ Orientation is stored as an integer step index, not an angle. A topology owns:
 - grab-offset transformation
 - oriented footprint projection
 
-`RectGridTopology` uses four 90-degree steps. A hex topology can use six 60-degree steps without
+`RectGridTopology` uses four 90-degree steps and `HexGridTopology` six 60-degree ones, without
 changing placement, strategy, or transfer contracts. `Placement` records the projected offsets
 that were actually committed so snapshots do not have to reconstruct topology-specific rotation.
+Those offsets are the actual cell deltas of the committed placement, not the canonical local
+footprint; local coordinates come from `GetPlacementOffsets`.
 
 Built-in topologies:
 - `SlotTopology`
 - `RectGridTopology`
+- `HexGridTopology`
 - `SlotCountLimitedTopology`
 
-Custom topologies implement the same interface.
+Custom topologies implement the same interface. Members added for non-translational lattices
+(`GetPlacementCells`, `GetGrabOffset`, `TryResolveAnchorCell`, `ProjectGrabOffset`,
+`ProjectRelativeCell`, `GetSpriteTransform`, `ShapeVariantKey`) are default interface members, so an
+existing implementation keeps compiling and gets translational behavior.
+
+## Authoring the lattice
+
+`UniversalInventory` holds the lattice in a `[SerializeReference] PlacementTopologyBase` field
+(`_placementTopology`) that carries its own dimensions. A project adds a lattice by deriving from
+`PlacementTopologyBase` (or `GridPlacementTopologyBase`) in its own assembly: no enum, no factory,
+no field on the inventory. The managed-reference picker lists derived types through `TypeCache`.
+
+The lattice replaced the old serialized `GridTopology _gridTopology` struct field outright. There is
+deliberately no migration path and no legacy key: a scene or prefab authored before the change has
+no lattice, falls back to a 1x1 rectangular grid, and has to be re-authored. Removing back-compat
+was a decision taken while the package had no released users; do not reintroduce a legacy field.
+
+The inventory exposes no lattice-kind flag. `PlacementTopology` is the accessor, and presentation
+code that has to mirror the cell shape type-tests it (`is HexGridPlacementTopology`) or reads
+`GridDimensions` for the authored columns and rows.
 
 ## InventoryPlacementGeometry
 

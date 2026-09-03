@@ -965,9 +965,6 @@ MonoBehaviour:
   - {fileID: 1369556861}
   - {fileID: 552215055}
   _useGridTopology: 0
-  _gridTopology:
-    _columns: 1
-    _rows: 1
   _shapedPlacementAnchorStrategy:
     rid: 8248672937040412673
   references:
@@ -1610,9 +1607,6 @@ MonoBehaviour:
     _allowPartial: 1
   _slots: []
   _useGridTopology: 0
-  _gridTopology:
-    _columns: 1
-    _rows: 1
   _shapedPlacementAnchorStrategy:
     rid: 8248672937040412672
   references:
