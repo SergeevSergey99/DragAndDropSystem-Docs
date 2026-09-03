@@ -529,7 +529,8 @@ namespace UDND.Inventories
             if (placement == null || baseSlot == null || !ReferenceEquals(baseSlot.Inventory, this))
                 return Vector2Int.zero;
 
-            return GetCellForIndex(baseSlot.Index) - placement.AnchorCell;
+            return Topology.GetGrabOffset(placement.AnchorCell, GetCellForIndex(baseSlot.Index),
+                placement.Shape, placement.Orientation);
         }
 
         public void SetShapedPlacementAnchorStrategy(ShapedPlacementAnchorStrategyBase strategy)

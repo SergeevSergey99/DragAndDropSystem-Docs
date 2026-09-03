@@ -70,9 +70,9 @@ resolves a different policy and can contradict the drop it previews.
 ```text
 IPlacementInventory.Topology
   -> normalize topology-defined orientation step
-  -> rotate grab offset using topology coordinates
-  -> IInventoryTopology.GetPlacementOffsets(shape, orientation)
-  -> PlacementCellUtility maps offsets to indices
+  -> project the local grab and resolve its anchor through the target topology
+  -> IInventoryTopology.GetPlacementCells(anchor, shape, orientation)
+  -> PlacementCellUtility maps absolute cells to indices
   -> PlacementStore validates bounds and occupancy
   -> Placement records anchor, covered indices, and projected offsets
 ```
@@ -80,8 +80,8 @@ IPlacementInventory.Topology
 Shared code does not branch on `GridTopology`. `SlotTopology`, `RectGridTopology`, and custom
 topologies participate through `IInventoryTopology`.
 
-No shared layer assumes 90-degree rotation. Rect grids expose four steps and a future axial hex
-topology may expose six.
+No shared layer assumes 90-degree rotation. Rect grids expose four steps and axial hex
+topology exposes six. Custom topologies can also disable rotation with one orientation.
 
 ## Explicit And Automatic Paths
 

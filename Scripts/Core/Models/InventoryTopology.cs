@@ -54,9 +54,51 @@ namespace UDND.Core
             IPlacementShape shape,
             int from,
             int to);
+        /// <summary>
+        /// Oriented local footprint coordinates. These identify grabbed cells and support rotation;
+        /// they are not necessarily vectors to add to inventory coordinates. Use GetPlacementCells
+        /// for occupancy. The first local cell is zero and corresponds to the occupied anchor.
+        /// </summary>
         IReadOnlyList<Vector2Int> GetPlacementOffsets(
             IPlacementShape shape,
             int orientation);
+
+        /// <summary>
+        /// Projects the footprint onto absolute inventory cells at this anchor. The returned cells
+        /// correspond, in order, to GetPlacementOffsets (local footprint coordinates). Include
+        /// out-of-bounds cells so callers can distinguish clipping from a complete placement.
+        /// Return an empty list when this anchor/orientation cannot represent the footprint.
+        /// The anchor is an occupied cell. Results must not contain duplicate cells.
+        /// </summary>
+        PlacementCells GetPlacementCells(Vector2Int anchorCell,
+            IPlacementShape shape, int orientation)
+            => new PlacementCells(anchorCell, GetPlacementOffsets(shape, orientation));
+
+        /// <summary>Resolves an occupied inventory cell to its oriented local footprint coordinate.</summary>
+        Vector2Int GetGrabOffset(Vector2Int anchorCell, Vector2Int grabbedCell,
+            IPlacementShape shape, int orientation)
+            => PlacementProjectionUtility.GetGrabOffset(this, anchorCell, grabbedCell, shape, orientation);
+
+        /// <summary>
+        /// Inverse footprint projection. The grab is local to the oriented target footprint.
+        /// An out-of-bounds anchor is allowed for clipped rejection previews; occupancy is checked later.
+        /// Non-translational topologies override this together with GetPlacementCells.
+        /// </summary>
+        bool TryResolveAnchorCell(Vector2Int hoveredCell, Vector2Int grabOffset,
+            IPlacementShape shape, int orientation, out Vector2Int anchorCell)
+        {
+            anchorCell = hoveredCell - grabOffset;
+            return true;
+        }
+
+        /// <summary>
+        /// Maps a relative position between inventories for swap displacement. This is a spatial
+        /// policy hint, not a valid placement guarantee. Override when lattice coordinates cannot
+        /// be translated directly, including when mapping from another topology's cell space.
+        /// </summary>
+        Vector2Int ProjectRelativeCell(Vector2Int cell, Vector2Int sourceOrigin,
+            IInventoryTopology sourceTopology, Vector2Int targetOrigin)
+            => targetOrigin + (cell - sourceOrigin);
     }
 
     public readonly struct SlotTopology : IInventoryTopology, IEquatable<SlotTopology>
@@ -341,6 +383,22 @@ namespace UDND.Core
             => _inner.GetPlacementOffsets(shape, orientation);
 
         private int CurrentSlotCount => Math.Max(0, _slotCountProvider());
+
+        public PlacementCells GetPlacementCells(Vector2Int anchorCell,
+            IPlacementShape shape, int orientation)
+            => _inner.GetPlacementCells(anchorCell, shape, orientation);
+
+        public Vector2Int GetGrabOffset(Vector2Int anchorCell, Vector2Int grabbedCell,
+            IPlacementShape shape, int orientation)
+            => _inner.GetGrabOffset(anchorCell, grabbedCell, shape, orientation);
+
+        public bool TryResolveAnchorCell(Vector2Int hoveredCell, Vector2Int grabOffset,
+            IPlacementShape shape, int orientation, out Vector2Int anchorCell)
+            => _inner.TryResolveAnchorCell(hoveredCell, grabOffset, shape, orientation, out anchorCell);
+
+        public Vector2Int ProjectRelativeCell(Vector2Int cell, Vector2Int sourceOrigin,
+            IInventoryTopology sourceTopology, Vector2Int targetOrigin)
+            => _inner.ProjectRelativeCell(cell, sourceOrigin, sourceTopology, targetOrigin);
     }
 
     public static class OrientationStepUtility

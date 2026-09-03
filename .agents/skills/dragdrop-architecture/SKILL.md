@@ -44,7 +44,7 @@ Transfer architecture is centered on:
 9. Keep slot-domain code on `BaseSlot`; `ISlot` is only for filter/sorter contracts.
 10. Keep layout components out of transfer semantics; layouts may react to slot lifecycle events but must not own item mutation.
 11. Keep footprint projection topology-owned: `SlotTopology` maps every item to one anchor slot,
-    spatial topologies use oriented shape offsets, and `PlacementStore` only validates bounds/occupancy.
+    spatial topologies project local footprint cells at an anchor, and `PlacementStore` validates bounds/occupancy.
 12. Validate an explicit target directly; enumerate and order candidates only for automatic placement.
 13. Keep `IPlacementInventory` topology-neutral: expose `IInventoryTopology`, never a grid-specific
     flag or nullable `GridTopology` through the shared contract.
@@ -63,16 +63,15 @@ Transfer architecture is centered on:
     reads the resulting `DropVerdict` and never probes on its own.
 19. Validate both directions of a swap. The counterpart must be allowed to leave its slot and to land
     in the source slot, in `Probe` as well as in execution.
-20. Keep cell coordinates topology-private. `ToCell`/`TryToIndex`/`GetPlacementOffsets` define one
-    cell space per topology and shared code only adds offsets to anchors inside it: `RectGridTopology`
-    uses row/column, `HexGridTopology` uses axial coordinates because staggered hex offset
-    coordinates are not translation invariant. Never convert a cell to screen space, parity, or an
-    index outside the topology.
+20. Keep cell coordinates topology-private. `GetPlacementOffsets` gives oriented local footprint
+    coordinates; `GetPlacementCells(anchor, shape, orientation)` gives absolute inventory cells.
+    Shared occupancy, preview and swap code must use the latter, never add local offsets to anchors.
+    `GetGrabOffset` and `TryResolveAnchorCell` connect grabbed cells and anchors through the topology.
 21. The lattice is a polymorphic object, not a setting. `UniversalInventory` holds one
     `[SerializeReference] PlacementTopologyBase`, which *is* the `IInventoryTopology` and carries its
-    own configuration — dimensions included. A project adds a translation-invariant lattice by
-    deriving from it in its own assembly and providing its runtime topology/layout. The constant-offset
-    footprint contract does not express anchor-dependent triangle adjacency. Never introduce a cell-shape enum, a factory, or a lattice setting
+    own configuration — dimensions included. A project adds a lattice by deriving from it in its own
+    assembly and providing its runtime topology/layout. Anchor-dependent footprints override projection
+    and inverse projection. Never introduce a cell-shape enum, a factory, or a lattice setting
     stored on the inventory: if a value only means something to one lattice, it belongs on it.
 22. Per-lattice item data is keyed, not typed. A topology declares a `ShapeVariantKey` and items
     register a `PlacementShapeVariant` — footprint, artwork correction, or both — under it on a
@@ -86,3 +85,8 @@ Transfer architecture is centered on:
     A runtime topology can override the correspondence; configuration and slot-count wrappers forward it.
 25. Cache `PlacementTopologyBase.Fingerprint` while settings are unchanged: every geometry query reads it.
     Inventory cache identity includes the provider type and detects configuration instance replacement.
+26. Swap displacement uses `ProjectRelativeCell`; partial-overlap containment reprojects the
+    displaced shape at candidate anchors inside the incoming footprint. Snapshot CoveredOffsets
+    describe actual covered cells; keep the original Shape for restoration and future rotation.
+27. `PlacementCells` is a value view over an origin and cached offsets. Use indexed access in hot
+    paths to avoid enumerator/interface boxing. See `.extraDocs/CUSTOM_TOPOLOGIES.md` for the contract.

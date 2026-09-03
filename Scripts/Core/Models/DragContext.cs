@@ -14,6 +14,7 @@ namespace UDND.Core
         public BaseSlot SourceBaseSlot { get; }
         public IInventory SourceInventory { get; }
         public Placement SourcePlacement { get; }
+        /// <summary>Oriented local footprint coordinate, resolved by the topology from the grabbed cell.</summary>
         public Vector2Int GrabOffset { get; }
         public IPlacementShape Shape { get; }
         public Vector2Int BoundingSize { get; }
@@ -94,8 +95,7 @@ namespace UDND.Core
         private static IInventoryTopology ResolveOrientationTopology(IInventory inventory)
         {
             if (inventory is IPlacementInventory placementInventory &&
-                placementInventory.Topology != null &&
-                placementInventory.Topology.OrientationCount > 1)
+                placementInventory.Topology != null)
             {
                 return placementInventory.Topology;
             }

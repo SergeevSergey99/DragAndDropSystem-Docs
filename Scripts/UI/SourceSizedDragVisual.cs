@@ -119,7 +119,8 @@ namespace UDND.UI
                        parentRect,
                        _corners,
                        out size,
-                       out cellSize);
+                       out cellSize,
+                       entry.SourcePlacement?.AnchorIndex ?? -1);
         }
 
         private void ApplyOrientation(DragEntry entry)

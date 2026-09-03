@@ -22,9 +22,9 @@ namespace UDND.UI
         /// Bounds of <paramref name="shape"/> at <paramref name="orientation"/>, expressed in
         /// <paramref name="space"/>, plus the size of a single slot.
         ///
-        /// Scans anchors for one the whole footprint fits at, since the item's own anchor cannot be
-        /// used: the size wanted is usually the orientation-0 one while the item sits rotated. The
-        /// scan stops at the first fit, so it is normally as short as the footprint itself.
+        /// Tries the preferred anchor first, then scans for a fit if that orientation does not fit
+        /// there. This preserves anchor-dependent geometry while still measuring orientation zero
+        /// for artwork whose item may currently sit rotated.
         /// </summary>
         public static bool TryMeasure(
             IPlacementInventory inventory,
@@ -33,7 +33,8 @@ namespace UDND.UI
             RectTransform space,
             Vector3[] cornerBuffer,
             out Vector2 size,
-            out Vector2 cellSize)
+            out Vector2 cellSize,
+            int preferredAnchorIndex = -1)
         {
             size = default;
             cellSize = default;
@@ -42,24 +43,30 @@ namespace UDND.UI
                 return false;
 
             var topology = inventory.Topology;
-            var offsets = topology?.GetPlacementOffsets(shape, orientation);
-            if (offsets == null || offsets.Count == 0)
+            if (topology == null)
                 return false;
 
-            for (int anchorIndex = 0; anchorIndex < inventory.SlotCount; anchorIndex++)
+            // Try the item's anchor first: a custom lattice's physical footprint can change there.
+            for (int attempt = -1; attempt < inventory.SlotCount; attempt++)
             {
+                int anchorIndex = attempt < 0 ? preferredAnchorIndex : attempt;
+                if (attempt >= 0 && anchorIndex == preferredAnchorIndex)
+                    continue;
                 if (!topology.IsValidIndex(anchorIndex))
                     continue;
 
                 var anchorCell = topology.ToCell(anchorIndex);
+                var cells = topology.GetPlacementCells(anchorCell, shape, orientation);
+                if (cells.Count == 0)
+                    continue;
                 bool hasPoint = false;
                 var min = Vector2.zero;
                 var max = Vector2.zero;
                 var measuredCell = Vector2.zero;
 
-                for (int i = 0; i < offsets.Count; i++)
+                for (int i = 0; i < cells.Count; i++)
                 {
-                    if (!topology.TryToIndex(anchorCell + offsets[i], out int index) ||
+                    if (!topology.TryToIndex(cells[i], out int index) ||
                         !TryGetRect(inventory.GetSlot(index), out var slotRect))
                     {
                         hasPoint = false;

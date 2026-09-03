@@ -1,0 +1,93 @@
+# Custom inventory topologies
+
+A lattice can be implemented in a project's own assembly referencing `UDND.Runtime`. No enum,
+factory registration or triangle-specific code is needed in the package. Supply a serializable
+`PlacementTopologyBase` configuration, a runtime `IInventoryTopology`, and a layout for the slots.
+`GridPlacementTopologyBase` is convenient when slots have row-major columns and rows.
+
+## Local cells and inventory cells
+
+An item's local footprint identifies its occupied cells and how those identities rotate.
+It is independent of where the item is placed. Inventory cells identify actual slots. These two
+coordinate spaces need not have the same geometry.
+
+| Operation on `IInventoryTopology` | Responsibility |
+| --- | --- |
+| `GetPlacementOffsets(shape, orientation)` | Oriented local footprint coordinates; the first is zero, identifying the occupied anchor. |
+| `GetPlacementCells(anchor, shape, orientation)` | Absolute inventory cells at that particular anchor, in the same order as the local footprint. |
+| `GetGrabOffset(anchor, grabbedCell, shape, orientation)` | Local coordinate of the grabbed occupied cell. The default finds the matching cell in the projection. |
+| `TryResolveAnchorCell(hoveredCell, grabOffset, shape, orientation, out anchor)` | Inverse projection: find the anchor that places the grabbed local cell under the pointer. |
+| `RotateOffset` | Rotate a local footprint coordinate, without interpreting it as an inventory displacement. |
+| `ProjectGrabOffset` | Map a local grabbed cell between item variants/topologies. The default uses relative canonical cell order. |
+| `ProjectRelativeCell(cell, sourceOrigin, sourceTopology, targetOrigin)` | Map relative positions for swap displacement into the receiving lattice. |
+
+Rectangular and axial hex grids use the default projection: add the local offsets to the anchor.
+For triangles, select offsets according to the anchor's facing and the item's orientation. Implement
+the inverse alongside that projection; the default subtraction only describes a translational grid.
+
+## Projection result
+
+`PlacementCells` is a value view of an origin plus a list of offsets. For example:
+
+```csharp
+public PlacementCells GetPlacementCells(Vector2Int anchor, IPlacementShape shape, int orientation)
+{
+    var offsets = ResolveOffsetsForAnchor(anchor, shape, orientation);
+    return new PlacementCells(anchor, offsets);
+}
+```
+
+`ResolveOffsetsForAnchor` is project-specific geometry. It can return a cached mask selected by
+anchor parity. If an algorithm already produces absolute cells, use `Vector2Int.zero` as the origin.
+Use `default(PlacementCells)` for an unsupported anchor/orientation.
+
+The result must:
+
+- contain the occupied anchor, corresponding to the first local cell (zero);
+- contain each occupied cell once and preserve the local footprint's count and ordering;
+- include cells outside the inventory, allowing the core to distinguish clipping from a full fit;
+- remain stable while consumed; do not return a scratch buffer overwritten by the next nested query.
+
+The inverse can return an out-of-bounds anchor. A rejected preview still draws its in-bounds cells.
+Return false when there is no geometric solution, not merely because the placement overlaps an item.
+Occupancy, slot limits, rules and transfer decisions belong to the existing pipeline.
+
+## Integration and swaps
+
+`PlacementTopologyBase` and `SlotCountLimitedTopology` forward the new operations to the runtime
+topology. Slot limits are applied after projection. Placement, rejected-drop preview, visual size
+measurement and swap containment all consume actual projected cells.
+
+`ProjectRelativeCell` supplies the initial destination of displaced items and subsequent shifts for
+overlapping swaps. Its default preserves a coordinate delta. Override it when facing/parity changes
+the correspondence, or when the source and destination use different cell spaces. Return a position
+hint; the transfer service still checks placement feasibility and the selected swap policy.
+
+Runtime snapshots retain the original `IPlacementShape` and reproject it at the saved anchor.
+Their `CoveredOffsets` describe the actual occupied cells relative to that anchor; they are useful
+for event consumers, but are not the local coordinates used for grabbing and rotation.
+
+## Item data and authoring
+
+Use any project-owned SO and an `IItemPlacementShapeProvider` adapter. A topology can select its own
+`ShapeVariantKey` from a `VariantPlacementShape`. Demo6's square/hex mask fields are example authoring
+data, not fields that must be extended for each new lattice.
+
+Include every geometry setting in the configuration's `Fingerprint` and reuse its string until
+settings change. Cache local masks and index `PlacementCells` directly in hot paths; enumerating it
+through an interface can box the value. The default rect/hex projection does not allocate cell arrays.
+
+## Executable example
+
+[AnchorDependentTopologyTests](../Tests/Editor/Inventories/AnchorDependentTopologyTests.cs) defines
+`TriangleTestConfiguration` and `TriangleTestTopology` outside the runtime assembly. It implements
+the three neighbours of alternating up/down triangles and demonstrates single triangles and
+two-triangle diamonds in three orientations. It is a focused extension example, not a complete
+triangle editor or a library of arbitrary triangular item shapes.
+
+Run EditMode category `AnchorDependentTopology`. It checks both anchor facings, local grabs and
+rotation, rect/triangle round trips, clipped preview, slot limits, snapshot restoration, all three
+partial-overlap swap policies, containment and measurement of the projected slot rectangles.
+
+When implementing a new topology, add equivalent tests for its coordinate systems, shapes and
+rotation rules. The full EditMode suite also covers the existing square and hex behavior.

@@ -79,8 +79,8 @@ namespace UDND.Inventories
                 return false;
             }
 
-            anchorCell = context.TargetCell - context.Entry.GrabOffset;
-            return true;
+            return context.TargetInventory.Topology.TryResolveAnchorCell(context.TargetCell,
+                context.Entry.GrabOffset, context.Shape, context.Orientation, out anchorCell);
         }
     }
 
@@ -95,8 +95,8 @@ namespace UDND.Inventories
                 return false;
             }
 
-            anchorCell = context.TargetCell - context.SourceGrabOffset;
-            return true;
+            return context.TargetInventory.Topology.TryResolveAnchorCell(context.TargetCell,
+                context.SourceGrabOffset, context.Shape, context.Orientation, out anchorCell);
         }
     }
 

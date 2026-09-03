@@ -241,7 +241,23 @@ deterministic occupied-cell fallback, not a guarantee of identical pixel positio
 implementations can override the method. `PlacementTopologyBase` and `SlotCountLimitedTopology`
 forward it, preserving custom behavior through the wrappers.
 
-Footprints still use constant offsets added to the anchor. A custom translation-invariant lattice
-can be supplied in project code, with its own SO/adapter and keyed variants. Triangle footprints
-whose adjacency depends on the anchor require a broader projection API. Demo6's square/hex masks
-are example data, not a requirement imposed on every user's SO.
+Local footprint coordinates from `GetPlacementOffsets` identify cells within the item. Occupancy
+uses `GetPlacementCells(anchor, shape, orientation)` instead: its absolute cells may depend on the
+anchor. `PlacementCells` returns an origin plus cached offsets without allocating a translated array.
+Order must correspond to the local footprint. Preserve out-of-bounds cells for clipping, and return
+an empty projection for unsupported anchors. The occupied anchor corresponds to local cell zero.
+
+`GetGrabOffset` maps an absolute occupied cell back to a local coordinate using that correspondence.
+`TryResolveAnchorCell` is the inverse of projection for the target's local grab; it may return an
+outside anchor for rejected-drop previews. Custom non-translational lattices override projection and
+inverse together. Both configuration and slot-count wrappers forward all these operations.
+
+Swap displacement goes through the receiving topology's `ProjectRelativeCell`. Its default is a
+translation; custom topologies can account for parity and source coordinate systems. Partial-overlap
+checks reproject at candidate anchors instead of comparing translated local masks. Snapshot/event
+CoveredOffsets describe the actual covered cells relative to the anchor; Shape retains the original
+local model so restoration and subsequent rotation remain valid.
+
+Demo6's square/hex masks are example data. A project can provide its own SO/adapter and keyed variants.
+The external triangle implementation in `AnchorDependentTopologyTests` covers the complete path for
+single triangles and two-triangle diamonds without adding a triangle branch to the runtime.

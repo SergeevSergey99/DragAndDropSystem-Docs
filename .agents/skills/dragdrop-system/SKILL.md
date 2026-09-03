@@ -70,6 +70,8 @@ Main benefits:
   - owns orientation count, rotation, visual angle, grab-offset transform, and footprint projection
   - `ProjectGrabOffset` maps between source and target footprints; `RotateOffset` stays within one lattice
   - default correspondence uses canonical occupied-cell order; runtime topologies can override it
+  - `GetPlacementCells` projects at an anchor; `GetGrabOffset` and `TryResolveAnchorCell` map the grab
+  - `ProjectRelativeCell` maps relative swap positions between lattices; wrappers forward custom behavior
 
 ## Policy Model
 

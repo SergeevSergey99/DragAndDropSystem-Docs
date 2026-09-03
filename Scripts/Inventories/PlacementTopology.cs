@@ -11,7 +11,7 @@ namespace UDND.Inventories
     /// to describe itself — its dimensions included.
     ///
     /// The inventory holds one of these behind a <c>[SerializeReference]</c> field, so a project adds
-    /// a translation-invariant lattice of its own by deriving here: no enum to
+    /// a lattice of its own, including anchor-dependent ones, by deriving here: no enum to
     /// extend, no factory to register, no settings field to add on the inventory. Everything a
     /// lattice needs to be configured lives on the lattice.
     ///
@@ -109,6 +109,22 @@ namespace UDND.Inventories
             => Resolved.GetPlacementOffsets(shape, orientation);
 
         public override string ToString() => Fingerprint;
+
+        public PlacementCells GetPlacementCells(Vector2Int anchorCell,
+            IPlacementShape shape, int orientation)
+            => Resolved.GetPlacementCells(anchorCell, shape, orientation);
+
+        public Vector2Int GetGrabOffset(Vector2Int anchorCell, Vector2Int grabbedCell,
+            IPlacementShape shape, int orientation)
+            => Resolved.GetGrabOffset(anchorCell, grabbedCell, shape, orientation);
+
+        public bool TryResolveAnchorCell(Vector2Int hoveredCell, Vector2Int grabOffset,
+            IPlacementShape shape, int orientation, out Vector2Int anchorCell)
+            => Resolved.TryResolveAnchorCell(hoveredCell, grabOffset, shape, orientation, out anchorCell);
+
+        public Vector2Int ProjectRelativeCell(Vector2Int cell, Vector2Int sourceOrigin,
+            IInventoryTopology sourceTopology, Vector2Int targetOrigin)
+            => Resolved.ProjectRelativeCell(cell, sourceOrigin, sourceTopology, targetOrigin);
     }
 
     /// <summary>

@@ -1603,9 +1603,6 @@ namespace UDND.Inventories
                 for (int i = 0; i < forwardCoveredSlots.Count; i++)
                     coveredCells.Add(forwardCoveredSlots[i].Index);
 
-                var incomingOffsets = targetPlacementInventory.Topology
-                    .GetPlacementOffsets(forwardShape, forwardOrientation);
-
                 for (int i = 0; i < displaced.Count; i++)
                 {
                     if (IsFullyCovered(displaced[i], coveredCells))
@@ -1614,9 +1611,8 @@ namespace UDND.Inventories
                     // An item smaller than the one under it can never cover it whole, however
                     // carefully it is aimed. Refusing those would ban every small-onto-large swap,
                     // so Reject only fires where a clean exchange was actually achievable.
-                    var displacedOffsets = targetPlacementInventory.Topology
-                        .GetPlacementOffsets(displaced[i].Shape, displaced[i].Orientation);
-                    if (!CanContainShape(incomingOffsets, displacedOffsets))
+                    if (!CanContainShape(targetPlacementInventory.Topology, coveredCells,
+                            displaced[i].Shape, displaced[i].Orientation))
                         continue;
 
                     failureReason =
@@ -1637,8 +1633,9 @@ namespace UDND.Inventories
             for (int i = 0; i < displacementResolutionOrder.Count; i++)
             {
                 var placement = displacementResolutionOrder[i];
-                var desiredDestinationCell = sourcePlacement.AnchorCell +
-                    (placement.AnchorCell - targetAnchorCell);
+                var desiredDestinationCell = sourcePlacementInventory.Topology.ProjectRelativeCell(
+                    placement.AnchorCell, targetAnchorCell, targetPlacementInventory.Topology,
+                    sourcePlacement.AnchorCell);
 
                 var originSlot = targetPlacementInventory.GetSlot(ResolvePlacementPrimaryIndex(placement));
                 var stackBefore = placement.Stack.CreateCopy();
@@ -1808,8 +1805,7 @@ namespace UDND.Inventories
                 return destinationSlot != null;
             }
 
-            var shift = swap.SourcePlacement.AnchorCell -
-                swap.TargetPlacementInventory.Topology.ToCell(swap.ForwardAnchor.Index);
+            var targetOrigin = swap.TargetPlacementInventory.Topology.ToCell(swap.ForwardAnchor.Index);
             var incomingCells = new HashSet<int>();
             for (int i = 0; i < swap.ForwardCoveredSlots.Count; i++)
                 incomingCells.Add(swap.ForwardCoveredSlots[i].Index);
@@ -1850,9 +1846,11 @@ namespace UDND.Inventories
                     return destinationSlot != null;
                 }
 
-                if (shift == Vector2Int.zero)
+                var nextCell = topology.ProjectRelativeCell(desiredCell, targetOrigin,
+                    swap.TargetPlacementInventory.Topology, swap.SourcePlacement.AnchorCell);
+                if (nextCell == desiredCell)
                     return false;
-                desiredCell += shift;
+                desiredCell = nextCell;
                 shiftedForOverlap = true;
             }
             return false;
@@ -1899,26 +1897,28 @@ namespace UDND.Inventories
         }
 
         /// <summary>
-        /// Whether <paramref name="inner"/> fits entirely inside <paramref name="outer"/> under some
-        /// alignment — a question about the two shapes, not about where they currently sit. Cell
-        /// counts alone would not answer it: a 3x1 has as many cells as an L of three, yet can never
-        /// contain it.
+        /// Whether the displaced shape can fit inside the actual incoming footprint. Reproject it
+        /// at each potential anchor, since its cells may change with the anchor's lattice parity.
         /// </summary>
         private static bool CanContainShape(
-            IReadOnlyList<Vector2Int> outer,
-            IReadOnlyList<Vector2Int> inner)
+            IInventoryTopology topology,
+            HashSet<int> outer,
+            IPlacementShape inner,
+            int orientation)
         {
-            if (outer == null || inner == null || inner.Count == 0 || inner.Count > outer.Count)
+            if (outer == null || outer.Count == 0)
                 return false;
 
-            var outerCells = new HashSet<Vector2Int>(outer);
-            for (int i = 0; i < outer.Count; i++)
+            foreach (int anchor in outer)
             {
-                var delta = outer[i] - inner[0];
+                var cells = PlacementCellUtility.GetCoveredIndices(anchor, inner, orientation,
+                    topology, PlacementBoundsMode.RequireAllInBounds);
+                if (cells.Count == 0 || cells.Count > outer.Count)
+                    continue;
                 bool contained = true;
-                for (int j = 0; j < inner.Count; j++)
+                for (int j = 0; j < cells.Count; j++)
                 {
-                    if (outerCells.Contains(inner[j] + delta))
+                    if (outer.Contains(cells[j]))
                         continue;
                     contained = false;
                     break;

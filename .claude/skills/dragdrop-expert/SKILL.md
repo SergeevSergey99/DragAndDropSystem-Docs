@@ -51,7 +51,9 @@ description: Expert guidance for reviewing and extending UniversalDragAndDrop wi
 - Footprint offsets stay in the topology's own cell space (axial for hex), never screen or staggered coordinates.
 - Artwork corrections go through `GetSpriteTransform` (angle + per-edge insets in cells); `GetVisualAngleDegrees` stays the orientation step used for cross-topology projection.
 - Warmed coordinate queries through configured topologies must not allocate; see `TopologyRegression` tests.
-- Arbitrary custom SOs/adapters can supply keyed variants, but constant-offset footprints do not cover anchor-dependent triangle adjacency.
+- Custom SOs/adapters supply keyed local variants; anchor-dependent topology projection supplies the
+  actual occupied cells. Test both anchor facings, inverse grabs, clipped preview and swap displacement.
+- `AnchorDependentTopologyTests` supplies a triangle topology from another assembly using public APIs.
 
 ## Critical Files
 

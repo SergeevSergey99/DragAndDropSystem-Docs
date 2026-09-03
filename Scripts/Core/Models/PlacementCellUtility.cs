@@ -57,14 +57,14 @@ namespace UDND.Core
             IInventoryTopology topology,
             PlacementBoundsMode boundsMode)
         {
-            var offsets = topology.GetPlacementOffsets(shape, orientation);
-            if (offsets == null || offsets.Count == 0)
+            var cells = topology.GetPlacementCells(anchorCell, shape, orientation);
+            if (cells.Count == 0)
                 return EmptyIndices;
 
-            var result = new List<int>(offsets.Count);
-            for (int i = 0; i < offsets.Count; i++)
+            var result = new List<int>(cells.Count);
+            for (int i = 0; i < cells.Count; i++)
             {
-                var cell = anchorCell + offsets[i];
+                var cell = cells[i];
                 if (!topology.TryToIndex(cell, out int index))
                 {
                     if (boundsMode == PlacementBoundsMode.RequireAllInBounds)

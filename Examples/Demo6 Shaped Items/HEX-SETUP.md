@@ -147,10 +147,11 @@ with all geometry settings and should reuse its value while those settings are u
 providers cache it by dimensions and, for hex, layout. Inventory cache identity also includes the
 provider type and detects replacement of the configuration instance.
 
-The current footprint contract uses constant offsets added to an anchor. It supports
-translation-invariant lattices such as rect and axial hex; anchor-dependent triangle adjacency
-requires a broader footprint-projection contract. This example's two concrete SO masks are not
-a universal authoring format. A project can supply its own SO/adapter and keyed runtime variants.
+`GetPlacementOffsets` defines local cells inside an item. `GetPlacementCells(anchor, shape, orientation)`
+projects them onto the inventory, so a triangle topology can account for the facing of its anchor.
+Override `TryResolveAnchorCell` for the inverse, and `ProjectRelativeCell` for lattice-specific swap
+displacement. This example's two SO masks are not a universal authoring format: a project can supply
+its own SO/adapter and keyed runtime variants. See [Custom topologies](../../.extraDocs/CUSTOM_TOPOLOGIES.md).
 
 ## Regression tests
 
@@ -158,3 +159,7 @@ EditMode category `TopologyRegression` covers grab projection, variant rotation,
 and warmed allocation checks. Run it in Unity Test Runner, or use batchmode with
 `-runTests -testPlatform EditMode -testCategory TopologyRegression` and an explicit `-testResults`
 XML path. Do not combine `-quit` with `-runTests`.
+
+Category `AnchorDependentTopology` tests a triangle implementation in the test assembly: projection
+and inverse grabs at both facings, rotations, clipping, rect/triangle transfers, snapshots, swaps,
+slot-count bounds and visual measurement. The runtime contains no triangle-specific branches.

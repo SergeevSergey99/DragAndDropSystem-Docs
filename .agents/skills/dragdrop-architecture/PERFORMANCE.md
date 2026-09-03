@@ -105,6 +105,13 @@ Check locations:
 
 ## General Guidance
 
+### Anchor-dependent projection
+
+`GetPlacementCells` returns a `PlacementCells` value over cached offsets and an origin. Rect/hex
+queries therefore avoid allocating a translated array. Custom topologies can select cached offsets
+by anchor parity, or supply absolute cells with origin zero. Keep returned lists stable for the
+consumer, and index the value directly: enumerating through an interface can allocate.
+
 ### Topology Configuration Queries (2026-09-03)
 
 `PlacementTopologyBase.Resolved` reads `Fingerprint` for every coordinate/placement query. Built-in

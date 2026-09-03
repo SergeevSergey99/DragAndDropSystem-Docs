@@ -485,8 +485,7 @@ namespace UDND
         private IInventoryTopology ResolveDragOrientationTopology()
         {
             if (_currentContext?.TargetInventory is IPlacementInventory targetPlacementInventory &&
-                targetPlacementInventory.Topology != null &&
-                targetPlacementInventory.Topology.OrientationCount > 1)
+                targetPlacementInventory.Topology != null)
             {
                 return targetPlacementInventory.Topology;
             }
@@ -497,7 +496,7 @@ namespace UDND
                 for (int i = 0; i < entries.Count; i++)
                 {
                     var topology = entries[i].OrientationTopology;
-                    if (topology != null && topology.OrientationCount > 1)
+                    if (topology != null)
                         return topology;
                 }
             }

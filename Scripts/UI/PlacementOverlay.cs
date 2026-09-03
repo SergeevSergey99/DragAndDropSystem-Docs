@@ -216,7 +216,8 @@ namespace UDND.UI
                     root,
                     _corners,
                     out var unrotatedSize,
-                    out _))
+                    out _,
+                    placement.AnchorIndex))
                 return unrotatedSize;
 
             // A shape can fit only while rotated in a very narrow inventory. If no orientation-0

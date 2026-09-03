@@ -70,7 +70,6 @@ namespace UDND.Inventories
                 return false;
 
             var orientation = Topology.NormalizeOrientation(request.Orientation);
-            var coveredOffsets = Topology.GetPlacementOffsets(request.Shape, orientation);
             var coveredIndices = GetCoveredIndices(
                 request.AnchorIndex,
                 request.Shape,
@@ -79,6 +78,7 @@ namespace UDND.Inventories
             if (coveredIndices == null || coveredIndices.Count == 0)
                 return false;
 
+            var coveredOffsets = GetCoveredOffsets(request.AnchorIndex, coveredIndices);
             placement = new Placement(
                 Topology.ToCell(request.AnchorIndex),
                 request.AnchorIndex,
@@ -157,9 +157,7 @@ namespace UDND.Inventories
                 if (covered == null || covered.Count == 0)
                     continue;
 
-                var coveredOffsets = Topology.GetPlacementOffsets(
-                    placement.Shape,
-                    placement.Orientation);
+                var coveredOffsets = GetCoveredOffsets(anchorIndex, covered);
                 shiftedPlacements.Add(new Placement(
                     Topology.ToCell(anchorIndex),
                     anchorIndex,
@@ -183,6 +181,16 @@ namespace UDND.Inventories
             _placements.Add(placement);
             for (int i = 0; i < placement.CoveredIndices.Count; i++)
                 _cellToPlacement[placement.CoveredIndices[i]] = placement;
+        }
+
+        // Snapshot/event geometry describes the actual placement, not its canonical local cells.
+        private IReadOnlyList<Vector2Int> GetCoveredOffsets(int anchorIndex, IReadOnlyList<int> indices)
+        {
+            var anchor = Topology.ToCell(anchorIndex);
+            var offsets = new Vector2Int[indices.Count];
+            for (int i = 0; i < indices.Count; i++)
+                offsets[i] = Topology.ToCell(indices[i]) - anchor;
+            return offsets;
         }
 
         private bool Unregister(Placement placement)
