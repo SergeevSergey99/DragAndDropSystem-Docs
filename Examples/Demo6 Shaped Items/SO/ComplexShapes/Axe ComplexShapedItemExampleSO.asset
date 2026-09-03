@@ -14,8 +14,6 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   _itemName: Axe
   _icon: {fileID: -282109968, guid: 4b155b99bcef0794f96967c7cdf04fca, type: 3}
-  _width: 2
-  _height: 3
   _squareFootprint:
     _columns: 2
     _rows: 3

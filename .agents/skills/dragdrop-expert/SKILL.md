@@ -33,8 +33,6 @@ description: Expert guidance for reviewing and extending UniversalDragAndDrop wi
 16. Keep drop feedback on one probe: read `DropVerdict`, never probe from a slot.
 17. Project cross-topology grabs through `ProjectGrabOffset`, passing the converted target shape.
     Check every grabbed cell and a reverse transfer, not only the item anchor.
-18. Verify serialized migrations through native Unity import and save/reload. Missing inline objects
-    can be non-null; migration must consume legacy data once and preserve later authoring edits.
 
 ## Review Priorities
 

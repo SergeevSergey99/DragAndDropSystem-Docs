@@ -245,8 +245,3 @@ Footprints still use constant offsets added to the anchor. A custom translation-
 can be supplied in project code, with its own SO/adapter and keyed variants. Triangle footprints
 whose adjacency depends on the anchor require a broader projection API. Demo6's square/hex masks
 are example data, not a requirement imposed on every user's SO.
-
-Legacy v1.0.4 grid dimensions and complex masks migrate on load. Complex-mask migration consumes
-the legacy fields once, because Unity can instantiate a missing inline mask. The old plain-item
-MonoScript GUID belongs to `LegacyShapedItemExampleSO`, a concrete rectangular compatibility type.
-Native import and save/reload are covered by the `TopologyRegression` EditMode category.

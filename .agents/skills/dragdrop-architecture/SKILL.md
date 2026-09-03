@@ -86,4 +86,3 @@ Transfer architecture is centered on:
     A runtime topology can override the correspondence; configuration and slot-count wrappers forward it.
 25. Cache `PlacementTopologyBase.Fingerprint` while settings are unchanged: every geometry query reads it.
     Inventory cache identity includes the provider type and detects configuration instance replacement.
-    Hidden legacy fields exist only for asset migration; they are not another authoring configuration.

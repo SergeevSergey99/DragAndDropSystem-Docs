@@ -50,8 +50,6 @@ namespace UDND.Examples.ShapedItems.Editor
 
         public override void OnGUI(Rect position, SerializedProperty property, GUIContent label)
         {
-            property.FindPropertyRelative("_columns").intValue = Columns(property);
-            property.FindPropertyRelative("_rows").intValue = Rows(property);
             var line = new Rect(position.x, position.y, position.width, EditorGUIUtility.singleLineHeight);
 
             // Only the label toggles: the rest of the row belongs to whoever placed this drawer.

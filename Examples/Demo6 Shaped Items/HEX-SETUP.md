@@ -152,18 +152,9 @@ translation-invariant lattices such as rect and axial hex; anchor-dependent tria
 requires a broader footprint-projection contract. This example's two concrete SO masks are not
 a universal authoring format. A project can supply its own SO/adapter and keyed runtime variants.
 
-## Updating from v1.0.4
+## Regression tests
 
-Inventories read the old `_gridTopology` dimensions when no new Placement Topology is present.
-The current topology always wins once authored. Complex item assets migrate their old
-`_width`/`_height`/`_cells` into Square Footprint; saving and editing that mask does not repeat the
-migration. An existing Square Footprint takes precedence over leftover old fields, including an
-explicit 1x1 mask. Hidden legacy fields are compatibility input, not a second authoring UI.
-
-Plain items previously used the concrete `ShapedItemExampleSO` script. Its original MonoScript
-GUID now belongs to `LegacyShapedItemExampleSO`, a subclass of `RectShapedItemExampleSO`; the
-shared abstract base has a new script GUID. Old item assets keep their own GUIDs/references and
-width/height data. Include the compatibility script and its meta file when distributing the update.
-
-EditMode category `TopologyRegression` covers the native legacy imports, migrated data after
-save/reload, grab projection, variant rotation, cache invalidation and warmed allocation checks.
+EditMode category `TopologyRegression` covers grab projection, variant rotation, cache invalidation
+and warmed allocation checks. Run it in Unity Test Runner, or use batchmode with
+`-runTests -testPlatform EditMode -testCategory TopologyRegression` and an explicit `-testResults`
+XML path. Do not combine `-quit` with `-runTests`.

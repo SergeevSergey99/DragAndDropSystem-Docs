@@ -14,8 +14,6 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   _itemName: Scythe
   _icon: {fileID: 21300000, guid: 323edbaba2c93ac4bb2f3f5281fcad37, type: 3}
-  _width: 3
-  _height: 3
   _squareFootprint:
     _columns: 3
     _rows: 3

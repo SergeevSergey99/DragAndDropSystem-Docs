@@ -59,12 +59,7 @@ namespace UDND.Inventories
 
         [FoldoutGroup("Placement")]
         [SerializeReference, ManagedReferencePicker, InlineProperty, Tooltip("Lattice the placement grid runs on, dimensions included. Rectangular cells turn in 90-degree steps, hexagonal ones in 60. Custom lattices are added by deriving from PlacementTopologyBase in your own assembly."), ShowIf(nameof(_useGridTopology))]
-        private PlacementTopologyBase _placementTopology;
-
-        // Read the v1.0.4 layout until a topology has been authored/migrated. Keep this field
-        // hidden so existing prefabs can upgrade without adding a second configuration UI.
-        [SerializeField, HideInInspector, FormerlySerializedAs("_gridTopology")]
-        private GridTopology _legacyGridTopology;
+        private PlacementTopologyBase _placementTopology = new RectGridPlacementTopology();
 
         [FoldoutGroup("Placement")]
         [SerializeReference, ManagedReferencePicker, InlineProperty, HideLabel, Tooltip("Controls how a hovered grid slot is converted to a shaped-item placement anchor."), ShowIf(nameof(_useGridTopology))]
@@ -470,7 +465,7 @@ namespace UDND.Inventories
         /// </summary>
         private void EnsurePlacementTopology()
         {
-            _placementTopology ??= new RectGridPlacementTopology(_legacyGridTopology.Normalized());
+            _placementTopology ??= new RectGridPlacementTopology();
         }
 
         /// <summary>
