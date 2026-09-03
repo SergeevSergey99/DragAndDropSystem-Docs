@@ -105,6 +105,17 @@ Check locations:
 
 ## General Guidance
 
+### Topology Configuration Queries (2026-09-03)
+
+`PlacementTopologyBase.Resolved` reads `Fingerprint` for every coordinate/placement query. Built-in
+providers cache the formatted string while dimensions and hex layout are unchanged; custom providers
+must do the same. Replacing a configuration also invalidates the inventory store, even if its
+fingerprint text equals the previous provider's. Type identity is included in the cached configuration key.
+
+`TopologyRegressionTests` checks warmed configured coordinate queries with Unity's `GC.Alloc`
+recorder and a positive allocation control, and checks that edits still invalidate the cache.
+These checks cover coordinate queries, not a claim that the whole drag/drop path allocates nothing.
+
 - avoid LINQ in hot paths
 - cache only after profiling proves a real bottleneck
 - keep preview validation correct first, then optimize

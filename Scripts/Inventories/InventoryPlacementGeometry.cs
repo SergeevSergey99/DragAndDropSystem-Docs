@@ -66,7 +66,8 @@ namespace UDND.Inventories
                 int targetOrientation = ResolveTargetOrientation(Inventory, request);
                 var targetEntry = entry.WithOrientation(
                     targetOrientation,
-                    _placementInventory.Topology);
+                    _placementInventory.Topology,
+                    targetShape);
                 if (!resolver.TryResolveShapedPlacementAnchor(
                         targetSlot,
                         request.Context,

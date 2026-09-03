@@ -11,7 +11,7 @@ namespace UDND.Inventories
     /// to describe itself — its dimensions included.
     ///
     /// The inventory holds one of these behind a <c>[SerializeReference]</c> field, so a project adds
-    /// a lattice of its own — triangles, for one — by deriving here and nothing else: no enum to
+    /// a translation-invariant lattice of its own by deriving here: no enum to
     /// extend, no factory to register, no settings field to add on the inventory. Everything a
     /// lattice needs to be configured lives on the lattice.
     ///
@@ -23,6 +23,24 @@ namespace UDND.Inventories
     {
         [NonSerialized] private IInventoryTopology _resolved;
         [NonSerialized] private string _resolvedFingerprint;
+        [NonSerialized] private string _configurationFingerprint;
+        [NonSerialized] private string _configurationKey;
+
+        // Two different lattice types may use the same dimensions/fingerprint. The inventory's
+        // configuration identity must still distinguish them, without formatting on every query.
+        internal string ConfigurationKey
+        {
+            get
+            {
+                var fingerprint = Fingerprint;
+                if (_configurationKey == null || _configurationFingerprint != fingerprint)
+                {
+                    _configurationFingerprint = fingerprint;
+                    _configurationKey = GetType().AssemblyQualifiedName + ":" + fingerprint;
+                }
+                return _configurationKey;
+            }
+        }
 
         /// <summary>
         /// Everything about this lattice that changes which cells a footprint covers, as a string.
@@ -30,6 +48,7 @@ namespace UDND.Inventories
         /// It is what the inventory watches to know its placement store is stale, and it is what this
         /// class watches to know its own cached topology is. Any authored value a subclass adds has
         /// to appear here, or editing that value leaves placements resolved against the old lattice.
+        /// Cache the string while settings are unchanged: Resolved reads it on every geometry query.
         /// </summary>
         public abstract string Fingerprint { get; }
 
@@ -76,6 +95,12 @@ namespace UDND.Inventories
 
         public PlacementSpriteTransform GetSpriteTransform(IPlacementShape shape, int orientation)
             => Resolved.GetSpriteTransform(shape, orientation);
+
+        public Vector2Int ProjectGrabOffset(Vector2Int offset, IPlacementShape sourceShape,
+            int sourceOrientation, IInventoryTopology sourceTopology,
+            IPlacementShape targetShape, int targetOrientation)
+            => Resolved.ProjectGrabOffset(offset, sourceShape, sourceOrientation, sourceTopology,
+                targetShape, targetOrientation);
 
         public Vector2Int RotateOffset(Vector2Int offset, IPlacementShape shape, int from, int to)
             => Resolved.RotateOffset(offset, shape, from, to);
@@ -128,6 +153,8 @@ namespace UDND.Inventories
     [Serializable]
     public sealed class RectGridPlacementTopology : GridPlacementTopologyBase
     {
+        [NonSerialized] private GridTopology _fingerprintGrid;
+        [NonSerialized] private string _fingerprint;
         public RectGridPlacementTopology()
         {
         }
@@ -142,7 +169,19 @@ namespace UDND.Inventories
         {
         }
 
-        public override string Fingerprint => Grid.ToString();
+        public override string Fingerprint
+        {
+            get
+            {
+                var grid = Grid;
+                if (_fingerprint == null || !_fingerprintGrid.Equals(grid))
+                {
+                    _fingerprintGrid = grid;
+                    _fingerprint = grid.ToString();
+                }
+                return _fingerprint;
+            }
+        }
 
         protected override IInventoryTopology CreateTopology() => new RectGridTopology(Grid);
     }
@@ -153,6 +192,9 @@ namespace UDND.Inventories
     [Serializable]
     public sealed class HexGridPlacementTopology : GridPlacementTopologyBase
     {
+        [NonSerialized] private GridTopology _fingerprintGrid;
+        [NonSerialized] private HexOffsetLayout _fingerprintLayout;
+        [NonSerialized] private string _fingerprint;
         [SerializeField, Tooltip("Which hex line is shifted by half a cell. Row layouts are pointy-top hexes, Column layouts are flat-top.")]
         private HexOffsetLayout _offsetLayout = HexOffsetLayout.OddRow;
 
@@ -178,7 +220,20 @@ namespace UDND.Inventories
             set => _offsetLayout = value;
         }
 
-        public override string Fingerprint => $"Hex {Grid} ({_offsetLayout})";
+        public override string Fingerprint
+        {
+            get
+            {
+                var grid = Grid;
+                if (_fingerprint == null || !_fingerprintGrid.Equals(grid) || _fingerprintLayout != _offsetLayout)
+                {
+                    _fingerprintGrid = grid;
+                    _fingerprintLayout = _offsetLayout;
+                    _fingerprint = $"Hex {grid} ({_offsetLayout})";
+                }
+                return _fingerprint;
+            }
+        }
 
         protected override IInventoryTopology CreateTopology() => new HexGridTopology(Grid, _offsetLayout);
     }

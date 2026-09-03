@@ -5,7 +5,7 @@ description: Quick reference for the UniversalDragAndDrop JIT transfer pipeline,
 # Unity Drag & Drop Inventory System - Quick Reference
 
 **Version**: 3.2
-**Last Updated**: 2026-08-12
+**Last Updated**: 2026-09-03
 
 ## System Overview
 
@@ -68,6 +68,8 @@ Main benefits:
 - `IInventoryTopology`
   - implemented by `SlotTopology`, `RectGridTopology`, and `HexGridTopology` (`Scripts/Core/Models/`)
   - owns orientation count, rotation, visual angle, grab-offset transform, and footprint projection
+  - `ProjectGrabOffset` maps between source and target footprints; `RotateOffset` stays within one lattice
+  - default correspondence uses canonical occupied-cell order; runtime topologies can override it
 
 ## Policy Model
 

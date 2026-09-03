@@ -118,7 +118,7 @@ namespace UDND.Inventories
                 entry.OrientationTopology,
                 entry.Orientation,
                 _inventory.Topology);
-            var targetEntry = entry.WithOrientation(targetOrientation, _inventory.Topology);
+            var targetEntry = entry.WithOrientation(targetOrientation, _inventory.Topology, shape);
             var offsets = _inventory.Topology.GetPlacementOffsets(shape, targetOrientation);
             if (offsets == null || offsets.Count <= 1)
             {

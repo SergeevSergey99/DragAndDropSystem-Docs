@@ -37,6 +37,18 @@ namespace UDND.Core
         /// drawn for it register one under that key, and every other item falls back to the base.
         /// </summary>
         string ShapeVariantKey => null;
+
+        /// <summary>
+        /// Maps a grab between two oriented footprints. Unlike RotateOffset, this crosses cell
+        /// coordinate systems and may cross item variants. The default pairs occupied cells in
+        /// orientation-zero order; override to supply a lattice-specific correspondence.
+        /// </summary>
+        Vector2Int ProjectGrabOffset(Vector2Int offset, IPlacementShape sourceShape,
+            int sourceOrientation, IInventoryTopology sourceTopology,
+            IPlacementShape targetShape, int targetOrientation)
+            => PlacementGrabUtility.Project(offset, sourceShape, sourceOrientation, sourceTopology,
+                targetShape, targetOrientation, this);
+
         Vector2Int RotateOffset(
             Vector2Int offset,
             IPlacementShape shape,
@@ -204,6 +216,7 @@ namespace UDND.Core
         {
             var normalizedFrom = NormalizeOrientation(from);
             var normalizedTo = NormalizeOrientation(to);
+            shape = PlacementShapeUtility.ResolveVariant(shape, ShapeVariant) ?? RectPlacementShape.One;
             int turns = OrientationStepUtility.Distance(
                 normalizedFrom,
                 normalizedTo,
@@ -308,6 +321,12 @@ namespace UDND.Core
             => _inner.GetSpriteTransform(shape, orientation);
 
         public string ShapeVariantKey => _inner.ShapeVariantKey;
+
+        public Vector2Int ProjectGrabOffset(Vector2Int offset, IPlacementShape sourceShape,
+            int sourceOrientation, IInventoryTopology sourceTopology,
+            IPlacementShape targetShape, int targetOrientation)
+            => _inner.ProjectGrabOffset(offset, sourceShape, sourceOrientation, sourceTopology,
+                targetShape, targetOrientation);
 
         public Vector2Int RotateOffset(
             Vector2Int offset,

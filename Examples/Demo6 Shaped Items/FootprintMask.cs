@@ -15,10 +15,10 @@ namespace UDND.Examples.ShapedItems
     public abstract class FootprintMask
     {
         [SerializeField, Min(1), Tooltip("Cells across the sheet.")]
-        private int _columns = 1;
+        private int _columns;
 
         [SerializeField, Min(1), Tooltip("Cells down the sheet.")]
-        private int _rows = 1;
+        private int _rows;
 
         [SerializeField, Range(-180f, 180f), Tooltip("Turns the item's artwork. Does not move the cells it covers.")]
         private float _spriteAngle;
@@ -28,8 +28,22 @@ namespace UDND.Examples.ShapedItems
 
         [SerializeField, HideInInspector] private bool[] _cells;
 
+        protected FootprintMask()
+        {
+        }
+
+        protected FootprintMask(int columns, int rows, bool[] cells)
+        {
+            _columns = Math.Max(1, columns);
+            _rows = Math.Max(1, rows);
+            _cells = cells == null ? null : (bool[])cells.Clone();
+        }
+
         public int Columns => Mathf.Max(1, _columns);
         public int Rows => Mathf.Max(1, _rows);
+        // Zero defaults distinguish a missing inline object from an authored 1x1 mask during
+        // legacy SO migration. Public geometry and the inspector normalize fresh masks to 1x1.
+        internal bool HasSerializedDimensions => _columns > 0 && _rows > 0;
         public float SpriteAngle => _spriteAngle;
         public PlacementSpritePadding SpritePadding => _spritePadding;
 
@@ -51,6 +65,13 @@ namespace UDND.Examples.ShapedItems
     [Serializable]
     public sealed class SquareFootprintMask : FootprintMask
     {
+        public SquareFootprintMask()
+        {
+        }
+
+        internal SquareFootprintMask(int columns, int rows, bool[] cells) : base(columns, rows, cells)
+        {
+        }
     }
 
     /// <summary>

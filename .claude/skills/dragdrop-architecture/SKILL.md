@@ -5,7 +5,7 @@ description: Architecture reference for UniversalDragAndDrop with a policy-drive
 # DragDrop Architecture
 
 **Version**: 3.1
-**Last Updated**: 2026-08-13
+**Last Updated**: 2026-09-03
 
 ## Architectural Baseline
 
@@ -70,8 +70,9 @@ Transfer architecture is centered on:
     index outside the topology.
 21. The lattice is a polymorphic object, not a setting. `UniversalInventory` holds one
     `[SerializeReference] PlacementTopologyBase`, which *is* the `IInventoryTopology` and carries its
-    own configuration — dimensions included. A project adds a lattice by deriving from it in its own
-    assembly and nothing else. Never reintroduce a cell-shape enum, a factory, or a lattice setting
+    own configuration — dimensions included. A project adds a translation-invariant lattice by
+    deriving from it in its own assembly and providing its runtime topology/layout. The constant-offset
+    footprint contract does not express anchor-dependent triangle adjacency. Never introduce a cell-shape enum, a factory, or a lattice setting
     stored on the inventory: if a value only means something to one lattice, it belongs on it.
 22. Per-lattice item data is keyed, not typed. A topology declares a `ShapeVariantKey` and items
     register a `PlacementShapeVariant` — footprint, artwork correction, or both — under it on a
@@ -80,3 +81,9 @@ Transfer architecture is centered on:
 23. Snapshots carry the real `IPlacementShape`, not a description of it. Covered offsets record one
     orientation, so a shape rebuilt from them cannot be turned afterwards; on a hex grid that used to
     collapse a rolled-back item to a single cell, which places successfully and frees the rest.
+24. Cross-topology grabs use `IInventoryTopology.ProjectGrabOffset`, not raw coordinate reuse.
+    The default pairs orientation-zero occupied cells by relative ordinal, then rotates in the target.
+    A runtime topology can override the correspondence; configuration and slot-count wrappers forward it.
+25. Cache `PlacementTopologyBase.Fingerprint` while settings are unchanged: every geometry query reads it.
+    Inventory cache identity includes the provider type and detects configuration instance replacement.
+    Hidden legacy fields exist only for asset migration; they are not another authoring configuration.

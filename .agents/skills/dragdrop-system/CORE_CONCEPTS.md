@@ -227,3 +227,26 @@ This keeps modality detection out of transfer and slot-domain logic.
 - `HandleSlotEmptied(BaseSlot)` trims excess empty slots after committed removals.
 
 Layout components such as `FreeFormSlotLayout` do not mutate stacks. They react to `OnSlotCreated` and position newly created slot transforms.
+
+## Cross-topology Grab Projection (2026-09-03)
+
+`DragEntry.WithOrientation(orientation, topology, targetShape)` delegates to the destination's
+`IInventoryTopology.ProjectGrabOffset`. Pass the converted shape when resolving a target-domain
+preview or placement; the entry still retains its source placement for rollback.
+
+The default implementation (`PlacementGrabUtility`) unrotates the source grab, finds its ordinal
+among source orientation-zero occupied cells, maps the relative ordinal to the target footprint,
+and rotates the selected target cell. Equal cell counts give a bijection; different counts give a
+deterministic occupied-cell fallback, not a guarantee of identical pixel position. Runtime topology
+implementations can override the method. `PlacementTopologyBase` and `SlotCountLimitedTopology`
+forward it, preserving custom behavior through the wrappers.
+
+Footprints still use constant offsets added to the anchor. A custom translation-invariant lattice
+can be supplied in project code, with its own SO/adapter and keyed variants. Triangle footprints
+whose adjacency depends on the anchor require a broader projection API. Demo6's square/hex masks
+are example data, not a requirement imposed on every user's SO.
+
+Legacy v1.0.4 grid dimensions and complex masks migrate on load. Complex-mask migration consumes
+the legacy fields once, because Unity can instantiate a missing inline mask. The old plain-item
+MonoScript GUID belongs to `LegacyShapedItemExampleSO`, a concrete rectangular compatibility type.
+Native import and save/reload are covered by the `TopologyRegression` EditMode category.

@@ -75,25 +75,18 @@ namespace UDND.Core
 
         public DragEntry WithOrientation(
             int orientation,
-            IInventoryTopology orientationTopology = null)
+            IInventoryTopology orientationTopology = null,
+            IPlacementShape targetShape = null)
         {
             var topology = orientationTopology ?? OrientationTopology;
             var normalizedOrientation = topology.NormalizeOrientation(orientation);
-            var baseGrabOffset = OrientationTopology.RotateOffset(
-                GrabOffset,
-                Shape,
-                Orientation,
-                0);
             return new DragEntry(
                 Stack,
                 SourceBaseSlot,
                 SourceInventory,
                 SourcePlacement,
-                topology.RotateOffset(
-                    baseGrabOffset,
-                    Shape,
-                    0,
-                    normalizedOrientation),
+                topology.ProjectGrabOffset(GrabOffset, Shape, Orientation, OrientationTopology,
+                    targetShape ?? Shape, normalizedOrientation),
                 normalizedOrientation,
                 topology);
         }

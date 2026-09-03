@@ -4,7 +4,7 @@ description: Expert guidance for reviewing and extending UniversalDragAndDrop wi
 ---
 # DragAndDrop Expert Guide
 
-**Last Updated**: 2026-08-13
+**Last Updated**: 2026-09-03
 **Version**: 3.1
 
 ## Expert Baseline
@@ -31,6 +31,10 @@ description: Expert guidance for reviewing and extending UniversalDragAndDrop wi
     object; keep `IItemAdapterConverter` implementations pure.
 15. Slice stacks from the tail, matching `ItemStack.Split`; preview slices the tail of the remainder.
 16. Keep drop feedback on one probe: read `DropVerdict`, never probe from a slot.
+17. Project cross-topology grabs through `ProjectGrabOffset`, passing the converted target shape.
+    Check every grabbed cell and a reverse transfer, not only the item anchor.
+18. Verify serialized migrations through native Unity import and save/reload. Missing inline objects
+    can be non-null; migration must consume legacy data once and preserve later authoring edits.
 
 ## Review Priorities
 
@@ -48,6 +52,8 @@ description: Expert guidance for reviewing and extending UniversalDragAndDrop wi
 - Orientation is normalized and projected by the active topology.
 - Footprint offsets stay in the topology's own cell space (axial for hex), never screen or staggered coordinates.
 - Artwork corrections go through `GetSpriteTransform` (angle + per-edge insets in cells); `GetVisualAngleDegrees` stays the orientation step used for cross-topology projection.
+- Warmed coordinate queries through configured topologies must not allocate; see `TopologyRegression` tests.
+- Arbitrary custom SOs/adapters can supply keyed variants, but constant-offset footprints do not cover anchor-dependent triangle adjacency.
 
 ## Critical Files
 

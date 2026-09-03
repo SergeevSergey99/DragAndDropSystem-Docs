@@ -59,7 +59,12 @@ namespace UDND.Inventories
 
         [FoldoutGroup("Placement")]
         [SerializeReference, ManagedReferencePicker, InlineProperty, Tooltip("Lattice the placement grid runs on, dimensions included. Rectangular cells turn in 90-degree steps, hexagonal ones in 60. Custom lattices are added by deriving from PlacementTopologyBase in your own assembly."), ShowIf(nameof(_useGridTopology))]
-        private PlacementTopologyBase _placementTopology = new RectGridPlacementTopology();
+        private PlacementTopologyBase _placementTopology;
+
+        // Read the v1.0.4 layout until a topology has been authored/migrated. Keep this field
+        // hidden so existing prefabs can upgrade without adding a second configuration UI.
+        [SerializeField, HideInInspector, FormerlySerializedAs("_gridTopology")]
+        private GridTopology _legacyGridTopology;
 
         [FoldoutGroup("Placement")]
         [SerializeReference, ManagedReferencePicker, InlineProperty, HideLabel, Tooltip("Controls how a hovered grid slot is converted to a shaped-item placement anchor."), ShowIf(nameof(_useGridTopology))]
@@ -72,9 +77,9 @@ namespace UDND.Inventories
         
         private PlacementStore _placementStore;
         private bool _placementStoreUsesGrid;
-        // The lattice's own fingerprint rather than its type: a custom lattice's settings can change
-        // which cells a footprint covers just as its dimensions or the hex staggering do.
+        // Track both type and settings: custom geometry can change even when dimensions stay equal.
         private string _placementStoreTopologyDescription;
+        private PlacementTopologyBase _placementStoreConfiguration;
         private DropPreviewController _dropPreviewController;
 
         public override IReadOnlyList<BaseSlot> Slots => _slots.AsReadOnly();
@@ -455,7 +460,7 @@ namespace UDND.Inventories
         private string DescribeGridConfiguration()
         {
             EnsurePlacementTopology();
-            return _placementTopology.Fingerprint;
+            return _placementTopology.ConfigurationKey;
         }
 
         /// <summary>
@@ -465,7 +470,7 @@ namespace UDND.Inventories
         /// </summary>
         private void EnsurePlacementTopology()
         {
-            _placementTopology ??= new RectGridPlacementTopology();
+            _placementTopology ??= new RectGridPlacementTopology(_legacyGridTopology.Normalized());
         }
 
         /// <summary>
@@ -836,6 +841,7 @@ namespace UDND.Inventories
             bool settingsChanged =
                 _placementStore == null ||
                 _placementStoreUsesGrid != _useGridTopology ||
+                !ReferenceEquals(_placementStoreConfiguration, _placementTopology) ||
                 _placementStoreTopologyDescription != topologyDescription;
 
             if (!settingsChanged)
@@ -847,6 +853,7 @@ namespace UDND.Inventories
             _placementStore = new PlacementStore(CreatePlacementTopology());
             _placementStoreUsesGrid = _useGridTopology;
             _placementStoreTopologyDescription = topologyDescription;
+            _placementStoreConfiguration = _placementTopology;
 
             if (previousPlacements != null)
             {

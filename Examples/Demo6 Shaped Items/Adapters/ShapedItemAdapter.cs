@@ -75,6 +75,8 @@ namespace UDND.Examples.ShapedItems
             unchecked
             {
                 int stamp = (mask.Columns * 397) ^ mask.Rows;
+                if (mask is HexFootprintMask hexMask)
+                    stamp = (stamp * 397) ^ (int)hexMask.SheetLayout;
                 for (int row = 0; row < mask.Rows; row++)
                 {
                     for (int column = 0; column < mask.Columns; column++)

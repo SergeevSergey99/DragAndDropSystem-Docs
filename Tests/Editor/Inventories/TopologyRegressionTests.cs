@@ -155,6 +155,64 @@ namespace UDND.Tests.Inventories
             }
         }
 
+        [TestCase(HexOffsetLayout.OddRow)]
+        [TestCase(HexOffsetLayout.EvenRow)]
+        [TestCase(HexOffsetLayout.OddColumn)]
+        [TestCase(HexOffsetLayout.EvenColumn)]
+        public void RectHexGrabProjection_RoundTripPreservesEveryGrabAcrossRotations(HexOffsetLayout layout)
+        {
+            var shape = new RectPlacementShape(2, 3);
+            var stack = ItemStackBuilder.Of(new ShapeAdapter(shape));
+            IInventoryTopology rect = new RectGridTopology(8, 8);
+            IInventoryTopology hex = new SlotCountLimitedTopology(new HexGridPlacementTopology(8, 8, layout), 64);
+            for (int from = 0; from < 4; from++)
+            foreach (var offset in rect.GetPlacementOffsets(shape, from))
+            for (int to = 0; to < 6; to++)
+            {
+                var entry = new DragEntry(stack, null, null, grabOffset: offset,
+                    orientation: from, orientationTopology: rect);
+                var projected = entry.WithOrientation(to, hex);
+                CollectionAssert.Contains(hex.GetPlacementOffsets(shape, to), projected.GrabOffset);
+                Assert.AreEqual(offset, projected.WithOrientation(from, rect).GrabOffset,
+                    $"Lost grab {offset} during rect {from} -> hex {to} -> rect {from}.");
+            }
+        }
+
+        [Test]
+        public void ConfiguredHex_ChangingLayoutOrDimensionsInvalidatesTheCachedTopology()
+        {
+            var topology = new HexGridPlacementTopology(8, 8);
+            Assert.AreEqual(new Vector2Int(0, 1), topology.ToCell(8));
+            topology.OffsetLayout = HexOffsetLayout.EvenRow;
+            Assert.AreEqual(new Vector2Int(-1, 1), topology.ToCell(8));
+            SetField(topology, "_columns", 4);
+            Assert.AreEqual(32, topology.CellCount);
+            Assert.AreEqual(new Vector2Int(-1, 2), topology.ToCell(8));
+        }
+
+        [Test]
+        public void Inventory_ReplacingTopologyWithEqualFingerprintStillChangesTheLattice()
+        {
+            var inventory = new InventoryBuilder().WithGridTopology(8, 8).WithFixedSlots(64).Build();
+            try
+            {
+                Assert.AreEqual(4, inventory.Topology.OrientationCount);
+                SetField(inventory, "_placementTopology", new SameFingerprintHex());
+                Assert.AreEqual(6, inventory.Topology.OrientationCount);
+            }
+            finally
+            {
+                InventoryBuilder.Destroy(inventory);
+            }
+        }
+
+        [Serializable]
+        private sealed class SameFingerprintHex : PlacementTopologyBase
+        {
+            public override string Fingerprint => "8x8";
+            protected override IInventoryTopology CreateTopology() => new HexGridTopology(8, 8);
+        }
+
         private static void SetField(object target, string name, object value)
         {
             for (var type = target.GetType(); type != null; type = type.BaseType)
