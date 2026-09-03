@@ -1,0 +1,180 @@
+using System;
+using System.Collections.Generic;
+using System.Reflection;
+using NUnit.Framework;
+using UDND.Core;
+using UDND.Examples.ShapedItems;
+using UDND.Inventories;
+using UnityEngine;
+using UnityEngine.Profiling;
+using UnityEngine.TestTools.Constraints;
+using Is = UnityEngine.TestTools.Constraints.Is;
+
+namespace UDND.Tests.Inventories
+{
+    [TestFixture]
+    [Category("TopologyRegression")]
+    public class TopologyRegressionTests
+    {
+        [TestCase(HexOffsetLayout.OddRow, 1, 3, 0, 2)]
+        [TestCase(HexOffsetLayout.EvenRow, 1, 3, 0, 2)]
+        [TestCase(HexOffsetLayout.OddColumn, 3, 1, 2, 0)]
+        [TestCase(HexOffsetLayout.EvenColumn, 3, 1, 2, 0)]
+        public void RectToHex_ResolvedFootprintContainsTheHoveredSlot(
+            HexOffsetLayout layout, int width, int height, int grabX, int grabY)
+        {
+            var source = new InventoryBuilder().WithGridTopology(8, 8).WithFixedSlots(64).Build();
+            UniversalInventory target = null;
+            try
+            {
+                target = new InventoryBuilder().WithHexGridTopology(8, 8, layout).WithFixedSlots(64).Build();
+                var shape = new RectPlacementShape(width, height);
+                var stack = ItemStackBuilder.Of(new ShapeAdapter(shape));
+                const int sourceAnchor = 18;
+                Assert.IsTrue(source.TryPlace(new PlacementRequest(stack, sourceAnchor), out _));
+
+                // Grab the far end rather than the anchor: (0,0) hides a missing conversion
+                // between Cartesian and axial cell coordinates. Keep both grids away from edges.
+                var grabbedSlot = source.GetSlot(sourceAnchor + grabY * 8 + grabX);
+                var context = new DragContext(stack, grabbedSlot, source);
+                Assert.AreEqual(new Vector2Int(grabX, grabY), context.Entries[0].GrabOffset);
+                var hoveredSlot = target.GetSlot(36);
+                var request = new InventoryAcceptanceRequest(target, stack.PrimaryAdapter, 1,
+                    context, context.Entries[0]);
+                var geometry = new InventoryPlacementGeometry(target);
+
+                Assert.IsTrue(geometry.TryResolveAnchor(hoveredSlot, request, out var anchor));
+                var covered = geometry.GetCoveredSlots(anchor, shape, 0);
+                Assert.AreEqual(width * height, covered.Count, "The full footprint must fit.");
+                CollectionAssert.Contains(covered, hoveredSlot,
+                    "The resolved drop must still cover the slot under the grabbed part of the item.");
+            }
+            finally
+            {
+                InventoryBuilder.Destroy(target);
+                InventoryBuilder.Destroy(source);
+            }
+        }
+
+        [TestCase(0, 1)]
+        [TestCase(1, 2)]
+        [TestCase(2, 3)]
+        [TestCase(3, 0)]
+        public void RectVariant_RotatingEveryGrabCellProducesTheTargetFootprint(int from, int to)
+        {
+            // The base intentionally differs from the rect variant; the demo uses identical
+            // shapes and cannot catch RotateOffset resolving a different shape than placement.
+            var shape = new VariantPlacementShape(RectPlacementShape.One, new[]
+            {
+                new PlacementShapeVariant(RectGridTopology.ShapeVariant, new RectPlacementShape(2, 3))
+            });
+            var topology = new RectGridTopology(8, 8);
+            var sourceOffsets = topology.GetPlacementOffsets(shape, from);
+            var targetOffsets = topology.GetPlacementOffsets(shape, to);
+            var rotatedOffsets = new List<Vector2Int>(sourceOffsets.Count);
+            foreach (var offset in sourceOffsets)
+                rotatedOffsets.Add(topology.RotateOffset(offset, shape, from, to));
+
+            // Equivalence checks both coverage and multiplicity, so collapsing several grab
+            // points onto one valid cell cannot make this pass.
+            CollectionAssert.AreEquivalent(targetOffsets, rotatedOffsets,
+                "Grab rotation must use the same rect variant as placement geometry.");
+        }
+
+        [TestCase(HexOffsetLayout.OddRow, HexOffsetLayout.EvenRow, 1, 2, -1, 1)]
+        [TestCase(HexOffsetLayout.OddColumn, HexOffsetLayout.EvenColumn, 2, 1, -1, 1)]
+        public void HexSheetLayoutChange_ExistingAdapterReturnsTheNewGeometry(
+            HexOffsetLayout beforeLayout, HexOffsetLayout afterLayout,
+            int columns, int rows, int expectedX, int expectedY)
+        {
+            var item = ScriptableObject.CreateInstance<ComplexShapedItemExampleSO>();
+            try
+            {
+                SetField(item.HexFootprint, "_columns", columns);
+                SetField(item.HexFootprint, "_rows", rows);
+                SetField(item.HexFootprint, "_sheetLayout", beforeLayout);
+                var topology = new HexGridTopology(8, 8);
+                var adapter = new ShapedItemAdapter(item);
+                var previousShape = adapter.PlacementShape;
+                var previousOffsets = topology.GetPlacementOffsets(previousShape, 0);
+                var expected = new[] { Vector2Int.zero, new Vector2Int(expectedX, expectedY) };
+                CollectionAssert.AreNotEquivalent(expected, previousOffsets, "The edit must change geometry.");
+
+                SetField(item.HexFootprint, "_sheetLayout", afterLayout);
+
+                CollectionAssert.AreEquivalent(expected,
+                    topology.GetPlacementOffsets(new ShapedItemAdapter(item).PlacementShape, 0),
+                    "A newly built adapter must read the new sheet layout.");
+                CollectionAssert.AreEquivalent(expected,
+                    topology.GetPlacementOffsets(adapter.PlacementShape, 0),
+                    "An existing adapter must expose the same new geometry for subsequent placements.");
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(item);
+            }
+        }
+
+        [TestCase(false, TestName = "RectTopology_WarmedCoordinateQueriesDoNotAllocate")]
+        [TestCase(true, TestName = "HexTopology_WarmedCoordinateQueriesDoNotAllocate")]
+        public void Topology_WarmedCoordinateQueriesDoNotAllocate(bool hex)
+        {
+            if (!Recorder.Get("GC.Alloc").isValid)
+                Assert.Inconclusive("This Unity runtime cannot record GC.Alloc samples.");
+
+            // A positive control prevents an unavailable allocation counter from silently
+            // reporting success (some Unity versions return 0 from the .NET GC counter).
+            TestDelegate allocatingControl = () => GC.KeepAlive(new byte[64]);
+            Assert.That(allocatingControl, Is.AllocatingGCMemory(), "Allocation recorder sanity check.");
+
+            IInventoryTopology raw = hex
+                ? (IInventoryTopology)new HexGridTopology(8, 8)
+                : new RectGridTopology(8, 8);
+            IInventoryTopology configured = hex
+                ? (IInventoryTopology)new HexGridPlacementTopology(8, 8)
+                : new RectGridPlacementTopology(8, 8);
+            TestDelegate baseline = () => QueryCoordinates(raw);
+            TestDelegate queries = () => QueryCoordinates(configured);
+            baseline();
+            queries();
+
+            Assert.That(baseline, Is.Not.AllocatingGCMemory(), "Coordinate math itself is allocation-free.");
+            Assert.That(queries, Is.Not.AllocatingGCMemory(),
+                "An unchanged topology must not allocate configuration strings for each cell query.");
+        }
+
+        private static void QueryCoordinates(IInventoryTopology topology)
+        {
+            for (int index = 0; index < 64; index++)
+            {
+                if (!topology.IsValidIndex(index))
+                    throw new InvalidOperationException("Expected a valid index in an 8x8 grid.");
+                var cell = topology.ToCell(index);
+                if (!topology.TryToIndex(cell, out int actual) || actual != index)
+                    throw new InvalidOperationException("Cell/index round trip failed.");
+            }
+        }
+
+        private static void SetField(object target, string name, object value)
+        {
+            for (var type = target.GetType(); type != null; type = type.BaseType)
+            {
+                var field = type.GetField(name, BindingFlags.Instance | BindingFlags.NonPublic);
+                if (field == null)
+                    continue;
+                field.SetValue(target, value);
+                return;
+            }
+            throw new MissingFieldException(target.GetType().FullName, name);
+        }
+
+        private sealed class ShapeAdapter : IItemAdapter, IItemPlacementShapeProvider
+        {
+            public ShapeAdapter(IPlacementShape shape) => PlacementShape = shape;
+            public string ItemId => "topology-regression";
+            public string DisplayName => ItemId;
+            public Sprite Icon => null;
+            public IPlacementShape PlacementShape { get; }
+        }
+    }
+}
