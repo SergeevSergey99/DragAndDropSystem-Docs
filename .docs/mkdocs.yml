@@ -85,6 +85,7 @@ nav:
     - examples/demo5-containers.md
     - examples/demo6-shaped-items.md
   - Core Concepts:
+    - architecture/ownership.md
     - architecture/data-binding.md
     - architecture/binding-templates.md
     - architecture/transfer-pipeline.md
@@ -93,6 +94,7 @@ nav:
     - architecture/strategies.md
     - architecture/rules.md
     - architecture/drop-areas.md
+    - architecture/custom-topologies.md
   - Advanced Systems:
     - systems/selection.md
     - systems/context-menu.md
@@ -100,8 +102,10 @@ nav:
     - systems/filter-sort.md
     - systems/interaction.md
     - systems/world-3d.md
+    - systems/grids.md
     - systems/free-form-layout.md
   - Reference:
+    - reference/upgrading.md
     - reference/optional-interfaces.md
     - reference/file-map.md
     - reference/events.md

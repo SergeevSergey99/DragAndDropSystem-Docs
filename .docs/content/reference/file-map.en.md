@@ -86,6 +86,7 @@ The tables below list every script file and describe the main class, interface, 
 | File | Types | Role |
 |---|---|---|
 | `Scripts/DataBinding/ListInventoryDataBinding.cs` | `ListInventoryDataBinding<TData, TAdapter>` | Binding base for list-backed inventories. |
+| `Scripts/DataBinding/StackedListInventoryDataBinding.cs` | `StackedItemData<TData>`, `StackedListInventoryDataBinding<TData, TAdapter>` | Binding base for lists that store an amount per entry rather than one entry per item. |
 | `Scripts/DataBinding/MappedSlotInventoryDataBinding.cs` | `MappedSlotInventoryDataBinding<TData, TAdapter>` | Binding base for named or fixed semantic slots such as equipment layouts. |
 | `Scripts/DataBinding/SlotIndexedInventoryDataBinding.cs` | `SlotIndexedInventoryDataBinding<TData, TAdapter>` | Binding base for slot-indexed data; reads and writes the full item/adapter list in each slot. |
 | `Scripts/DataBinding/GameManagerExample.cs` | `GameManagerExample`, `ItemData` | Example-only sample showing how an external manager can act as the data source for a binding. |
@@ -316,10 +317,16 @@ The tables below list every script file and describe the main class, interface, 
 
 | File | Types | Role |
 |---|---|---|
-| `Scripts/Core/Models/InventoryTopology.cs` | `IInventoryTopology`, `SlotTopology`, `RectGridTopology`, `SlotCountLimitedTopology`, `OrientationStepUtility` | Topology abstraction for slot/grid coordinates, orientation, and footprint projection. |
+| `Scripts/Core/Models/InventoryTopology.cs` | `IInventoryTopology`, `IInventoryTopologyWrapper`, `InventoryTopologyUtility`, `SlotTopology`, `RectGridTopology`, `SlotCountLimitedTopology`, `OrientationStepUtility` | Lattice contract for cell coordinates, orientation and footprint projection, plus the built-in slot and square lattices. |
+| `Scripts/Core/Models/InventoryTopologyDefaults.cs` | `InventoryTopologyDefaults` | Shared member bodies for a lattice whose cells translate. |
+| `Scripts/Core/Models/HexTopology.cs` | `HexOffsetLayout`, `HexCoordinateUtility`, `HexGridTopology` | Hexagonal lattice: axial/staggered conversion, cell geometry, six orientation steps. |
+| `Scripts/Core/Models/HexPlacementShape.cs` | `HexPlacementShape` | Hexagonal item footprint in axial cells, with its six rotations. |
+| `Scripts/Core/Models/PlacementCells.cs` | `PlacementCells` | Value view over a projected footprint: an origin plus its offsets. |
+| `Scripts/Core/Models/PlacementSpriteTransform.cs` | `PlacementSpritePadding`, `PlacementSpriteTransform`, `IPlacementSpriteTransformSource` | Draw-time artwork corrections: angle and per-edge padding measured in cells. |
+| `Scripts/Inventories/PlacementTopology.cs` | `PlacementTopologyBase`, `GridPlacementTopologyBase`, `RectGridPlacementTopology`, `HexGridPlacementTopology` | Authorable lattice objects, held by the inventory as a managed reference. |
 | `Scripts/Core/Models/Placement.cs` | `GridTopology`, `PlacementRequest`, `Placement` | Core placement request, grid size, and placed-stack models. |
 | `Scripts/Core/Models/PlacementCellUtility.cs` | `PlacementBoundsMode`, `PlacementCellUtility` | Utility for calculating covered cells with different bounds modes. |
-| `Scripts/Core/Models/PlacementShape.cs` | `IPlacementShape`, `IItemPlacementShapeProvider`, `RectPlacementShape`, `OffsetPlacementShape`, `ComplexPlacementShape`, `PlacementShapeUtility` | Item footprint models and shape/orientation helpers. |
+| `Scripts/Core/Models/PlacementShape.cs` | `IPlacementShape`, `IItemPlacementShapeProvider`, `RectPlacementShape`, `OffsetPlacementShape`, `ComplexPlacementShape`, `StyledPlacementShape`, `PlacementShapeUtility` | Item footprint models and shape/orientation helpers. |
 | `Scripts/Core/Models/PlacementSnapshot.cs` | `PlacementSnapshot` | Saved state of one placement for events, rollback, and DataBinding context. |
 | `Scripts/Core/UDNDEvents.cs` | `UDNDEvents` | Global drag/drop/swap lifecycle events. |
 | `Scripts/DataBinding/PlacementInventoryDataBinding.cs` | `PlacementData<TData>`, `PlacementCommitContext<TData,TAdapter>`, `PlacementInventoryDataBinding<TData,TAdapter>` | Binding template for inventories that persist anchor/orientation and every item instance in a placement. |
@@ -341,6 +348,10 @@ The tables below list every script file and describe the main class, interface, 
 | `Scripts/UI/PlacementOverlay.cs` | `PlacementOverlay` | Overlay renderer for multi-cell placement visuals. |
 | `Scripts/UI/PlacementOverlayItem.cs` | `PlacementOverlayRenderState`, `PlacementOverlayItem` | UI item inside the placement overlay. |
 | `Scripts/UI/SourceSizedDragVisual.cs` | `SourceSizedDragVisual` | Drag visual that preserves source/placement size. |
+| `Scripts/UI/FootprintRectMeasure.cs` | `FootprintRectMeasure` | Measures a footprint on screen from the inventory's real slot rects. |
+| `Scripts/UI/HexGridLayoutGroup.cs` | `HexGridLayoutGroup` | Hexagonal counterpart of `GridLayoutGroup` for staggered slot grids. |
+| `Scripts/UI/CellShapeRaycastFilter.cs` | `CellShapeRaycastFilter` | Base pointer hit area limited to the drawn cell shape. |
+| `Scripts/UI/HexCellRaycastFilter.cs` | `HexCellRaycastFilter` | Hexagonal hit area, so interlocking slots do not steal each other's clicks. |
 | `Scripts/UI/Tooltip/FadeTooltipView.cs` | `FadeTooltipView` | Base tooltip view with fade animation. |
 | `Scripts/Filter/DelegateFilter.cs` | `DelegateFilter`, `DelegateSorter` | Internal delegate-backed filter/sorter wrappers. |
 | `Scripts/Filter/Filters/CategoryFilter.cs` | `CategoryFilter` | Built-in category filter. |

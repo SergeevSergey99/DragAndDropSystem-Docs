@@ -11,7 +11,9 @@ For a general overview of DataBinding and its role in the pipeline, see [Data Bi
 ```mermaid
 flowchart TD
     A["What data structure\nbacks your inventory?"] --> B{"Dynamic list?"}
-    B -->|Yes| C["ListInventoryDataBinding\nBackpack, chest, loot"]
+    B -->|Yes| I{"One entry per item,\nor an amount per entry?"}
+    I -->|One per item| C["ListInventoryDataBinding\nBackpack, chest, loot"]
+    I -->|Amount per entry| J["StackedListInventoryDataBinding\nItem + count rows"]
     B -->|No| D{"Slots with numeric index?"}
     D -->|Yes| E["SlotIndexedInventoryDataBinding\nHotbar, slot array"]
     D -->|No| F{"Need to persist\nshape/anchor/orientation?"}
@@ -21,7 +23,8 @@ flowchart TD
 
 | Template | Data structure | Sync pattern | When to use |
 |---|---|---|---|
-| `ListInventoryDataBinding` | Dynamic list | Per-adapter (each adapter separately) | Backpack, chest, loot, merchant |
+| `ListInventoryDataBinding` | Dynamic list, one entry per item | Per-adapter (each adapter separately) | Backpack, chest, loot, merchant |
+| `StackedListInventoryDataBinding` | Dynamic list storing an amount per entry | Per-stack (the whole moved stack at once) | `{Item, Count}` rows, resource lists |
 | `SlotIndexedInventoryDataBinding` | Array/dict by index | Per-slot, with adapter list | Hotbar, equipment slot array |
 | `MappedSlotInventoryDataBinding` | Named properties | Per-slot + per-slot validation | Character equipment (head, body, weapon) |
 | `PlacementInventoryDataBinding` | Placements with anchor/orientation | Per-placement, with every item instance | Shaped items, grid inventories |
@@ -67,6 +70,99 @@ Stack of 3 items → AddToData(adapter[0]), AddToData(adapter[1]), AddToData(ada
 
 !!! note "Why per-adapter?"
     Each adapter in a stack can hold unique runtime data (serial number, purchase timestamp). Per-adapter processing guarantees the exact instances are added to and removed from your data.
+
+---
+
+## StackedListInventoryDataBinding
+
+For the very common case where your list does **not** store one entry per item, but an item
+together with an amount:
+
+```csharp
+[Serializable]
+public struct ItemEntry
+{
+    public ItemSO Item;
+    public int Count;      // {Wooden Plank, 33}, {Iron Ore, 12}
+}
+```
+
+`ListInventoryDataBinding` expects 33 separate entries for 33 planks. This template expects
+one entry that says 33, expands it into a single stack in the UI, and hands you whole stacks
+back when the player moves something.
+
+### What to implement
+
+```csharp
+public class ResourcesBinding : StackedListInventoryDataBinding<ItemSO, ItemSOAdapter>
+{
+    [SerializeField] private List<ItemEntry> _entries;
+
+    // 1. Your rows, each as data plus how many of it there are
+    protected override IEnumerable<StackedItemData<ItemSO>> GetStacks()
+    {
+        foreach (var entry in _entries)
+            yield return new StackedItemData<ItemSO>(entry.Item, entry.Count);
+    }
+
+    // 2. How to create an adapter from a data element
+    protected override ItemSOAdapter CreateAdapter(ItemSO item) => new(item);
+
+    // 3. The whole moved stack arrives at once — the amount is adapters.Count
+    protected override void AddToData(IReadOnlyList<ItemSOAdapter> adapters)
+    {
+        var item = adapters[0].Data;
+        int index = _entries.FindIndex(entry => entry.Item == item);
+        if (index < 0)
+            _entries.Add(new ItemEntry { Item = item, Count = adapters.Count });
+        else
+            _entries[index] = new ItemEntry
+            {
+                Item = item,
+                Count = _entries[index].Count + adapters.Count
+            };
+    }
+
+    // 4. Same, in reverse
+    protected override void RemoveFromData(IReadOnlyList<ItemSOAdapter> adapters)
+    {
+        var item = adapters[0].Data;
+        int index = _entries.FindIndex(entry => entry.Item == item);
+        if (index < 0)
+            return;
+
+        int left = _entries[index].Count - adapters.Count;
+        if (left > 0)
+            _entries[index] = new ItemEntry { Item = item, Count = left };
+        else
+            _entries.RemoveAt(index);
+    }
+}
+```
+
+`StackedItemData<TData>` has two constructors: `(item, count)` when every unit is the same
+data, and `(IReadOnlyList<TData> items)` when the units in one stack are distinct instances
+that should still display as a single stack.
+
+### How it works automatically
+
+**On load** (`ReloadUI`): each entry becomes one stack, which may spill across several slots
+if it exceeds the inventory's max stack size.
+
+**On item added / removed**: called **once per moved stack**, not once per unit — so
+`adapters.Count` is the amount, and your data keeps its `{Item, Count}` shape instead of
+being expanded into individual rows.
+
+### Difference from List template
+
+| | `ListInventoryDataBinding` | `StackedListInventoryDataBinding` |
+|---|---|---|
+| Data shape | one entry per item | one entry per item type, with a count |
+| `AddToData` calls | once per unit | once per moved stack |
+| Amount | `_items.Count` of matching entries | `adapters.Count` in one call |
+
+Requires a stacking strategy on the inventory (`StackableItemStrategy` or
+`SeparableStacksStrategy`) and matching `ItemId` values, or every unit lands in its own slot.
 
 ---
 

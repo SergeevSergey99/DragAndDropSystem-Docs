@@ -18,6 +18,48 @@ It solves tasks such as:
 It works for simple UI inventories and equipment scenarios, as well as more complex
 logic such as trading and server-side validation.
 
+## How It Fits Together
+
+Two small classes connect your game to the asset, and they divide the work like this:
+
+- **the adapter** says *"here is how to show one of my items"*
+- **the data binding** says *"here is where my items live, and what to do when one moves"*
+- **everything between those two** — dragging, stacking, swapping, transfers, rules,
+  events — is the asset's job
+
+Your data stays where it is. The asset never takes ownership of it and never asks you to
+store items in its own format: your list, dictionary, save file or server response remains
+the single source of truth, and the data binding is a two-way bridge to it.
+
+```mermaid
+flowchart LR
+    Inventory@{ shape: rounded, label: "<b>Universal Inventory</b>\nhandles UI states, transfers, and item distribution across slots" }
+
+    Slot@{ shape: rounded, label: "<b>Universal Slot</b>\nContains an adapter and item count in the slot" }
+
+    Adapter@{ shape: rounded, label: "<b>IItem Adapter</b>\nStores a reference to item data" }
+    style Adapter fill:#FF44
+
+    Binding@{ shape: rounded, label: "<b>Data Binding</b><br/>syncs your data with UI" }
+    style Binding fill:#FF44
+
+    Data@{ shape: rounded, label: "Your data models" }
+
+    Inventory --> Slot
+    Slot --> Adapter
+    Binding <--> Data
+    Inventory <--> Binding
+```
+
+!!! info Do I have to use ScriptableObjects?
+    No. Every demo defines items as `ScriptableObject` because that is the easiest thing to
+    ship inside an example scene, not because the asset needs it. A plain C# class, a
+    runtime model, a row loaded from a server — anything works, as long as an adapter can
+    hand the system an id, an icon and a name for it.
+
+The two classes are covered step by step in [Quick Start](getting-started/quick-start.md),
+and in more depth in [Data Binding](architecture/data-binding.md).
+
 ## What This Asset Is
 
 This is not just a set of UI slots. Unlike many alternatives that require your data to
@@ -42,25 +84,15 @@ The asset is designed not only for quick start, but also for scaling without rew
 the whole inventory logic.
 
 !!! warning Price of flexibility
-    For your own data types, you usually need to write a small amount of integration code.
+    Accepting any data type means the asset cannot guess how to read yours. For your own
+    types you write the two classes above: usually one small adapter and one data binding.
+    The more complex your data model, the thicker that layer — but dragging, swapping,
+    stacking, transfers and event flow stay the asset's job.
 
-It is important to understand this cost immediately: for your own data types, you
-usually need to write a small amount of integration code.
-
-This is needed so the system understands:
-
-- how and which data to get from your classes
-- how to represent your data in inventory slots
-- how to write UI interaction changes back into your data models
-
-For any type to appear in inventory slots, you need to write an adapter: a small bridge
-from your data to the slot.
-
-Usually this is a small adapter and one `DataBinding`. The more complex your data model
-is, the thicker this integration layer will be, but drag and drop, swap, stacking,
-transfers, and event flow are handled by the asset.
-
-For several common cases, template `DataBinding` classes are already provided.
+For common data shapes — a list, a list with remembered positions, a fixed set of named
+slots, an amount per entry — a template data binding is already provided, so the binding
+comes down to four short overrides. See
+[Binding Templates](architecture/binding-templates.md).
 
 ## Dependencies
 
@@ -70,33 +102,6 @@ For several common cases, template `DataBinding` classes are already provided.
 The base asset compiles and works without `com.unity.inputsystem`.
 The new Input System is required only for features built around `InputAction`.
 Pointer/navigation modality tracking also works in legacy-input projects.
-
-## Basic Model
-
-For most projects, keep this model in mind:
-
-```mermaid
-flowchart LR
-    Inventory@{ shape: rounded, label: "<b>Universal Inventory</b>\nhandles UI states, transfers, and item distribution across slots" }
-    
-    Slot@{ shape: rounded, label: "<b>Universal Slot</b>\nContains an adapter and item count in the slot" }
-
-    Adapter@{ shape: rounded, label: "<b>IItem Adapter</b>\nStores a reference to item data" }
-    style Adapter fill:#FF44
-
-    Binding@{ shape: rounded, label: "<b>Data Binding</b><br/>syncs your data with UI" }
-    style Binding fill:#FF44
-
-    Data@{ shape: rounded, label: "Your data models" }
-
-    Inventory --> Slot    
-    Slot --> Adapter
-    Binding <--> Data    
-    Inventory <--> Binding
-```
-
-- define `IItemAdapter` so a slot can store your data correctly
-- define `DataBinding` so data is edited according to UI changes
 
 ## Subsystems
 
@@ -114,11 +119,15 @@ flowchart LR
 | Tooltip example | [Tooltips](systems/tooltips.md) |
 | Type conversion during transfer | [Item Conversion](architecture/item-conversion-cookbook.md) |
 | Nested inventory example | [Demo5 Containers](examples/demo5-containers.md) |
+| Grid inventories, multi-cell and hex items | [Grids and Shaped Items](systems/grids.md) |
+| Cell shapes of your own | [Custom Lattices](architecture/custom-topologies.md) |
 | Complex-shaped item example | [Demo6 Shaped Items](examples/demo6-shaped-items.md) |
 
 See also:
 
 - [Quick Start](getting-started/quick-start.md) — first working inventory
+- [What The Asset Owns](architecture/ownership.md) — what stays yours, and what the asset takes over
 - [Examples](examples/index.md) — overview of all 6 demos and their architecture
 - [Data Binding](architecture/data-binding.md) — where to write sync, rules, and business hooks
+- [Upgrading](reference/upgrading.md) — what changed in 1.1 and what to do about it
 - [Feedback](more/feedback.md) — where to report bugs, ideas, and integration issues

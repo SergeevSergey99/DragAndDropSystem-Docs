@@ -12,6 +12,28 @@ In this guide that means:
 - `ItemSOAdapter` as the representation for the inventory system
 - `SimpleBinding` as the bridge between UI and your data list
 
+## Before You Start: What You Are Building
+
+Steps 1 and 2 are ordinary uGUI setup — a canvas, a panel, a layout group. The parts that
+matter conceptually are steps 3 and 4, and they are always the same two classes:
+
+- **the adapter** says *"here is how to show one of my items"* — an id, an icon, a name
+- **the data binding** says *"here is where my items live, and what to do when one moves"*
+
+Everything else — dragging, stacking, swapping, transfers between inventories — happens
+between those two, and your data stays yours:
+
+```mermaid
+flowchart LR
+    A["Player drags an item"] --> B["<b>UniversalInventory</b> handles transfer"]
+    B --> C["Methods are called in <b>DataBinding</b>"]
+    C --> D["Your List&lt;ItemSO&gt; is updated"]
+```
+
+`ItemSO` here is a `ScriptableObject` only because it is the shortest thing to write in a
+guide. Any type works: a plain C# class, a runtime model, an entry from your own inventory
+system. Nothing below changes if you swap it.
+
 ## Step 1. Prepare The Scene
 
 Inventories are plain uGUI, so they live on a UI canvas.
@@ -221,15 +243,6 @@ If everything is configured correctly:
 - backing data lists update automatically during transfer
 
 ---
-
-## What Happens Under The Hood
-
-```mermaid
-flowchart LR
-    A["Player drags an item"] --> B["<b>UniversalInventory</b> handles transfer"]
-    B --> C["Methods are called in <b>DataBinding</b>"]
-    C --> D["Your List<ItemSO> is updated"]
-```
 
 ## Common First-Project Mistakes
 

@@ -26,7 +26,7 @@ size went from 100 to 71, so the 8x8 grid keeps the same proportion inside its s
 |  `PlacementTopologyBase` / `HexGridPlacementTopology` | `Scripts/Inventories/PlacementTopology.cs` |
 | `HexGridLayoutGroup` (hex counterpart of `GridLayoutGroup`) | `Scripts/UI/HexGridLayoutGroup.cs` |
 | Per-item masks | `FootprintMask.cs` + their drawers in `Editor/` |
-| Hexagon-shaped pointer hit area | `HexSlotAlphaHitArea.cs` |
+| Hexagon-shaped pointer hit area | `Scripts/UI/HexCellRaycastFilter.cs` |
 | Generated hexagon slot sprite | `HexSlot.png` |
 
 ## Setting up another hex inventory
@@ -47,10 +47,10 @@ size went from 100 to 71, so the 8x8 grid keeps the same proportion inside its s
    - set **Cell Size** to the bounding box of the hex slot sprite (the layout applies the
      three-quarter overlap between lines itself)
 4. Give the slots a hexagonal sprite (`HexSlot.png` ships with the demo) and add
-   `HexSlotAlphaHitArea` to each one. Hex cells interlock, so a slot's rectangular bounds overlap
-   the rows above and below; the component narrows hover and clicks to the visible hexagon. It has
-   to be a component because uGUI does not serialize `Image.alphaHitTestMinimumThreshold` — setting
-   it from an editor script alone is silently lost on reload. The sprite needs `Read/Write` enabled.
+   `HexCellRaycastFilter` to each one, with the same **Offset Layout**. Hex cells interlock, so a
+   slot's rectangular bounds overlap the rows above and below, and without the filter their corners
+   steal hover and clicks from the neighbours. The test is geometric, so the sprite needs nothing
+   special — no Read/Write, no alpha threshold.
 
 Grid placement requires fixed slot management; the inventory enforces that automatically.
 Set the initial slot count to Columns times Rows. The layout and topology are independent;
