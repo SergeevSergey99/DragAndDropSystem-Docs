@@ -124,10 +124,12 @@ Use `InventoryTopologyUtility.TryGet<TTopology>` to recognize a topology through
 configuration wrappers without a string key. The core never needs to know the project's topology or
 shape type.
 
-Demo6 stores a polymorphic `[SerializeReference] List<PlacementFootprintData>`. These records contain
-serialized data only. `ShapedItemAdapter` owns topology selection, conversion and caching. A project
-can derive a data record and the adapter's `TryResolveCustomFootprint` extension point in its own
-assembly; no runtime change is required. `StyledPlacementShape` attaches the adapter-owned draw-time
+Demo6 stores one mask per sheet in plain serialized fields, and nothing else: the data does not name
+a topology, carry a key, or know that placement exists. `ShapedItemAdapter` owns topology selection,
+conversion and caching — it recognizes the destination, reads the sheet meant for it and builds the
+shape. A project organises its data however it likes and writes its own provider the same way; there
+is no extension point to inherit and no runtime change to make. `StyledPlacementShape` attaches the
+adapter-owned draw-time
 artwork correction to the selected geometry without putting presentation methods on
 `IInventoryTopology`.
 

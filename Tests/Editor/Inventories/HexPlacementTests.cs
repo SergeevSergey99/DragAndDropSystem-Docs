@@ -433,10 +433,7 @@ namespace UDND.Tests.Inventories
                 typeof(ComplexShapedItemExampleSO),
                 typeof(FootprintMask),
                 typeof(SquareFootprintMask),
-                typeof(HexFootprintMask),
-                typeof(PlacementFootprintData),
-                typeof(SquarePlacementFootprintData),
-                typeof(HexPlacementFootprintData)
+                typeof(HexFootprintMask)
             };
 
             foreach (var type in dataTypes)
@@ -481,7 +478,7 @@ namespace UDND.Tests.Inventories
                 Assert.AreSame(initialShape, adapter.GetPlacementShape(topology),
                     "Resolving the shape must not rebuild it on every access");
 
-                SetPrivate(GetHexData(item).Footprint, "_spriteAngle", 30f);
+                SetPrivate(item.HexFootprint, "_spriteAngle", 30f);
 
                 // Artwork corrections are read from the mask as they are drawn, so an edit shows up
                 // immediately — on the cached shape and on placements already holding it.
@@ -1129,17 +1126,6 @@ namespace UDND.Tests.Inventories
                 new HexPlacementShape(axialCells),
                 correctionSource ?? new MutableSpriteTransformSource { SpriteTransform = correction });
 
-        private static HexPlacementFootprintData GetHexData(ComplexShapedItemExampleSO item)
-        {
-            foreach (var footprint in item.Footprints)
-            {
-                if (footprint is HexPlacementFootprintData hex)
-                    return hex;
-            }
-
-            Assert.Fail("Complex item must contain hex footprint data");
-            return null;
-        }
 
         private static int AxialDistance(Vector2Int axial)
         {

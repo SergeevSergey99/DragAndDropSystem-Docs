@@ -85,10 +85,10 @@ namespace UDND.Tests.Inventories
             var item = ScriptableObject.CreateInstance<ComplexShapedItemExampleSO>();
             try
             {
-                var footprint = GetHexData(item);
-                SetField(footprint.Footprint, "_columns", columns);
-                SetField(footprint.Footprint, "_rows", rows);
-                SetField(footprint.Footprint, "_sheetLayout", beforeLayout);
+                var footprint = item.HexFootprint;
+                SetField(footprint, "_columns", columns);
+                SetField(footprint, "_rows", rows);
+                SetField(footprint, "_sheetLayout", beforeLayout);
                 var topology = new HexGridTopology(8, 8);
                 var adapter = new ShapedItemAdapter(item);
                 var previousShape = adapter.GetPlacementShape(topology);
@@ -96,7 +96,7 @@ namespace UDND.Tests.Inventories
                 var expected = new[] { Vector2Int.zero, new Vector2Int(expectedX, expectedY) };
                 CollectionAssert.AreNotEquivalent(expected, previousOffsets, "The edit must change geometry.");
 
-                SetField(footprint.Footprint, "_sheetLayout", afterLayout);
+                SetField(footprint, "_sheetLayout", afterLayout);
 
                 CollectionAssert.AreEquivalent(expected,
                     topology.GetPlacementOffsets(new ShapedItemAdapter(item).GetPlacementShape(topology), 0),
@@ -222,17 +222,6 @@ namespace UDND.Tests.Inventories
             throw new MissingFieldException(target.GetType().FullName, name);
         }
 
-        private static HexPlacementFootprintData GetHexData(ComplexShapedItemExampleSO item)
-        {
-            foreach (var footprint in item.Footprints)
-            {
-                if (footprint is HexPlacementFootprintData hex)
-                    return hex;
-            }
-
-            Assert.Fail("Complex item must contain hex footprint data");
-            return null;
-        }
 
         private sealed class ShapeAdapter : IItemAdapter, IItemPlacementShapeProvider
         {

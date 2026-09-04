@@ -16,6 +16,10 @@ namespace UDND.Core
         /// The shape this item uses in <paramref name="targetTopology"/>. Selection happens before
         /// placement, while the target is known, so the returned shape is final and contains no
         /// registry of alternatives for topologies to inspect later.
+        ///
+        /// The topology may be null: the target is not a placement inventory, or there is no target
+        /// yet. Answer with whatever the item uses when it knows nothing about where it is going —
+        /// null means unknown, and is deliberately not dressed up as a slot list.
         /// </summary>
         IPlacementShape GetPlacementShape(IInventoryTopology targetTopology);
     }

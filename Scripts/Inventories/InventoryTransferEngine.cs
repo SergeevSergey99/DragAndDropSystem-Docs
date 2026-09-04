@@ -948,11 +948,9 @@ namespace UDND.Inventories
 
             // Create / NewDynamicSlot: defend against custom strategies by re-validating the
             // footprint against the real topology right before mutation.
-            var targetTopology = placementInventory?.Topology
-                ?? new SlotTopology(targetInventory?.SlotCount ?? 0);
             var shape = candidate.Shape ?? PlacementShapeUtility.Resolve(
                 subStack.PrimaryAdapter,
-                targetTopology);
+                placementInventory?.Topology);
             if (placementInventory != null)
             {
                 var placementRequest = new PlacementRequest(subStack, anchorSlot.Index, candidate.Orientation, shape);

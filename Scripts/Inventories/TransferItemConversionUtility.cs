@@ -22,6 +22,35 @@ namespace UDND.Inventories
             out IItemAdapter targetItemAdapter)
             => TryResolveTargetItem(sourceInventory, targetInventory, sourceItemAdapter, null, out targetItemAdapter);
 
+        /// <summary>
+        /// The footprint a dragged entry will have in <paramref name="targetInventory"/>: it crosses
+        /// the adapter-domain boundary first, and only the converted item picks a shape for the
+        /// destination lattice. Null shape means there was nothing to convert, so a caller can pass it
+        /// straight to <see cref="DragEntry.WithOrientation"/>; false means the item cannot cross.
+        /// </summary>
+        public static bool TryResolveTargetShape(
+            DragEntry entry,
+            IInventory targetInventory,
+            TransferConversionSession session,
+            IInventoryTopology targetTopology,
+            out IPlacementShape shape)
+        {
+            shape = null;
+            if (targetInventory == null)
+                return true;
+
+            if (!TryResolveTargetItem(
+                    entry.SourceInventory,
+                    targetInventory,
+                    entry.Stack?.PrimaryAdapter,
+                    session,
+                    out var targetItem))
+                return false;
+
+            shape = PlacementShapeUtility.Resolve(targetItem, targetTopology, entry.Shape);
+            return true;
+        }
+
         public static bool TryResolveTargetItem(
             IInventory sourceInventory,
             IInventory targetInventory,

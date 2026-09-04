@@ -30,11 +30,9 @@ namespace UDND.Inventories
             if (request == null)
                 return null;
 
-            var topology = (targetInventory as IPlacementInventory)?.Topology
-                ?? new SlotTopology(targetInventory?.SlotCount ?? 0);
             return PlacementShapeUtility.Resolve(
                 request.ItemAdapter,
-                topology,
+                (targetInventory as IPlacementInventory)?.Topology,
                 request.SourceEntry?.Shape);
         }
 
@@ -63,13 +61,8 @@ namespace UDND.Inventories
 
             if (request?.SourceEntry is DragEntry entry &&
                 _placementInventory is IShapedDragTargetResolver resolver &&
-                !PlacementShapeUtility.IsSingleCell(
-                    ResolveTargetShape(Inventory, request),
-                    ResolveTargetOrientation(Inventory, request),
-                    _placementInventory.Topology))
+                Resolved(request, out var targetShape, out int targetOrientation))
             {
-                var targetShape = ResolveTargetShape(Inventory, request);
-                int targetOrientation = ResolveTargetOrientation(Inventory, request);
                 var targetEntry = entry.WithOrientation(
                     targetOrientation,
                     _placementInventory.Topology,
@@ -90,6 +83,20 @@ namespace UDND.Inventories
 
             anchorSlot = targetSlot;
             return true;
+        }
+
+        /// <summary>
+        /// The target-domain footprint and orientation, resolved once, plus whether it covers more
+        /// than one cell — the only case where an anchor has to be resolved at all.
+        /// </summary>
+        private bool Resolved(
+            InventoryAcceptanceRequest request,
+            out IPlacementShape shape,
+            out int orientation)
+        {
+            shape = ResolveTargetShape(Inventory, request);
+            orientation = ResolveTargetOrientation(Inventory, request);
+            return !PlacementShapeUtility.IsSingleCell(shape, orientation, _placementInventory.Topology);
         }
 
         public bool CanPlace(

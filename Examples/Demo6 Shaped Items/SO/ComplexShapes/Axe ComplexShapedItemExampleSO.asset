@@ -14,32 +14,20 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   _itemName: Axe
   _icon: {fileID: -282109968, guid: 4b155b99bcef0794f96967c7cdf04fca, type: 3}
-  _footprints:
-  - rid: 8461268993028420001
-  - rid: 8461268993028420002
-  references:
-    version: 2
-    RefIds:
-    - rid: 8461268993028420001
-      type: {class: SquarePlacementFootprintData, ns: UDND.Examples.ShapedItems, asm: UDND.Examples}
-      data:
-        _footprint:
-          _columns: 2
-          _rows: 3
-          _spriteAngle: 0
-          _spritePadding:
-            _horizontal: {x: 0, y: 0}
-            _vertical: {x: 0, y: 0}
-          _cells: 010101010001
-    - rid: 8461268993028420002
-      type: {class: HexPlacementFootprintData, ns: UDND.Examples.ShapedItems, asm: UDND.Examples}
-      data:
-        _footprint:
-          _columns: 2
-          _rows: 3
-          _spriteAngle: 0
-          _spritePadding:
-            _horizontal: {x: 0, y: 0}
-            _vertical: {x: 0, y: 0}
-          _cells: 010101010001
-          _sheetLayout: 0
+  _squareFootprint:
+    _columns: 2
+    _rows: 3
+    _spriteAngle: 0
+    _spritePadding:
+      _horizontal: {x: 0, y: 0}
+      _vertical: {x: 0, y: 0}
+    _cells: 010101010001
+  _hexFootprint:
+    _columns: 2
+    _rows: 3
+    _spriteAngle: 0
+    _spritePadding:
+      _horizontal: {x: 0, y: 0}
+      _vertical: {x: 0, y: 0}
+    _cells: 010101010001
+    _sheetLayout: 0

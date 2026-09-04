@@ -464,20 +464,15 @@ namespace UDND
             for (int i = 0; i < _currentContext.Entries.Count; i++)
             {
                 var entry = _currentContext.Entries[i];
-                var shape = entry.Shape;
-                if (_currentContext.TargetInventory != null)
-                {
-                    if (!TransferItemConversionUtility.TryResolveTargetItem(
-                            entry.SourceInventory,
-                            _currentContext.TargetInventory,
-                            entry.Stack.PrimaryAdapter,
-                            _currentContext.ConversionSession,
-                            out var targetItem))
-                        return false;
+                if (!TransferItemConversionUtility.TryResolveTargetShape(
+                        entry,
+                        _currentContext.TargetInventory,
+                        _currentContext.ConversionSession,
+                        topology,
+                        out var targetShape))
+                    return false;
 
-                    shape = PlacementShapeUtility.Resolve(targetItem, topology, entry.Shape);
-                }
-
+                var shape = targetShape ?? entry.Shape;
                 float currentAngle = entry.OrientationTopology
                     .GetVisualAngleDegrees(entry.Orientation);
                 var currentOrientation = topology

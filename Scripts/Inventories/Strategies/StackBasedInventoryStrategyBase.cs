@@ -172,12 +172,13 @@ namespace UDND.Inventories
                 return false;
 
             var entry = request.SourceEntry;
-            var topology = (geometry.Inventory as IPlacementInventory)?.Topology
-                ?? new SlotTopology(geometry.Inventory.SlotCount);
             candidate = PlacementCandidate.Merge(
                 slot,
                 entry?.Orientation ?? 0,
-                PlacementShapeUtility.Resolve(request.ItemAdapter, topology, entry?.Shape),
+                PlacementShapeUtility.Resolve(
+                    request.ItemAdapter,
+                    (geometry.Inventory as IPlacementInventory)?.Topology,
+                    entry?.Shape),
                 capacity);
             return true;
         }

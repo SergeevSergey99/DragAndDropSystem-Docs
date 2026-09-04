@@ -187,18 +187,14 @@ namespace UDND.UI
                 entry.OrientationTopology,
                 entry.Orientation,
                 targetInventory.Topology);
-            if (!TransferItemConversionUtility.TryResolveTargetItem(
-                    entry.SourceInventory,
-                    context.TargetInventory,
-                    entry.Stack.PrimaryAdapter,
-                    context.ConversionSession,
-                    out var targetItem))
-                return entry.WithOrientation(orientation, targetInventory.Topology);
-
-            var targetShape = PlacementShapeUtility.Resolve(
-                targetItem,
+            // A conversion that cannot happen leaves the shape null, and the entry keeps its own:
+            // the visual still has to be drawn while the drop is being refused.
+            TransferItemConversionUtility.TryResolveTargetShape(
+                entry,
+                context.TargetInventory,
+                context.ConversionSession,
                 targetInventory.Topology,
-                entry.Shape);
+                out var targetShape);
             return entry.WithOrientation(orientation, targetInventory.Topology, targetShape);
         }
 

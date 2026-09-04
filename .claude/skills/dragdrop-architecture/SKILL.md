@@ -80,8 +80,8 @@ Transfer architecture is centered on:
     `IItemPlacementShapeProvider.GetPlacementShape(targetTopology)`. Project-owned providers use
     `InventoryTopologyUtility.TryGet<TTopology>` to recognize concrete topologies through wrappers.
     Adding a lattice needs no key, registry, core interface, or field on every item asset. Demo6
-    keeps polymorphic `PlacementFootprintData` records in the SO; its adapter owns selection,
-    conversion and caching and can be derived for project-owned data/topologies.
+    keeps plain per-sheet fields in the SO; its adapter owns selection, conversion and caching. A
+    project organises its own data and writes its own provider.
 23. Snapshots carry the real `IPlacementShape`, not a description of it. Covered offsets record one
     orientation, so a shape rebuilt from them cannot be turned afterwards; on a hex grid that used to
     collapse a rolled-back item to a single cell, which places successfully and frees the rest.

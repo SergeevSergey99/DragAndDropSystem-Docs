@@ -55,7 +55,6 @@ namespace UDND.Inventories
             Placement ignoredA,
             Placement ignoredB)
         {
-
             // Geometry only: a placement is just a footprint over covered cells. Stack quantity
             // (count == 1 vs count > 1) is governed by the strategy (GetMaxStackSize) and the
             // transfer strategy, not by placement geometry. See ShapedStacking-Plan.md (C1).

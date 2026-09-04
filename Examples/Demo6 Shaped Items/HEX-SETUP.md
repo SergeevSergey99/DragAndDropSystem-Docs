@@ -25,7 +25,6 @@ size went from 100 to 71, so the 8x8 grid keeps the same proportion inside its s
 | `PlacementSpriteTransform` (draw-time artwork corrections) | `Scripts/Core/Models/PlacementSpriteTransform.cs` |
 |  `PlacementTopologyBase` / `HexGridPlacementTopology` | `Scripts/Inventories/PlacementTopology.cs` |
 | `HexGridLayoutGroup` (hex counterpart of `GridLayoutGroup`) | `Scripts/UI/HexGridLayoutGroup.cs` |
-| Polymorphic per-topology item data | `PlacementFootprintData.cs` |
 | Per-item masks | `FootprintMask.cs` + their drawers in `Editor/` |
 | Hexagon-shaped pointer hit area | `HexSlotAlphaHitArea.cs` |
 | Generated hexagon slot sprite | `HexSlot.png` |
@@ -62,9 +61,9 @@ their columns and staggering must agree.
 `RectShapedItemExampleSO` has Width and Height. Hex inventories derive its footprint through
 their own staggering; no per-lattice data is required for these plain rectangles.
 
-`ComplexShapedItemExampleSO` has a polymorphic **Footprints** list. Its default entries are square
-and hex data records. Each stores a mask: Columns, Rows, occupied cells and artwork corrections.
-New masks cover one cell; author each record when the item should cover more. Click cells in each
+`ComplexShapedItemExampleSO` has one mask per sheet: **Square Footprint** and **Hex Footprint**.
+Each stores Columns, Rows, occupied cells and artwork corrections. New masks cover one cell; author
+both when the item should cover more. Click cells in each
 mask's inspector preview. The hex mask's **Sheet Layout** determines which drawn cells are neighbours.
 It describes the authoring sheet, while the inventory's Offset Layout describes the destination grid.
 
@@ -145,9 +144,9 @@ when the item needs a particular semantic correspondence. The configuration and 
 wrappers forward the override. Converted target shapes are supplied by the placement/preview path.
 
 To add a lattice, provide a serializable `PlacementTopologyBase`, an `IInventoryTopology` runtime
-implementation, a layout and a data-only `PlacementFootprintData` subtype when the item needs custom
-authoring. A project adapter overrides `TryResolveCustomFootprint`, recognizes the destination through
-`InventoryTopologyUtility.TryGet<TTopology>`, and creates the shape. No core registration or string
+implementation, a layout, and — when items need footprints authored for it — data of your own plus an
+adapter that recognizes the destination through `InventoryTopologyUtility.TryGet<TTopology>` and
+builds the shape. No core registration or string
 key is required. A `Fingerprint` must change
 with all geometry settings and should reuse its value while those settings are unchanged. Built-in
 providers cache it by dimensions and, for hex, layout. Inventory cache identity also includes the
