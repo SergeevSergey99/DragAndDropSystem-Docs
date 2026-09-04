@@ -6,14 +6,11 @@ using UnityEngine;
 namespace UDND.Core
 {
     /// <summary>
-    /// Hexagonal footprint authored as a set of axial cell offsets (q, r).
-    /// Axial coordinates are used instead of staggered offset coordinates because only they are
-    /// translation invariant: a footprint may be added to any anchor cell without depending on the
-    /// anchor's row/column parity. <see cref="HexGridTopology"/> converts to and from the staggered
-    /// coordinates the slot indices are laid out in.
-    ///
-    /// Precomputes the six 60-degree rotations, mirroring <see cref="ComplexPlacementShape"/>'s
-    /// 4-step model for square grids.
+    /// Hexagonal footprint authored as axial cell offsets (q, r), because only axial coordinates are
+    /// translation invariant: a footprint adds to any anchor without depending on its row parity.
+    /// <see cref="HexGridTopology"/> converts to and from the staggered coordinates slots are laid
+    /// out in. Precomputes the six 60-degree rotations, mirroring
+    /// <see cref="ComplexPlacementShape"/>'s 4-step model for square grids.
     /// </summary>
     public sealed class HexPlacementShape : IPlacementShape
     {
@@ -49,14 +46,12 @@ namespace UDND.Core
         public static HexPlacementShape One { get; } = new HexPlacementShape(new[] { Vector2Int.zero });
 
         /// <summary>
-        /// Hex footprint to use for an arbitrary placement shape. Anything that is not already a
-        /// hex footprint has its orientation-0 offsets read as
-        /// staggered cells of <paramref name="layout"/> and converted to axial, which turns a WxH
-        /// block into the patch of hexes drawn in the same place.
+        /// Hex footprint for an arbitrary placement shape: anything that is not already hexagonal has
+        /// its orientation-0 offsets read as staggered cells of <paramref name="layout"/> and
+        /// converted to axial, turning a WxH block into the patch of hexes drawn in the same place.
         ///
-        /// The staggering is the target grid's, not the item's: the same asset then covers the cells
-        /// it visually should in an OddRow inventory and in an EvenRow one, instead of being correct
-        /// in whichever of the two it happened to be authored against.
+        /// The staggering is the target grid's, not the item's, so one asset covers the cells it
+        /// visually should in an OddRow inventory and in an EvenRow one alike.
         /// </summary>
         public static HexPlacementShape Resolve(IPlacementShape shape, HexOffsetLayout layout)
         {
@@ -100,12 +95,11 @@ namespace UDND.Core
             if (shape.SupportsOrientation(0))
                 return new HexPlacementShape(ToAxialCells(shape.GetOffsets(0), layout));
 
-            // The shape knows exactly one orientation and it is not 0 — a footprint rebuilt from a
-            // snapshot that predates captured shapes, typically. Those cells came out of a hex
-            // topology and are already axial, so they are turned back to orientation 0 and not
-            // converted again. Reading nothing instead would leave a single cell at the origin, and
-            // unlike an empty footprint that one places successfully, silently freeing every other
-            // cell the item used to cover.
+            // The shape knows exactly one orientation and it is not 0 — typically a footprint rebuilt
+            // from a snapshot that predates captured shapes. Its cells came out of a hex topology and
+            // are already axial, so they are turned back to orientation 0 rather than converted
+            // again. Reading nothing would leave one cell at the origin, which places successfully
+            // and silently frees every other cell the item covered.
             for (int orientation = 1; orientation < OrientationSteps; orientation++)
             {
                 if (!shape.SupportsOrientation(orientation))

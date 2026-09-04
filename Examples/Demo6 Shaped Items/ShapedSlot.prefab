@@ -163,10 +163,10 @@ MonoBehaviour:
   m_GameObject: {fileID: 1576703398997334436}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 96c849087cf8e06408daf92d5943c718, type: 3}
+  m_Script: {fileID: 11500000, guid: 2bbfbd6673c4b53610552d380508e492, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  _threshold: 0.5
+  _offsetLayout: 0
 --- !u!1 &3910513753725939955
 GameObject:
   m_ObjectHideFlags: 0

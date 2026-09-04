@@ -4,17 +4,14 @@ using UnityEngine;
 namespace UDND.Core
 {
     /// <summary>
-    /// Per-edge padding, measured in cells, trimming the box an item's artwork is drawn into.
+    /// Per-edge padding, measured in cells, trimming the box an item's artwork is drawn into. That
+    /// box is the bounding box of the covered slots, whose corners are empty on a staggered grid, so
+    /// artwork often reads better starting from, say, the middle of the leftmost cell — which a left
+    /// padding of <c>0.5</c> says.
     ///
-    /// By default that box is the bounding box of the covered slots, which is taken from the slots'
-    /// outer edges. On a hex grid those edges sit well outside the hexes themselves — the corners of
-    /// the box are empty — so artwork often reads better starting from, say, the middle of the
-    /// leftmost cell. A left padding of <c>0.5</c> says exactly that.
-    ///
-    /// One cell is <c>1</c>, so a value carries over between inventories with different slot sizes.
-    /// Positive trims inward, negative lets the artwork spill outside its cells. The values are
-    /// applied in the sprite's own unrotated frame, before any rotation, which is why they do not
-    /// turn with the orientation the way a screen-space shift would have to.
+    /// One cell is <c>1</c>, so a value carries between inventories with different slot sizes.
+    /// Positive trims inward, negative spills outside. Values apply in the sprite's own unrotated
+    /// frame, so they do not turn with the orientation.
     /// </summary>
     [Serializable]
     public struct PlacementSpritePadding : IEquatable<PlacementSpritePadding>

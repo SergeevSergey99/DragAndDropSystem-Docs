@@ -176,13 +176,10 @@ namespace UDND.UI
             return _coveredSlotsBuffer;
         }
         /// <summary>
-        /// Angle the orientation step alone turns the artwork by. This is the topology's own
-        /// definition of the step — the quantity orientations are projected between topologies by —
-        /// and carries no per-item correction.
-        ///
-        /// Deliberately not what the overlay draws with: see <see cref="GetSpriteTransform"/>, which
-        /// composes this with the footprint's authored artwork corrections. The two answer different
-        /// questions and both stay available.
+        /// Angle the orientation step alone turns the artwork by, with no per-item correction — not
+        /// what the overlay draws with. <see cref="GetSpriteTransform"/> composes this with the
+        /// footprint's authored corrections; both stay available because they answer different
+        /// questions.
         /// </summary>
         public float GetRotation(Placement placement)
             => GetPlacementTopology().GetVisualAngleDegrees(placement.Orientation);

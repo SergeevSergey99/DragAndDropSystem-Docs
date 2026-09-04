@@ -7,16 +7,13 @@ namespace UDND.Inventories
 {
     /// <summary>
     /// The lattice an inventory places on, as an authorable object: it <b>is</b> the
-    /// <see cref="IInventoryTopology"/> the placement pipeline uses, and it carries whatever it needs
-    /// to describe itself — its dimensions included.
+    /// <see cref="IInventoryTopology"/> the placement pipeline uses, and it carries its own settings,
+    /// dimensions included.
     ///
-    /// The inventory holds one of these behind a <c>[SerializeReference]</c> field, so a project adds
-    /// a lattice of its own, including anchor-dependent ones, by deriving here: no enum to
-    /// extend, no factory to register, no settings field to add on the inventory. Everything a
-    /// lattice needs to be configured lives on the lattice.
-    ///
-    /// Subclasses implement two things: how to build the topology from the authored values, and a
-    /// <see cref="Fingerprint"/> that changes whenever those values do.
+    /// The inventory holds one behind a <c>[SerializeReference]</c> field, so a project adds a
+    /// lattice by deriving here — no enum to extend, no factory, no settings field on the inventory.
+    /// Subclasses implement two things: <see cref="CreateTopology"/> and a <see cref="Fingerprint"/>
+    /// that changes whenever the authored values do.
     /// </summary>
     [Serializable]
     public abstract class PlacementTopologyBase : IInventoryTopology, IInventoryTopologyWrapper
@@ -59,15 +56,12 @@ namespace UDND.Inventories
         protected abstract IInventoryTopology CreateTopology();
 
         /// <summary>
-        /// The built topology, rebuilt on demand when the authored values change. Keeping one
-        /// instance matters: every member below forwards to it, and the built-in lattices are structs
-        /// that would otherwise be boxed on each call.
+        /// The built topology, rebuilt when the authored values change and cached in between — the
+        /// built-in lattices are structs that would otherwise be boxed on every call.
         ///
-        /// Public because the placement store holds this directly rather than going through the
-        /// forwarding members: those re-check <see cref="Fingerprint"/> on every geometry query,
-        /// which is a wasted check for an owner that already rebuilds itself when the fingerprint
-        /// changes. Anything else holding it must do the same, or it will keep answering with the
-        /// lattice as it was authored when it asked.
+        /// The placement store holds this directly instead of going through the forwarding members,
+        /// which re-check <see cref="Fingerprint"/> on every geometry query. Anything else that holds
+        /// it must re-read on a fingerprint change, or it keeps answering for the old lattice.
         /// </summary>
         public IInventoryTopology Resolved
         {
@@ -138,10 +132,9 @@ namespace UDND.Inventories
     [Serializable]
     public abstract class GridPlacementTopologyBase : PlacementTopologyBase
     {
-        // Two plain fields rather than a serialized GridTopology: nesting a struct here would draw
-        // the dimensions as a foldout of their own inside the lattice, reading as a separate object
-        // rather than as two of the lattice's own values. GridTopology stays what the placement code
-        // passes around at runtime — it just is not what gets serialized.
+        // Two plain fields rather than a serialized GridTopology, which would draw as a foldout of
+        // its own and read as a separate object instead of two of the lattice's values. GridTopology
+        // is still what the placement code passes around at runtime.
         [SerializeField, Min(1), Tooltip("Cells across. Slots are indexed row-major, so slot i is cell i.")]
         private int _columns = 1;
 

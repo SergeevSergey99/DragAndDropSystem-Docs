@@ -489,12 +489,9 @@ namespace UDND.Core
         /// Converts a visual angle into a step count for a topology whose steps are
         /// <paramref name="degreesPerStep"/> apart.
         ///
-        /// Ties matter here and are common: every quarter turn lands exactly halfway between two
-        /// hex steps, so 90 degrees is 1.5 steps and 270 degrees is 4.5. They are broken upwards,
-        /// always towards the next step, because that is the only rule under which projecting an
-        /// orientation commutes with turning it: a half turn is +2 steps on a square grid and +3 on
-        /// a hex one, and 90 -> 2 then has to imply 270 -> 5. <see cref="Mathf.RoundToInt"/> breaks
-        /// ties towards even instead, which sends 90 to 2 but 270 to 4 and quietly loses a step.
+        /// Ties are common — every quarter turn is half a hex step — and are broken upwards, the only
+        /// rule under which projecting an orientation commutes with turning it: 90 -> 2 forces
+        /// 270 -> 5. <see cref="Mathf.RoundToInt"/> rounds ties to even and would answer 4.
         /// </summary>
         public static int FromVisualAngleDegrees(
             float angleDegrees,

@@ -7,12 +7,10 @@ namespace UDND.Core
     /// <summary>
     /// Bodies a lattice whose cells translate can hand its <see cref="IInventoryTopology"/> members.
     ///
-    /// The interface declares every member and implements none, so that adding one to it stops each
-    /// implementation at compile time rather than letting a wrapper silently answer for itself. The
-    /// shared answers still have to live somewhere, and this is that place: an implementation writes
-    /// a one-line member forwarding here, and the ones that are genuinely one line — projecting a
-    /// footprint at an anchor, turning an angle into a sprite transform — are spelled out in the
-    /// member docs on the interface instead of being wrapped again here.
+    /// The interface implements nothing, so that adding a member to it stops every implementation at
+    /// compile time instead of letting a wrapper silently answer for itself; the shared answers live
+    /// here, one forwarding line each. The two that are genuinely one line — projecting a footprint
+    /// at an anchor, turning an angle into a sprite transform — are spelled out in the member docs.
     /// </summary>
     public static class InventoryTopologyDefaults
     {

@@ -13,9 +13,9 @@ namespace UDND.Inventories
         private readonly HashSet<Placement> _placements = new HashSet<Placement>();
         private readonly IInventoryTopology _topology;
 
-        // Feasibility is asked once per candidate anchor while a drag is hovering, so the projection
-        // it needs is written into one reused list instead of a fresh one per anchor. Only the two
-        // methods below touch it, both of which read it out before anything else can run.
+        // Feasibility is asked once per candidate anchor while a drag hovers, so the projection goes
+        // into one reused list. Only CanPlace and TryPlace touch it, and both read it out before
+        // anything else can run.
         private readonly List<int> _probeBuffer = new List<int>();
 
         public PlacementStore(IInventoryTopology topology)

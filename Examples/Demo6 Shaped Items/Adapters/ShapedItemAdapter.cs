@@ -133,15 +133,13 @@ namespace UDND.Examples.ShapedItems
         }
 
         /// <summary>
-        /// One sheet's built footprint, rebuilt when the sheet is authored differently, so editing an
-        /// item in Play Mode moves the cells it covers.
+        /// One sheet's built footprint, rebuilt when the sheet is authored differently so that
+        /// editing an item in Play Mode moves the cells it covers. Building allocates, so it must
+        /// not happen per access, and the comparison reads the sheet itself rather than a version
+        /// the item would have to maintain.
         ///
-        /// Building allocates a cell list plus the precomputed rotations, so it must not happen per
-        /// access — and what it is compared against is read off the sheet itself, so the item stores
-        /// no version to keep in sync.
-        ///
-        /// Artwork corrections are deliberately not part of that comparison: this object is also the
-        /// shape's <see cref="IPlacementSpriteTransformSource"/> and reads them as they are drawn, so
+        /// Artwork corrections stay out of that comparison: this is also the shape's
+        /// <see cref="IPlacementSpriteTransformSource"/> and reads them as they are drawn, so
         /// changing an angle updates the drawing without rebuilding the footprint.
         /// </summary>
         private sealed class CachedFootprint : IPlacementSpriteTransformSource

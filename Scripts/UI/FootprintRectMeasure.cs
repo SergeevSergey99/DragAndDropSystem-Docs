@@ -6,15 +6,12 @@ using UDND.Slots;
 namespace UDND.UI
 {
     /// <summary>
-    /// Measures how much room a footprint takes on screen by looking at the inventory's real slot
-    /// rects, instead of reading a cell count as if it were a width and a height.
+    /// Measures how much room a footprint takes on screen from the inventory's real slot rects,
+    /// instead of reading a cell count as if it were a width and a height. The two differ wherever
+    /// the lattice staggers, and measuring rects also picks up spacing and the slots' own layout.
     ///
-    /// The two differ wherever the lattice staggers: on a hex grid a pair of cells running
-    /// south-east counts one cell across but spans one and a half of them. Measuring the actual
-    /// rects also picks up spacing and any layout the slots happen to use.
-    ///
-    /// Shared by the placement overlay and the drag visual so both size the same footprint the same
-    /// way — they used to carry separate copies of this that had already drifted apart.
+    /// Shared by the placement overlay and the drag visual, which used to carry copies of this that
+    /// had drifted apart.
     /// </summary>
     internal static class FootprintRectMeasure
     {
