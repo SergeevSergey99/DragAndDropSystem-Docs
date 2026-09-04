@@ -3759,6 +3759,36 @@ namespace UDND.Tests.Inventories
 
                 return result;
             }
+
+            public string ShapeVariantKey => null;
+
+            public PlacementSpriteTransform GetSpriteTransform(IPlacementShape shape, int orientation)
+                => new PlacementSpriteTransform(GetVisualAngleDegrees(orientation));
+
+            public Vector2Int ProjectGrabOffset(Vector2Int offset, IPlacementShape sourceShape,
+                int sourceOrientation, IInventoryTopology sourceTopology,
+                IPlacementShape targetShape, int targetOrientation)
+                => InventoryTopologyDefaults.ProjectGrabOffset(offset, sourceShape, sourceOrientation,
+                    sourceTopology, targetShape, targetOrientation, this);
+
+            public PlacementCells GetPlacementCells(Vector2Int anchorCell,
+                IPlacementShape shape, int orientation)
+                => new PlacementCells(anchorCell, GetPlacementOffsets(shape, orientation));
+
+            public Vector2Int GetGrabOffset(Vector2Int anchorCell, Vector2Int grabbedCell,
+                IPlacementShape shape, int orientation)
+                => InventoryTopologyDefaults.GetGrabOffset(
+                    GetPlacementOffsets(shape, orientation),
+                    GetPlacementCells(anchorCell, shape, orientation),
+                    grabbedCell);
+
+            public bool TryResolveAnchorCell(Vector2Int hoveredCell, Vector2Int grabOffset,
+                IPlacementShape shape, int orientation, out Vector2Int anchorCell)
+                => InventoryTopologyDefaults.TryResolveAnchorCell(hoveredCell, grabOffset, out anchorCell);
+
+            public Vector2Int ProjectRelativeCell(Vector2Int cell, Vector2Int sourceOrigin,
+                IInventoryTopology sourceTopology, Vector2Int targetOrigin)
+                => InventoryTopologyDefaults.ProjectRelativeCell(cell, sourceOrigin, targetOrigin);
         }
     }
 }

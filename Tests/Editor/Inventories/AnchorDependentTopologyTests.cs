@@ -47,6 +47,24 @@ namespace UDND.Tests.CustomTopologies
         public IReadOnlyList<Vector2Int> GetPlacementOffsets(IPlacementShape shape, int orientation)
             => (PlacementShapeUtility.ResolveVariant(shape, ShapeVariantKey) ?? RectPlacementShape.One).GetOffsets(0);
 
+        // Members a lattice only has to spell out, not decide: the shared bodies are correct here
+        // because they are phrased in terms of this topology's own projection.
+        public PlacementSpriteTransform GetSpriteTransform(IPlacementShape shape, int orientation)
+            => new PlacementSpriteTransform(GetVisualAngleDegrees(orientation));
+
+        public Vector2Int ProjectGrabOffset(Vector2Int offset, IPlacementShape sourceShape,
+            int sourceOrientation, IInventoryTopology sourceTopology,
+            IPlacementShape targetShape, int targetOrientation)
+            => InventoryTopologyDefaults.ProjectGrabOffset(offset, sourceShape, sourceOrientation,
+                sourceTopology, targetShape, targetOrientation, this);
+
+        public Vector2Int GetGrabOffset(Vector2Int anchorCell, Vector2Int grabbedCell,
+            IPlacementShape shape, int orientation)
+            => InventoryTopologyDefaults.GetGrabOffset(
+                GetPlacementOffsets(shape, orientation),
+                GetPlacementCells(anchorCell, shape, orientation),
+                grabbedCell);
+
         private static bool IsUp(Vector2Int cell) => ((cell.x + cell.y) & 1) == 0;
 
         private Vector2Int Direction(Vector2Int anchor, int orientation)

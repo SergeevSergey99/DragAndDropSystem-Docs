@@ -4,6 +4,17 @@ using UnityEngine;
 
 namespace UDND.Core
 {
+    /// <summary>
+    /// The cell space an inventory places on: how many cells there are, how a footprint projects
+    /// onto them, and how orientations turn.
+    ///
+    /// Every member is required. A lattice whose cells translate — the rectangular and hex grids
+    /// here, and most of what a project will add — answers the last five with the shared bodies in
+    /// <see cref="InventoryTopologyDefaults"/>, each a single line; the member docs name the one to
+    /// use. Nothing is inherited silently, so adding a member to this interface stops every
+    /// implementation at compile time, wrappers included, instead of leaving one of them quietly
+    /// answering for itself.
+    /// </summary>
     public interface IInventoryTopology
     {
         int CellCount { get; }
@@ -25,9 +36,10 @@ namespace UDND.Core
         /// Deliberately separate from <see cref="GetVisualAngleDegrees"/>, which defines the
         /// orientation step itself and is what orientations are projected between topologies by —
         /// artwork corrections must never leak into that. Only drawing code calls this.
+        ///
+        /// Artwork that needs no correction: <c>new PlacementSpriteTransform(GetVisualAngleDegrees(orientation))</c>.
         /// </summary>
-        PlacementSpriteTransform GetSpriteTransform(IPlacementShape shape, int orientation)
-            => new PlacementSpriteTransform(GetVisualAngleDegrees(orientation));
+        PlacementSpriteTransform GetSpriteTransform(IPlacementShape shape, int orientation);
 
         /// <summary>
         /// Name this topology looks an item's lattice-specific footprint up under, or null to use the
@@ -36,18 +48,18 @@ namespace UDND.Core
         /// A new lattice picks its own key and needs nothing added here; items that want a footprint
         /// drawn for it register one under that key, and every other item falls back to the base.
         /// </summary>
-        string ShapeVariantKey => null;
+        string ShapeVariantKey { get; }
 
         /// <summary>
         /// Maps a grab between two oriented footprints. Unlike RotateOffset, this crosses cell
-        /// coordinate systems and may cross item variants. The default pairs occupied cells in
-        /// orientation-zero order; override to supply a lattice-specific correspondence.
+        /// coordinate systems and may cross item variants.
+        ///
+        /// <see cref="InventoryTopologyDefaults.ProjectGrabOffset"/> pairs occupied cells in
+        /// orientation-zero order; implement it directly to supply a lattice-specific correspondence.
         /// </summary>
         Vector2Int ProjectGrabOffset(Vector2Int offset, IPlacementShape sourceShape,
             int sourceOrientation, IInventoryTopology sourceTopology,
-            IPlacementShape targetShape, int targetOrientation)
-            => PlacementGrabUtility.Project(offset, sourceShape, sourceOrientation, sourceTopology,
-                targetShape, targetOrientation, this);
+            IPlacementShape targetShape, int targetOrientation);
 
         Vector2Int RotateOffset(
             Vector2Int offset,
@@ -69,36 +81,37 @@ namespace UDND.Core
         /// out-of-bounds cells so callers can distinguish clipping from a complete placement.
         /// Return an empty list when this anchor/orientation cannot represent the footprint.
         /// The anchor is an occupied cell. Results must not contain duplicate cells.
+        ///
+        /// Translational lattices: <c>new PlacementCells(anchorCell, GetPlacementOffsets(shape, orientation))</c>.
         /// </summary>
         PlacementCells GetPlacementCells(Vector2Int anchorCell,
-            IPlacementShape shape, int orientation)
-            => new PlacementCells(anchorCell, GetPlacementOffsets(shape, orientation));
+            IPlacementShape shape, int orientation);
 
-        /// <summary>Resolves an occupied inventory cell to its oriented local footprint coordinate.</summary>
+        /// <summary>
+        /// Resolves an occupied inventory cell to its oriented local footprint coordinate.
+        /// <see cref="InventoryTopologyDefaults.GetGrabOffset"/> finds it through this topology's own
+        /// projection, so it stays correct for any lattice that implements the two members above.
+        /// </summary>
         Vector2Int GetGrabOffset(Vector2Int anchorCell, Vector2Int grabbedCell,
-            IPlacementShape shape, int orientation)
-            => PlacementProjectionUtility.GetGrabOffset(this, anchorCell, grabbedCell, shape, orientation);
+            IPlacementShape shape, int orientation);
 
         /// <summary>
         /// Inverse footprint projection. The grab is local to the oriented target footprint.
         /// An out-of-bounds anchor is allowed for clipped rejection previews; occupancy is checked later.
-        /// Non-translational topologies override this together with GetPlacementCells.
+        /// Non-translational topologies implement this together with GetPlacementCells; translational
+        /// ones use <see cref="InventoryTopologyDefaults.TryResolveAnchorCell"/>.
         /// </summary>
         bool TryResolveAnchorCell(Vector2Int hoveredCell, Vector2Int grabOffset,
-            IPlacementShape shape, int orientation, out Vector2Int anchorCell)
-        {
-            anchorCell = hoveredCell - grabOffset;
-            return true;
-        }
+            IPlacementShape shape, int orientation, out Vector2Int anchorCell);
 
         /// <summary>
         /// Maps a relative position between inventories for swap displacement. This is a spatial
-        /// policy hint, not a valid placement guarantee. Override when lattice coordinates cannot
-        /// be translated directly, including when mapping from another topology's cell space.
+        /// policy hint, not a valid placement guarantee. Implement it directly when lattice
+        /// coordinates cannot be translated, including when mapping from another topology's cell
+        /// space; otherwise use <see cref="InventoryTopologyDefaults.ProjectRelativeCell"/>.
         /// </summary>
         Vector2Int ProjectRelativeCell(Vector2Int cell, Vector2Int sourceOrigin,
-            IInventoryTopology sourceTopology, Vector2Int targetOrigin)
-            => targetOrigin + (cell - sourceOrigin);
+            IInventoryTopology sourceTopology, Vector2Int targetOrigin);
     }
 
     public readonly struct SlotTopology : IInventoryTopology, IEquatable<SlotTopology>
@@ -170,6 +183,36 @@ namespace UDND.Core
             IPlacementShape shape,
             int orientation)
             => AnchorOnlyOffsets;
+
+        public string ShapeVariantKey => null;
+
+        public PlacementSpriteTransform GetSpriteTransform(IPlacementShape shape, int orientation)
+            => new PlacementSpriteTransform(GetVisualAngleDegrees(orientation));
+
+        public Vector2Int ProjectGrabOffset(Vector2Int offset, IPlacementShape sourceShape,
+            int sourceOrientation, IInventoryTopology sourceTopology,
+            IPlacementShape targetShape, int targetOrientation)
+            => InventoryTopologyDefaults.ProjectGrabOffset(offset, sourceShape, sourceOrientation,
+                sourceTopology, targetShape, targetOrientation, this);
+
+        public PlacementCells GetPlacementCells(Vector2Int anchorCell,
+            IPlacementShape shape, int orientation)
+            => new PlacementCells(anchorCell, GetPlacementOffsets(shape, orientation));
+
+        public Vector2Int GetGrabOffset(Vector2Int anchorCell, Vector2Int grabbedCell,
+            IPlacementShape shape, int orientation)
+            => InventoryTopologyDefaults.GetGrabOffset(
+                GetPlacementOffsets(shape, orientation),
+                GetPlacementCells(anchorCell, shape, orientation),
+                grabbedCell);
+
+        public bool TryResolveAnchorCell(Vector2Int hoveredCell, Vector2Int grabOffset,
+            IPlacementShape shape, int orientation, out Vector2Int anchorCell)
+            => InventoryTopologyDefaults.TryResolveAnchorCell(hoveredCell, grabOffset, out anchorCell);
+
+        public Vector2Int ProjectRelativeCell(Vector2Int cell, Vector2Int sourceOrigin,
+            IInventoryTopology sourceTopology, Vector2Int targetOrigin)
+            => InventoryTopologyDefaults.ProjectRelativeCell(cell, sourceOrigin, targetOrigin);
 
         public bool Equals(SlotTopology other)
             => CellCount == other.CellCount;
@@ -294,6 +337,31 @@ namespace UDND.Core
 
             return shape.GetOffsets(normalized) ?? Array.Empty<Vector2Int>();
         }
+
+        public Vector2Int ProjectGrabOffset(Vector2Int offset, IPlacementShape sourceShape,
+            int sourceOrientation, IInventoryTopology sourceTopology,
+            IPlacementShape targetShape, int targetOrientation)
+            => InventoryTopologyDefaults.ProjectGrabOffset(offset, sourceShape, sourceOrientation,
+                sourceTopology, targetShape, targetOrientation, this);
+
+        public PlacementCells GetPlacementCells(Vector2Int anchorCell,
+            IPlacementShape shape, int orientation)
+            => new PlacementCells(anchorCell, GetPlacementOffsets(shape, orientation));
+
+        public Vector2Int GetGrabOffset(Vector2Int anchorCell, Vector2Int grabbedCell,
+            IPlacementShape shape, int orientation)
+            => InventoryTopologyDefaults.GetGrabOffset(
+                GetPlacementOffsets(shape, orientation),
+                GetPlacementCells(anchorCell, shape, orientation),
+                grabbedCell);
+
+        public bool TryResolveAnchorCell(Vector2Int hoveredCell, Vector2Int grabOffset,
+            IPlacementShape shape, int orientation, out Vector2Int anchorCell)
+            => InventoryTopologyDefaults.TryResolveAnchorCell(hoveredCell, grabOffset, out anchorCell);
+
+        public Vector2Int ProjectRelativeCell(Vector2Int cell, Vector2Int sourceOrigin,
+            IInventoryTopology sourceTopology, Vector2Int targetOrigin)
+            => InventoryTopologyDefaults.ProjectRelativeCell(cell, sourceOrigin, targetOrigin);
 
         public bool Equals(RectGridTopology other)
             => _grid.Equals(other._grid);

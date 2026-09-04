@@ -43,15 +43,35 @@ coordinate spaces need not have the same geometry.
 | --- | --- |
 | `GetPlacementOffsets(shape, orientation)` | Oriented local footprint coordinates; the first is zero, identifying the occupied anchor. |
 | `GetPlacementCells(anchor, shape, orientation)` | Absolute inventory cells at that particular anchor, in the same order as the local footprint. |
-| `GetGrabOffset(anchor, grabbedCell, shape, orientation)` | Local coordinate of the grabbed occupied cell. The default finds the matching cell in the projection. |
+| `GetGrabOffset(anchor, grabbedCell, shape, orientation)` | Local coordinate of the grabbed occupied cell. `InventoryTopologyDefaults.GetGrabOffset` finds it in the projection. |
 | `TryResolveAnchorCell(hoveredCell, grabOffset, shape, orientation, out anchor)` | Inverse projection: find the anchor that places the grabbed local cell under the pointer. |
 | `RotateOffset` | Rotate a local footprint coordinate, without interpreting it as an inventory displacement. |
-| `ProjectGrabOffset` | Map a local grabbed cell between item variants/topologies. The default uses relative canonical cell order. |
+| `ProjectGrabOffset` | Map a local grabbed cell between item variants/topologies. `InventoryTopologyDefaults.ProjectGrabOffset` uses relative canonical cell order. |
 | `ProjectRelativeCell(cell, sourceOrigin, sourceTopology, targetOrigin)` | Map relative positions for swap displacement into the receiving lattice. |
 
-Rectangular and axial hex grids use the default projection: add the local offsets to the anchor.
-For triangles, select offsets according to the anchor's facing and the item's orientation. Implement
-the inverse alongside that projection; the default subtraction only describes a translational grid.
+## Every member is required
+
+`IInventoryTopology` declares each of these and implements none. There are no default interface
+members: a lattice that leaves one out does not compile, which is deliberate — a member added to the
+interface later must stop every implementation, wrappers included, rather than leave one of them
+quietly answering with an inherited body while a project's own lattice is asked properly.
+
+The bodies a lattice whose cells translate can reuse live in `InventoryTopologyDefaults`, one line
+per member:
+
+```csharp
+public Vector2Int ProjectRelativeCell(Vector2Int cell, Vector2Int sourceOrigin,
+    IInventoryTopology sourceTopology, Vector2Int targetOrigin)
+    => InventoryTopologyDefaults.ProjectRelativeCell(cell, sourceOrigin, targetOrigin);
+```
+
+`GetPlacementCells` and `GetSpriteTransform` are shorter still and are written out directly:
+`new PlacementCells(anchorCell, GetPlacementOffsets(shape, orientation))` and
+`new PlacementSpriteTransform(GetVisualAngleDegrees(orientation))`.
+
+Rectangular and axial hex grids use exactly those: add the local offsets to the anchor. For
+triangles, select offsets according to the anchor's facing and the item's orientation. Implement the
+inverse alongside that projection; the shared subtraction only describes a translational grid.
 
 ## Projection result
 

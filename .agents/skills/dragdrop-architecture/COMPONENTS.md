@@ -110,10 +110,13 @@ Built-in topologies:
 - `HexGridTopology`
 - `SlotCountLimitedTopology`
 
-Custom topologies implement the same interface. Members added for non-translational lattices
-(`GetPlacementCells`, `GetGrabOffset`, `TryResolveAnchorCell`, `ProjectGrabOffset`,
-`ProjectRelativeCell`, `GetSpriteTransform`, `ShapeVariantKey`) are default interface members, so an
-existing implementation keeps compiling and gets translational behavior.
+Custom topologies implement the same interface. Every member is required: the interface declares
+and implements nothing, so adding a member to it stops each implementation at compile time —
+wrappers like `SlotCountLimitedTopology` included — instead of letting one of them silently answer
+for itself with an inherited body. The shared answers for a lattice whose cells translate live in
+`InventoryTopologyDefaults` (`GetGrabOffset`, `ProjectGrabOffset`, `TryResolveAnchorCell`,
+`ProjectRelativeCell`); `GetPlacementCells` and `GetSpriteTransform` are a line each and are spelled
+out in the interface's member docs. Do not reintroduce default interface members here.
 
 ## Authoring the lattice
 

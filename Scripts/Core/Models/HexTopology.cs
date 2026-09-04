@@ -328,6 +328,34 @@ namespace UDND.Core
             return HexPlacementShape.Resolve(hexShape, _layout).GetOffsets(normalized);
         }
 
+        // Axial coordinates translate: a footprint is added to the anchor cell whatever the row
+        // stagger does, which is the whole reason the cell space is axial and not staggered. So the
+        // projection members below are the shared translational ones.
+        public Vector2Int ProjectGrabOffset(Vector2Int offset, IPlacementShape sourceShape,
+            int sourceOrientation, IInventoryTopology sourceTopology,
+            IPlacementShape targetShape, int targetOrientation)
+            => InventoryTopologyDefaults.ProjectGrabOffset(offset, sourceShape, sourceOrientation,
+                sourceTopology, targetShape, targetOrientation, this);
+
+        public PlacementCells GetPlacementCells(Vector2Int anchorCell,
+            IPlacementShape shape, int orientation)
+            => new PlacementCells(anchorCell, GetPlacementOffsets(shape, orientation));
+
+        public Vector2Int GetGrabOffset(Vector2Int anchorCell, Vector2Int grabbedCell,
+            IPlacementShape shape, int orientation)
+            => InventoryTopologyDefaults.GetGrabOffset(
+                GetPlacementOffsets(shape, orientation),
+                GetPlacementCells(anchorCell, shape, orientation),
+                grabbedCell);
+
+        public bool TryResolveAnchorCell(Vector2Int hoveredCell, Vector2Int grabOffset,
+            IPlacementShape shape, int orientation, out Vector2Int anchorCell)
+            => InventoryTopologyDefaults.TryResolveAnchorCell(hoveredCell, grabOffset, out anchorCell);
+
+        public Vector2Int ProjectRelativeCell(Vector2Int cell, Vector2Int sourceOrigin,
+            IInventoryTopology sourceTopology, Vector2Int targetOrigin)
+            => InventoryTopologyDefaults.ProjectRelativeCell(cell, sourceOrigin, targetOrigin);
+
         public bool Equals(HexGridTopology other)
             => _grid.Equals(other._grid) && _layout == other._layout;
 

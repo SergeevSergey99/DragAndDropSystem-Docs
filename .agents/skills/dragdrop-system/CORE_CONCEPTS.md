@@ -234,12 +234,13 @@ Layout components such as `FreeFormSlotLayout` do not mutate stacks. They react 
 `IInventoryTopology.ProjectGrabOffset`. Pass the converted shape when resolving a target-domain
 preview or placement; the entry still retains its source placement for rollback.
 
-The default implementation (`PlacementGrabUtility`) unrotates the source grab, finds its ordinal
-among source orientation-zero occupied cells, maps the relative ordinal to the target footprint,
-and rotates the selected target cell. Equal cell counts give a bijection; different counts give a
-deterministic occupied-cell fallback, not a guarantee of identical pixel position. Runtime topology
-implementations can override the method. `PlacementTopologyBase` and `SlotCountLimitedTopology`
-forward it, preserving custom behavior through the wrappers.
+The shared body (`InventoryTopologyDefaults.ProjectGrabOffset`, which the built-in lattices forward
+to) unrotates the source grab, finds its ordinal among source orientation-zero occupied cells, maps
+the relative ordinal to the target footprint, and rotates the selected target cell. Equal cell counts
+give a bijection; different counts give a deterministic occupied-cell fallback, not a guarantee of
+identical pixel position. A lattice needing a semantic mapping implements the member itself.
+`PlacementTopologyBase` and `SlotCountLimitedTopology` forward it, preserving custom behavior through
+the wrappers.
 
 Local footprint coordinates from `GetPlacementOffsets` identify cells within the item. Occupancy
 uses `GetPlacementCells(anchor, shape, orientation)` instead: its absolute cells may depend on the
