@@ -129,6 +129,36 @@ namespace UDND.Core
         }
 
         /// <summary>
+        /// Whether a point falls inside the hexagon inscribed in <paramref name="rect"/>, both given
+        /// in the same space. Used for pointer hit areas at runtime and for the cell sheet in the
+        /// item editors, so a click lands on the cell it looks like it lands on in both.
+        ///
+        /// The test is symmetric around the rect's centre, so it does not care which way that space
+        /// has Y pointing.
+        /// </summary>
+        public static bool ContainsPoint(Rect rect, HexOffsetLayout layout, Vector2 point)
+        {
+            if (rect.width <= 0f || rect.height <= 0f)
+                return false;
+
+            float x = Mathf.Abs(point.x - rect.center.x) / (rect.width * 0.5f);
+            float y = Mathf.Abs(point.y - rect.center.y) / (rect.height * 0.5f);
+            return IsInsideNormalizedHex(x, y, IsPointyTop(layout));
+        }
+
+        /// <summary>
+        /// Hexagon coverage in normalized coordinates: absolute distances from the centre, where 1 is
+        /// the edge of the bounding box. The slanted edge runs from (1, 0.5) to (0, 1) for a
+        /// pointy-top hexagon, and the other way round for a flat-top one.
+        /// </summary>
+        public static bool IsInsideNormalizedHex(float x, float y, bool pointyTop)
+        {
+            return pointyTop
+                ? x <= 1f && y <= 1f - x * 0.5f
+                : y <= 1f && x <= 1f - y * 0.5f;
+        }
+
+        /// <summary>
         /// Total size covered by a columns x rows hex grid, including the half-cell stagger.
         /// </summary>
         public static Vector2 GetGridSize(

@@ -1909,11 +1909,15 @@ namespace UDND.Inventories
             if (outer == null || outer.Count == 0)
                 return false;
 
+            // One buffer for the whole scan: every anchor of the incoming footprint is tried, and a
+            // list per anchor would allocate once per cell of an item that is merely being tested.
+            var cells = new List<int>();
             foreach (int anchor in outer)
             {
-                var cells = PlacementCellUtility.GetCoveredIndices(anchor, inner, orientation,
-                    topology, PlacementBoundsMode.RequireAllInBounds);
-                if (cells.Count == 0 || cells.Count > outer.Count)
+                if (!PlacementCellUtility.TryGetCoveredIndices(anchor, inner, orientation,
+                        topology, PlacementBoundsMode.RequireAllInBounds, cells))
+                    continue;
+                if (cells.Count > outer.Count)
                     continue;
                 bool contained = true;
                 for (int j = 0; j < cells.Count; j++)

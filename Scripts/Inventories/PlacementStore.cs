@@ -13,6 +13,11 @@ namespace UDND.Inventories
         private readonly HashSet<Placement> _placements = new HashSet<Placement>();
         private readonly IInventoryTopology _topology;
 
+        // Feasibility is asked once per candidate anchor while a drag is hovering, so the projection
+        // it needs is written into one reused list instead of a fresh one per anchor. Only the two
+        // methods below touch it, both of which read it out before anything else can run.
+        private readonly List<int> _probeBuffer = new List<int>();
+
         public PlacementStore(IInventoryTopology topology)
         {
             _topology = topology ?? new SlotTopology(0);
@@ -44,17 +49,18 @@ namespace UDND.Inventories
             // (count == 1 vs count > 1) is governed by the strategy (GetMaxStackSize) and the
             // transfer strategy, not by placement geometry. See ShapedStacking-Plan.md (C1).
 
-            var coveredIndices = GetCoveredIndices(
-                request.AnchorIndex,
-                request.Shape,
-                request.Orientation,
-                PlacementBoundsMode.RequireAllInBounds);
-            if (coveredIndices == null || coveredIndices.Count == 0)
+            if (!PlacementCellUtility.TryGetCoveredIndices(
+                    request.AnchorIndex,
+                    request.Shape,
+                    request.Orientation,
+                    Topology,
+                    PlacementBoundsMode.RequireAllInBounds,
+                    _probeBuffer))
                 return false;
 
-            for (int i = 0; i < coveredIndices.Count; i++)
+            for (int i = 0; i < _probeBuffer.Count; i++)
             {
-                if (_cellToPlacement.TryGetValue(coveredIndices[i], out var existing) &&
+                if (_cellToPlacement.TryGetValue(_probeBuffer[i], out var existing) &&
                     !ReferenceEquals(existing, ignoredA) &&
                     !ReferenceEquals(existing, ignoredB))
                     return false;
@@ -70,14 +76,19 @@ namespace UDND.Inventories
                 return false;
 
             var orientation = Topology.NormalizeOrientation(request.Orientation);
-            var coveredIndices = GetCoveredIndices(
-                request.AnchorIndex,
-                request.Shape,
-                orientation,
-                PlacementBoundsMode.RequireAllInBounds);
-            if (coveredIndices == null || coveredIndices.Count == 0)
+
+            // Reuses the probe buffer CanPlace just filled; Placement copies both lists it is given,
+            // so nothing outside this method ends up holding it.
+            if (!PlacementCellUtility.TryGetCoveredIndices(
+                    request.AnchorIndex,
+                    request.Shape,
+                    orientation,
+                    Topology,
+                    PlacementBoundsMode.RequireAllInBounds,
+                    _probeBuffer))
                 return false;
 
+            var coveredIndices = _probeBuffer;
             var coveredOffsets = GetCoveredOffsets(request.AnchorIndex, coveredIndices);
             placement = new Placement(
                 Topology.ToCell(request.AnchorIndex),

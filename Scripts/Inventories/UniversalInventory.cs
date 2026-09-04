@@ -877,10 +877,18 @@ namespace UDND.Inventories
                 EnsurePlacementStore);
         }
 
+        /// <summary>
+        /// The topology a placement store runs on. It is built from the lattice's resolved geometry
+        /// rather than from the lattice object itself: the object re-checks its fingerprint on every
+        /// geometry query so that it can rebuild after an inspector edit, and the store already
+        /// rebuilds for the same reason — <see cref="EnsurePlacementStore"/> compares the same
+        /// fingerprint before reusing it. Holding the resolved topology keeps one of those checks,
+        /// not both, on the path a probe walks for every candidate anchor.
+        /// </summary>
         private IInventoryTopology CreatePlacementTopology()
         {
             return _useGridTopology
-                ? new SlotCountLimitedTopology(PlacementTopology, () => _slots?.Count ?? 0)
+                ? new SlotCountLimitedTopology(PlacementTopology.Resolved, () => _slots?.Count ?? 0)
                 : (IInventoryTopology)new SlotTopology(() => _slots?.Count ?? 0);
         }
 
@@ -888,7 +896,7 @@ namespace UDND.Inventories
         {
             slotCount = Mathf.Max(0, slotCount);
             return _useGridTopology
-                ? new SlotCountLimitedTopology(PlacementTopology, slotCount)
+                ? new SlotCountLimitedTopology(PlacementTopology.Resolved, slotCount)
                 : (IInventoryTopology)new SlotTopology(slotCount);
         }
 

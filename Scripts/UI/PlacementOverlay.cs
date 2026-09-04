@@ -209,6 +209,12 @@ namespace UDND.UI
             Placement placement,
             RectTransform root)
         {
+            // An unrotated placement already spans its orientation-0 cells, and the bounds handed in
+            // were measured from exactly those slots. Re-measuring would walk the same rects again
+            // for every item on the grid, on every refresh, to arrive at the number above.
+            if (GetPlacementTopology().NormalizeOrientation(placement.Orientation) == 0)
+                return rotatedBoundsSize;
+
             if (FootprintRectMeasure.TryMeasure(
                     _inventory as IPlacementInventory,
                     placement.Shape,

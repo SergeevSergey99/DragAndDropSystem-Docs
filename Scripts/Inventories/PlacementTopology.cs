@@ -62,8 +62,14 @@ namespace UDND.Inventories
         /// The built topology, rebuilt on demand when the authored values change. Keeping one
         /// instance matters: every member below forwards to it, and the built-in lattices are structs
         /// that would otherwise be boxed on each call.
+        ///
+        /// Public because the placement store holds this directly rather than going through the
+        /// forwarding members: those re-check <see cref="Fingerprint"/> on every geometry query,
+        /// which is a wasted check for an owner that already rebuilds itself when the fingerprint
+        /// changes. Anything else holding it must do the same, or it will keep answering with the
+        /// lattice as it was authored when it asked.
         /// </summary>
-        protected IInventoryTopology Resolved
+        public IInventoryTopology Resolved
         {
             get
             {

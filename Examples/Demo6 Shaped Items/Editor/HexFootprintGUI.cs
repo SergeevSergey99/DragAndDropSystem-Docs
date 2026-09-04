@@ -27,14 +27,7 @@ namespace UDND.Examples.ShapedItems.Editor
 
         /// <summary>Whether a GUI-space point falls inside the hexagon inscribed in <paramref name="rect"/>.</summary>
         public static bool ContainsPoint(Rect rect, HexOffsetLayout layout, Vector2 point)
-        {
-            if (rect.width <= 0f || rect.height <= 0f)
-                return false;
-
-            float x = Mathf.Abs(point.x - rect.center.x) / (rect.width * 0.5f);
-            float y = Mathf.Abs(point.y - rect.center.y) / (rect.height * 0.5f);
-            return IsInsideNormalizedHex(x, y, HexCoordinateUtility.IsPointyTop(layout));
-        }
+            => HexCoordinateUtility.ContainsPoint(rect, layout, point);
 
         public static void DrawSprite(Rect rect, Sprite sprite)
         {
@@ -159,15 +152,7 @@ namespace UDND.Examples.ShapedItems.Editor
             return inside / (float)(SamplesPerAxis * SamplesPerAxis);
         }
 
-        /// <summary>
-        /// Coordinates are absolute distances from the centre, normalized so 1 is the edge of the
-        /// bounding box. The slanted edge runs from (1, 0.5) to (0, 1) for a pointy-top hexagon.
-        /// </summary>
         private static bool IsInsideNormalizedHex(float x, float y, bool pointyTop)
-        {
-            return pointyTop
-                ? x <= 1f && y <= 1f - x * 0.5f
-                : y <= 1f && x <= 1f - y * 0.5f;
-        }
+            => HexCoordinateUtility.IsInsideNormalizedHex(x, y, pointyTop);
     }
 }
