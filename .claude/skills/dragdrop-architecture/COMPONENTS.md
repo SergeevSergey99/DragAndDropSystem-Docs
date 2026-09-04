@@ -115,8 +115,9 @@ and implements nothing, so adding a member to it stops each implementation at co
 wrappers like `SlotCountLimitedTopology` included — instead of letting one of them silently answer
 for itself with an inherited body. The shared answers for a lattice whose cells translate live in
 `InventoryTopologyDefaults` (`GetGrabOffset`, `ProjectGrabOffset`, `TryResolveAnchorCell`,
-`ProjectRelativeCell`); `GetPlacementCells` and `GetSpriteTransform` are a line each and are spelled
-out in the interface's member docs. Do not reintroduce default interface members here.
+`ProjectRelativeCell`); `GetPlacementCells` is a line and is spelled out in the interface's member
+docs. Artwork correction belongs to the selected item shape and drawing code composes it through
+`PlacementShapeUtility.GetSpriteTransform`. Do not reintroduce default interface members here.
 
 ## Authoring the lattice
 

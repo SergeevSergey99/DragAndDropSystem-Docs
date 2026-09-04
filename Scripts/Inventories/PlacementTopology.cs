@@ -19,7 +19,7 @@ namespace UDND.Inventories
     /// <see cref="Fingerprint"/> that changes whenever those values do.
     /// </summary>
     [Serializable]
-    public abstract class PlacementTopologyBase : IInventoryTopology
+    public abstract class PlacementTopologyBase : IInventoryTopology, IInventoryTopologyWrapper
     {
         [NonSerialized] private IInventoryTopology _resolved;
         [NonSerialized] private string _resolvedFingerprint;
@@ -86,7 +86,7 @@ namespace UDND.Inventories
 
         public int CellCount => Resolved.CellCount;
         public int OrientationCount => Resolved.OrientationCount;
-        public string ShapeVariantKey => Resolved.ShapeVariantKey;
+        public IInventoryTopology InnerTopology => Resolved;
 
         public bool Contains(Vector2Int cell) => Resolved.Contains(cell);
         public bool TryToIndex(Vector2Int cell, out int index) => Resolved.TryToIndex(cell, out index);
@@ -98,9 +98,6 @@ namespace UDND.Inventories
 
         public int GetOrientationForVisualAngleDegrees(float angle)
             => Resolved.GetOrientationForVisualAngleDegrees(angle);
-
-        public PlacementSpriteTransform GetSpriteTransform(IPlacementShape shape, int orientation)
-            => Resolved.GetSpriteTransform(shape, orientation);
 
         public Vector2Int ProjectGrabOffset(Vector2Int offset, IPlacementShape sourceShape,
             int sourceOrientation, IInventoryTopology sourceTopology,

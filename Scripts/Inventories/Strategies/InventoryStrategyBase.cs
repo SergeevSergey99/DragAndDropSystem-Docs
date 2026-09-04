@@ -113,7 +113,9 @@ namespace UDND.Inventories
                     request))
                 yield break;
 
-            var shape = InventoryPlacementGeometry.ResolveTargetShape(request);
+            var shape = InventoryPlacementGeometry.ResolveTargetShape(
+                geometry.Inventory,
+                request);
             var orientation = InventoryPlacementGeometry.ResolveTargetOrientation(
                 geometry.Inventory,
                 request);
@@ -153,7 +155,9 @@ namespace UDND.Inventories
                 !geometry.TryResolveAnchor(targetBaseSlot, request, out var anchor))
                 return false;
 
-            var shape = InventoryPlacementGeometry.ResolveTargetShape(request);
+            var shape = InventoryPlacementGeometry.ResolveTargetShape(
+                geometry.Inventory,
+                request);
             var orientation = InventoryPlacementGeometry.ResolveTargetOrientation(
                 geometry.Inventory,
                 request);

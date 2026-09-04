@@ -187,7 +187,19 @@ namespace UDND.UI
                 entry.OrientationTopology,
                 entry.Orientation,
                 targetInventory.Topology);
-            return entry.WithOrientation(orientation, targetInventory.Topology);
+            if (!TransferItemConversionUtility.TryResolveTargetItem(
+                    entry.SourceInventory,
+                    context.TargetInventory,
+                    entry.Stack.PrimaryAdapter,
+                    context.ConversionSession,
+                    out var targetItem))
+                return entry.WithOrientation(orientation, targetInventory.Topology);
+
+            var targetShape = PlacementShapeUtility.Resolve(
+                targetItem,
+                targetInventory.Topology,
+                entry.Shape);
+            return entry.WithOrientation(orientation, targetInventory.Topology, targetShape);
         }
 
         private void HandleDragFinished(DragContext _)

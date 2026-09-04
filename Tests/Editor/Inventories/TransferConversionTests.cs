@@ -452,6 +452,7 @@ namespace UDND.Tests.Inventories
             public Sprite Icon => null;
             public int Width { get; }
             public IPlacementShape PlacementShape { get; }
+            public IPlacementShape GetPlacementShape(IInventoryTopology targetTopology) => PlacementShape;
         }
 
         /// <summary>Widens an arriving one-cell item to three cells; outgoing items are untouched.</summary>

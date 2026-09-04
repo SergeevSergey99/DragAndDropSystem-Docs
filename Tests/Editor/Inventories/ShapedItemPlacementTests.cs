@@ -748,8 +748,9 @@ namespace UDND.Tests.Inventories
         public void PlacementShapeUtility_Resolve_UsesShapeProvider()
         {
             var adapter = new ShapeAdapter("hybrid", 3, 1);
+            var topology = new RectGridTopology(4, 4);
 
-            var shape = PlacementShapeUtility.Resolve(adapter);
+            var shape = PlacementShapeUtility.Resolve(adapter, topology);
 
             Assert.AreSame(adapter.PlacementShape, shape);
             Assert.AreEqual(new Vector2Int(3, 1), PlacementShapeUtility.GetBoundingSize(shape, 0));
@@ -760,10 +761,24 @@ namespace UDND.Tests.Inventories
         {
             var adapter = new FakeItemAdapter("bag");
 
-            var shape = PlacementShapeUtility.Resolve(adapter);
+            var shape = PlacementShapeUtility.Resolve(adapter, new SlotTopology(1));
 
             Assert.IsInstanceOf<RectPlacementShape>(shape);
             Assert.AreEqual(Vector2Int.one, PlacementShapeUtility.GetBoundingSize(shape, 0));
+        }
+
+        [Test]
+        public void PlacementStore_TryPlaceResolvesTopologyAwareProviderOnce()
+        {
+            var adapter = new CountingShapeAdapter();
+            var store = new PlacementStore(new RectGridTopology(4, 1));
+
+            Assert.IsTrue(store.TryPlace(
+                new PlacementRequest(ItemStackBuilder.Of(adapter), 0),
+                out var placement));
+
+            Assert.AreEqual(1, adapter.ResolveCount);
+            Assert.AreEqual(2, placement.CoveredIndices.Count);
         }
 
         [Test]
@@ -3661,6 +3676,21 @@ namespace UDND.Tests.Inventories
             public string DisplayName { get; }
             public Sprite Icon => null;
             public IPlacementShape PlacementShape { get; }
+            public IPlacementShape GetPlacementShape(IInventoryTopology targetTopology) => PlacementShape;
+        }
+
+        private sealed class CountingShapeAdapter : IItemAdapter, IItemPlacementShapeProvider
+        {
+            public string ItemId => "counting-shape";
+            public string DisplayName => ItemId;
+            public Sprite Icon => null;
+            public int ResolveCount { get; private set; }
+
+            public IPlacementShape GetPlacementShape(IInventoryTopology targetTopology)
+            {
+                ResolveCount++;
+                return new RectPlacementShape(2, 1);
+            }
         }
 
         private sealed class TestPlacementShape : IPlacementShape
@@ -3759,11 +3789,6 @@ namespace UDND.Tests.Inventories
 
                 return result;
             }
-
-            public string ShapeVariantKey => null;
-
-            public PlacementSpriteTransform GetSpriteTransform(IPlacementShape shape, int orientation)
-                => new PlacementSpriteTransform(GetVisualAngleDegrees(orientation));
 
             public Vector2Int ProjectGrabOffset(Vector2Int offset, IPlacementShape sourceShape,
                 int sourceOrientation, IInventoryTopology sourceTopology,

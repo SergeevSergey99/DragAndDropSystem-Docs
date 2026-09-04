@@ -32,7 +32,8 @@ namespace UDND.Core
             Placement sourcePlacement = null,
             Vector2Int? grabOffset = null,
             int? orientation = null,
-            IInventoryTopology orientationTopology = null)
+            IInventoryTopology orientationTopology = null,
+            IPlacementShape shape = null)
         {
             Stack = stack;
             SourceBaseSlot = sourceBaseSlot;
@@ -44,15 +45,18 @@ namespace UDND.Core
                 sourceStore.TryGetPlacementAt(sourceBaseSlot, out var resolvedPlacement))
                 SourcePlacement = resolvedPlacement;
 
-            // The placement wins: it records the footprint the item was actually committed with, and
+            // An explicit projected shape wins. Otherwise the placement records the footprint the
+            // item was actually committed with, and
             // the drag has to stay consistent with the cells the source still occupies. An adapter
             // whose authored footprint changed mid-session would otherwise hand the drag a shape
             // that disagrees with the recorded anchor and covered cells.
             // Live authoring is served without this: artwork corrections are read from the item on
             // every draw (IPlacementSpriteTransformSource), and a changed footprint takes effect on
             // the next placement.
-            Shape = SourcePlacement?.Shape ?? PlacementShapeUtility.Resolve(stack?.PrimaryAdapter);
             OrientationTopology = orientationTopology ?? ResolveOrientationTopology(sourceStore);
+            Shape = shape ?? SourcePlacement?.Shape ?? PlacementShapeUtility.Resolve(
+                stack?.PrimaryAdapter,
+                OrientationTopology);
             var sourceOrientation = OrientationTopology.NormalizeOrientation(
                 SourcePlacement?.Orientation ?? 0);
             Orientation = OrientationTopology.NormalizeOrientation(orientation ?? sourceOrientation);
@@ -89,7 +93,8 @@ namespace UDND.Core
                 topology.ProjectGrabOffset(GrabOffset, Shape, Orientation, OrientationTopology,
                     targetShape ?? Shape, normalizedOrientation),
                 normalizedOrientation,
-                topology);
+                topology,
+                targetShape);
         }
 
         private static IInventoryTopology ResolveOrientationTopology(IInventory inventory)

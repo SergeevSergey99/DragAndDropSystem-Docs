@@ -20,7 +20,7 @@ namespace UDND.Inventories
             TargetBaseSlot = targetBaseSlot;
             DragContext = dragContext;
             Entry = entry;
-            Shape = shape ?? PlacementShapeUtility.Resolve(targetItemAdapter);
+            Shape = shape ?? PlacementShapeUtility.Resolve(targetItemAdapter, targetInventory?.Topology);
             Orientation = orientation;
             TargetItemAdapter = targetItemAdapter;
         }

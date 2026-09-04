@@ -1,8 +1,8 @@
 ---
-Last Updated: 2026-05-26
+Last Updated: 2026-09-04
 ---
 
-# Placement Shape Refactor Plan
+# Placement Shape Refactor Record
 
 ## Scope
 
@@ -35,7 +35,7 @@ public interface IPlacementShape
 
 public interface IItemPlacementShapeProvider
 {
-    IPlacementShape PlacementShape { get; }
+    IPlacementShape GetPlacementShape(IInventoryTopology targetTopology);
 }
 ```
 
@@ -55,13 +55,14 @@ Use `PlacementShapeUtility.GetBoundingSize(shape, orientation)` so non-rectangul
 
 Resolution order:
 
-1. `IItemPlacementShapeProvider.PlacementShape`
-2. `RectPlacementShape.One`
+1. `IItemPlacementShapeProvider.GetPlacementShape(targetTopology)`
+2. the caller's committed/source shape, when one exists
+3. `RectPlacementShape.One`
 
 ## Snapshot Rule
 
-`PlacementSnapshot` must not store `IPlacementShape` references.
-Snapshots should store POCO/runtime-safe data:
+Runtime snapshots retain the committed `IPlacementShape` so restored placements keep their
+topology-specific rotation behavior. They also store:
 
 - anchor index
 - orientation
@@ -86,7 +87,7 @@ Snapshots should store POCO/runtime-safe data:
 
 ```text
 ItemAdapter
-  -> IItemPlacementShapeProvider.PlacementShape
+  -> IItemPlacementShapeProvider.GetPlacementShape(targetTopology)
         |
         v
 PlacementRequest(shape, anchor, orientation)

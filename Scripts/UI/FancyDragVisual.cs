@@ -55,8 +55,8 @@ namespace UDND.UI
 
             // Only the angle applies here, feeding the sway animation below: this visual draws at a
             // fixed prefab size, so insets measured in cells have nothing to bite on.
-            _orientationAngle = entry.OrientationTopology
-                .GetSpriteTransform(entry.Shape, entry.Orientation)
+            _orientationAngle = PlacementShapeUtility
+                .GetSpriteTransform(entry.OrientationTopology, entry.Shape, entry.Orientation)
                 .AngleDegrees;
 
             if (_glowEffect != null)

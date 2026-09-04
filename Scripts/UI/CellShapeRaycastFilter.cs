@@ -15,8 +15,9 @@ namespace UDND.UI
     /// The test is geometric, so it needs nothing from the sprite: no Read/Write texture, no alpha
     /// threshold, and no dependency on how the cell artwork was drawn.
     ///
-    /// <b>Usage:</b> put it on the same object as the slot's <see cref="UnityEngine.UI.Graphic"/>,
-    /// or on any parent of it up to the canvas — uGUI consults every filter along that chain.
+    /// <b>Usage:</b> put it on the same object and <see cref="RectTransform"/> as the slot's
+    /// <see cref="UnityEngine.UI.Graphic"/>. A parent has different bounds and would test the shape
+    /// of that parent rather than the individual cell.
     /// </summary>
     [RequireComponent(typeof(RectTransform))]
     [DisallowMultipleComponent]

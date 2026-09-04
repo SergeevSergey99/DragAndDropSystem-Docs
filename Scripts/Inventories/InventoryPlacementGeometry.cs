@@ -23,13 +23,19 @@ namespace UDND.Inventories
         public Placement GetPlacementAt(BaseSlot slot)
             => _placementInventory?.GetPlacementAt(slot);
 
-        internal static IPlacementShape ResolveTargetShape(InventoryAcceptanceRequest request)
+        internal static IPlacementShape ResolveTargetShape(
+            IInventory targetInventory,
+            InventoryAcceptanceRequest request)
         {
             if (request == null)
                 return null;
 
-            return PlacementShapeUtility.Resolve(request.ItemAdapter)
-                ?? request.SourceEntry?.Shape;
+            var topology = (targetInventory as IPlacementInventory)?.Topology
+                ?? new SlotTopology(targetInventory?.SlotCount ?? 0);
+            return PlacementShapeUtility.Resolve(
+                request.ItemAdapter,
+                topology,
+                request.SourceEntry?.Shape);
         }
 
         internal static int ResolveTargetOrientation(
@@ -58,11 +64,11 @@ namespace UDND.Inventories
             if (request?.SourceEntry is DragEntry entry &&
                 _placementInventory is IShapedDragTargetResolver resolver &&
                 !PlacementShapeUtility.IsSingleCell(
-                    ResolveTargetShape(request),
+                    ResolveTargetShape(Inventory, request),
                     ResolveTargetOrientation(Inventory, request),
                     _placementInventory.Topology))
             {
-                var targetShape = ResolveTargetShape(request);
+                var targetShape = ResolveTargetShape(Inventory, request);
                 int targetOrientation = ResolveTargetOrientation(Inventory, request);
                 var targetEntry = entry.WithOrientation(
                     targetOrientation,

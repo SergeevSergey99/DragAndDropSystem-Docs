@@ -45,13 +45,24 @@ namespace UDND.Inventories
             if (request.Stack == null || request.Stack.IsEmpty)
                 return false;
 
+            var shape = ResolveShape(request);
+            return CanPlace(request, shape, ignoredA, ignoredB);
+        }
+
+        private bool CanPlace(
+            PlacementRequest request,
+            IPlacementShape shape,
+            Placement ignoredA,
+            Placement ignoredB)
+        {
+
             // Geometry only: a placement is just a footprint over covered cells. Stack quantity
             // (count == 1 vs count > 1) is governed by the strategy (GetMaxStackSize) and the
             // transfer strategy, not by placement geometry. See ShapedStacking-Plan.md (C1).
 
             if (!PlacementCellUtility.TryGetCoveredIndices(
                     request.AnchorIndex,
-                    request.Shape,
+                    shape,
                     request.Orientation,
                     Topology,
                     PlacementBoundsMode.RequireAllInBounds,
@@ -72,7 +83,11 @@ namespace UDND.Inventories
         public bool TryPlace(PlacementRequest request, out Placement placement)
         {
             placement = null;
-            if (!CanPlace(request))
+            if (request.Stack == null || request.Stack.IsEmpty)
+                return false;
+
+            var shape = ResolveShape(request);
+            if (!CanPlace(request, shape, null, null))
                 return false;
 
             var orientation = Topology.NormalizeOrientation(request.Orientation);
@@ -81,7 +96,7 @@ namespace UDND.Inventories
             // so nothing outside this method ends up holding it.
             if (!PlacementCellUtility.TryGetCoveredIndices(
                     request.AnchorIndex,
-                    request.Shape,
+                    shape,
                     orientation,
                     Topology,
                     PlacementBoundsMode.RequireAllInBounds,
@@ -94,7 +109,7 @@ namespace UDND.Inventories
                 Topology.ToCell(request.AnchorIndex),
                 request.AnchorIndex,
                 orientation,
-                request.Shape,
+                shape,
                 request.Stack,
                 coveredIndices,
                 coveredOffsets);
@@ -193,6 +208,9 @@ namespace UDND.Inventories
             for (int i = 0; i < placement.CoveredIndices.Count; i++)
                 _cellToPlacement[placement.CoveredIndices[i]] = placement;
         }
+
+        private IPlacementShape ResolveShape(PlacementRequest request)
+            => request.Shape ?? PlacementShapeUtility.Resolve(request.Stack?.PrimaryAdapter, Topology);
 
         // Snapshot/event geometry describes the actual placement, not its canonical local cells.
         private IReadOnlyList<Vector2Int> GetCoveredOffsets(int anchorIndex, IReadOnlyList<int> indices)

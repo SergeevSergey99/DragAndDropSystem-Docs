@@ -4,8 +4,8 @@ description: Architecture reference for UniversalDragAndDrop with a policy-drive
 ---
 # DragDrop Architecture
 
-**Version**: 3.1
-**Last Updated**: 2026-09-03
+**Version**: 3.2
+**Last Updated**: 2026-09-04
 
 ## Architectural Baseline
 
@@ -76,10 +76,12 @@ Transfer architecture is centered on:
     assembly and providing its runtime topology/layout. Anchor-dependent footprints override projection
     and inverse projection. Never introduce a cell-shape enum, a factory, or a lattice setting
     stored on the inventory: if a value only means something to one lattice, it belongs on it.
-22. Per-lattice item data is keyed, not typed. A topology declares a `ShapeVariantKey` and items
-    register a `PlacementShapeVariant` — footprint, artwork correction, or both — under it on a
-    `VariantPlacementShape`. Adding a lattice must never mean a new interface in `Scripts/Core` or a
-    new field on every item asset.
+22. Items select one final shape at the target boundary through
+    `IItemPlacementShapeProvider.GetPlacementShape(targetTopology)`. Project-owned providers use
+    `InventoryTopologyUtility.TryGet<TTopology>` to recognize concrete topologies through wrappers.
+    Adding a lattice needs no key, registry, core interface, or field on every item asset. Demo6
+    keeps polymorphic `PlacementFootprintData` records in the SO; its adapter owns selection,
+    conversion and caching and can be derived for project-owned data/topologies.
 23. Snapshots carry the real `IPlacementShape`, not a description of it. Covered offsets record one
     orientation, so a shape rebuilt from them cannot be turned afterwards; on a hex grid that used to
     collapse a rolled-back item to a single cell, which places successfully and frees the rest.

@@ -46,7 +46,7 @@ coordinate spaces need not have the same geometry.
 | `GetGrabOffset(anchor, grabbedCell, shape, orientation)` | Local coordinate of the grabbed occupied cell. `InventoryTopologyDefaults.GetGrabOffset` finds it in the projection. |
 | `TryResolveAnchorCell(hoveredCell, grabOffset, shape, orientation, out anchor)` | Inverse projection: find the anchor that places the grabbed local cell under the pointer. |
 | `RotateOffset` | Rotate a local footprint coordinate, without interpreting it as an inventory displacement. |
-| `ProjectGrabOffset` | Map a local grabbed cell between item variants/topologies. `InventoryTopologyDefaults.ProjectGrabOffset` uses relative canonical cell order. |
+| `ProjectGrabOffset` | Map a local grabbed cell between source and target shapes/topologies. `InventoryTopologyDefaults.ProjectGrabOffset` uses relative canonical cell order. |
 | `ProjectRelativeCell(cell, sourceOrigin, sourceTopology, targetOrigin)` | Map relative positions for swap displacement into the receiving lattice. |
 
 ## Every member is required
@@ -65,9 +65,10 @@ public Vector2Int ProjectRelativeCell(Vector2Int cell, Vector2Int sourceOrigin,
     => InventoryTopologyDefaults.ProjectRelativeCell(cell, sourceOrigin, targetOrigin);
 ```
 
-`GetPlacementCells` and `GetSpriteTransform` are shorter still and are written out directly:
-`new PlacementCells(anchorCell, GetPlacementOffsets(shape, orientation))` and
-`new PlacementSpriteTransform(GetVisualAngleDegrees(orientation))`.
+`GetPlacementCells` is shorter still and is written out directly:
+`new PlacementCells(anchorCell, GetPlacementOffsets(shape, orientation))`.
+Artwork correction is item presentation data, so drawing code obtains it from the selected shape
+through `PlacementShapeUtility.GetSpriteTransform(topology, shape, orientation)`.
 
 Rectangular and axial hex grids use exactly those: add the local offsets to the anchor. For
 triangles, select offsets according to the anchor's facing and the item's orientation. Implement the
@@ -117,9 +118,18 @@ for event consumers, but are not the local coordinates used for grabbing and rot
 
 ## Item data and authoring
 
-Use any project-owned SO and an `IItemPlacementShapeProvider` adapter. A topology can select its own
-`ShapeVariantKey` from a `VariantPlacementShape`. Demo6's square/hex mask fields are example authoring
-data, not fields that must be extended for each new lattice.
+Use any project-owned SO and an `IItemPlacementShapeProvider` adapter. Its
+`GetPlacementShape(targetTopology)` method selects one final shape while the destination is known.
+Use `InventoryTopologyUtility.TryGet<TTopology>` to recognize a topology through inventory and
+configuration wrappers without a string key. The core never needs to know the project's topology or
+shape type.
+
+Demo6 stores a polymorphic `[SerializeReference] List<PlacementFootprintData>`. These records contain
+serialized data only. `ShapedItemAdapter` owns topology selection, conversion and caching. A project
+can derive a data record and the adapter's `TryResolveCustomFootprint` extension point in its own
+assembly; no runtime change is required. `StyledPlacementShape` attaches the adapter-owned draw-time
+artwork correction to the selected geometry without putting presentation methods on
+`IInventoryTopology`.
 
 Include every geometry setting in the configuration's `Fingerprint` and reuse its string until
 settings change. Cache local masks and index `PlacementCells` directly in hot paths; enumerating it

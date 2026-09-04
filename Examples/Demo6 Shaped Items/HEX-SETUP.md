@@ -21,10 +21,11 @@ size went from 100 to 71, so the 8x8 grid keeps the same proportion inside its s
 | --- | --- |
 | `HexGridTopology`, `HexCoordinateUtility`, `HexOffsetLayout` | `Scripts/Core/Models/HexTopology.cs` |
 | `HexPlacementShape` | `Scripts/Core/Models/HexPlacementShape.cs` |
-| `VariantPlacementShape` | `Scripts/Core/Models/PlacementShape.cs` |
+| `StyledPlacementShape`, topology-aware provider API | `Scripts/Core/Models/PlacementShape.cs` |
 | `PlacementSpriteTransform` (draw-time artwork corrections) | `Scripts/Core/Models/PlacementSpriteTransform.cs` |
 |  `PlacementTopologyBase` / `HexGridPlacementTopology` | `Scripts/Inventories/PlacementTopology.cs` |
 | `HexGridLayoutGroup` (hex counterpart of `GridLayoutGroup`) | `Scripts/UI/HexGridLayoutGroup.cs` |
+| Polymorphic per-topology item data | `PlacementFootprintData.cs` |
 | Per-item masks | `FootprintMask.cs` + their drawers in `Editor/` |
 | Hexagon-shaped pointer hit area | `HexSlotAlphaHitArea.cs` |
 | Generated hexagon slot sprite | `HexSlot.png` |
@@ -61,17 +62,19 @@ their columns and staggering must agree.
 `RectShapedItemExampleSO` has Width and Height. Hex inventories derive its footprint through
 their own staggering; no per-lattice data is required for these plain rectangles.
 
-`ComplexShapedItemExampleSO` has two independent masks: **Square Footprint** and **Hex Footprint**.
-Each stores Columns, Rows, occupied cells and artwork corrections. New masks cover one cell;
-author both masks when the item should cover more. Click cells in each mask's inspector preview.
-The hex mask's **Sheet Layout** determines which drawn cells are neighbours. It describes the
-authoring sheet, while the inventory's Offset Layout describes the destination grid.
+`ComplexShapedItemExampleSO` has a polymorphic **Footprints** list. Its default entries are square
+and hex data records. Each stores a mask: Columns, Rows, occupied cells and artwork corrections.
+New masks cover one cell; author each record when the item should cover more. Click cells in each
+mask's inspector preview. The hex mask's **Sheet Layout** determines which drawn cells are neighbours.
+It describes the authoring sheet, while the inventory's Offset Layout describes the destination grid.
 
-`ShapedItemAdapter` converts square mask cells into `ComplexPlacementShape` and hex mask cells
-into axial `HexPlacementShape`, then pairs them in a `VariantPlacementShape` under `rect` and `hex`.
-Changing a mask's cells, dimensions or Sheet Layout invalidates the adapter's cached footprint.
-Existing placements retain their committed shape; subsequent placements read the updated shape.
-The example has no Footprint Variants list or FootprintVariantBase authoring API.
+The SO only stores data. `ShapedItemAdapter.GetPlacementShape(targetTopology)` selects the matching
+record, builds `ComplexPlacementShape` for square data or axial `HexPlacementShape` for hex data,
+and owns the cache and artwork wrapper. Changing a mask's cells, dimensions or Sheet Layout
+invalidates the adapter's cached footprint. Existing
+placements retain their committed shape; subsequent placements read the updated shape.
+Square data is also the explicit fallback when no record matches a topology; without it,
+the adapter falls back to a single cell.
 
 ## Lining the artwork up with the cells
 
@@ -79,8 +82,8 @@ Hex footprints often run diagonally. A square-grid 1x2 derives into a pair leani
 sits 60 degrees off horizontal, while the sprite was drawn pointing straight down — so the item
 covers two cells at an angle but looks upright.
 
-The hex variant carries two corrections for this, both applying on hex grids only, on top of the
-orientation, and neither changing which cells are covered. They belong to the variant rather than to
+The hex data carries two corrections for this, both applying on hex grids only, on top of the
+orientation, and neither changing which cells are covered. They belong to the topology-specific source rather than to
 the item, because a turn that lines artwork up with hexes would be plain wrong on the square grid the
 sprite was drawn for:
 
@@ -94,9 +97,8 @@ sprite was drawn for:
   the slot's pixel size, and unlike a screen-space nudge the insets change the drawn size, not just
   the position.
 
-Both are authored per mask and travel together as a `PlacementSpriteTransform`. A custom adapter
-can also register an artwork-only `PlacementShapeVariant` with a null shape; the runtime supports
-that even though this example's SO inspector always authors a mask.
+Both are authored per source and travel with its final geometry in a `StyledPlacementShape` as a
+`PlacementSpriteTransform`.
 
 Insets apply where the artwork is sized from cells: the placement overlay and `SourceSizedDragVisual`.
 `DefaultDragVisual` and `FancyDragVisual` draw at a fixed prefab size, so they take only the angle.
@@ -116,7 +118,8 @@ The inspector previews the result either way: the hex cells stay put and the ico
 the same way slots sit on the lattice while the sprite is trimmed and turned over them. Dial the
 angle and the insets until the artwork covers the cells.
 
-Under the hood this is `IInventoryTopology.GetSpriteTransform`, which only drawing code calls.
+Under the hood drawing code calls
+`PlacementShapeUtility.GetSpriteTransform(topology, selectedShape, orientation)`.
 `GetVisualAngleDegrees` stays untouched because orientations are projected between topologies by it,
 and artwork corrections must not leak into that.
 
@@ -142,7 +145,10 @@ when the item needs a particular semantic correspondence. The configuration and 
 wrappers forward the override. Converted target shapes are supplied by the placement/preview path.
 
 To add a lattice, provide a serializable `PlacementTopologyBase`, an `IInventoryTopology` runtime
-implementation, a layout and any item adapter/shape variants it needs. A `Fingerprint` must change
+implementation, a layout and a data-only `PlacementFootprintData` subtype when the item needs custom
+authoring. A project adapter overrides `TryResolveCustomFootprint`, recognizes the destination through
+`InventoryTopologyUtility.TryGet<TTopology>`, and creates the shape. No core registration or string
+key is required. A `Fingerprint` must change
 with all geometry settings and should reuse its value while those settings are unchanged. Built-in
 providers cache it by dimensions and, for hex, layout. Inventory cache identity also includes the
 provider type and detects replacement of the configuration instance.
@@ -150,12 +156,12 @@ provider type and detects replacement of the configuration instance.
 `GetPlacementOffsets` defines local cells inside an item. `GetPlacementCells(anchor, shape, orientation)`
 projects them onto the inventory, so a triangle topology can account for the facing of its anchor.
 Override `TryResolveAnchorCell` for the inverse, and `ProjectRelativeCell` for lattice-specific swap
-displacement. This example's two SO masks are not a universal authoring format: a project can supply
-its own SO/adapter and keyed runtime variants. See [Custom topologies](../../.extraDocs/CUSTOM_TOPOLOGIES.md).
+displacement. This example's masks are not a universal authoring format: a project can supply its
+own data record and adapter or its own SO/adapter. See [Custom topologies](../../.extraDocs/CUSTOM_TOPOLOGIES.md).
 
 ## Regression tests
 
-EditMode category `TopologyRegression` covers grab projection, variant rotation, cache invalidation
+EditMode category `TopologyRegression` covers grab projection, shape rotation, cache invalidation
 and warmed allocation checks. Run it in Unity Test Runner, or use batchmode with
 `-runTests -testPlatform EditMode -testCategory TopologyRegression` and an explicit `-testResults`
 XML path. Do not combine `-quit` with `-runTests`.

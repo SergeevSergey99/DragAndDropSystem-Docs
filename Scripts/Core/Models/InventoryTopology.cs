@@ -4,6 +4,43 @@ using UnityEngine;
 
 namespace UDND.Core
 {
+    /// <summary>Exposes the topology inside a decorator without inventing a string identity for it.</summary>
+    public interface IInventoryTopologyWrapper
+    {
+        IInventoryTopology InnerTopology { get; }
+    }
+
+    public static class InventoryTopologyUtility
+    {
+        /// <summary>
+        /// Finds a concrete topology through any number of public wrappers. Item-side placement
+        /// sources use this to select topology-specific data with type safety.
+        /// </summary>
+        public static bool TryGet<TTopology>(
+            IInventoryTopology topology,
+            out TTopology result)
+            where TTopology : IInventoryTopology
+        {
+            while (topology != null)
+            {
+                if (topology is TTopology typed)
+                {
+                    result = typed;
+                    return true;
+                }
+
+                if (topology is not IInventoryTopologyWrapper wrapper ||
+                    ReferenceEquals(wrapper.InnerTopology, topology))
+                    break;
+
+                topology = wrapper.InnerTopology;
+            }
+
+            result = default;
+            return false;
+        }
+    }
+
     /// <summary>
     /// The cell space an inventory places on: how many cells there are, how a footprint projects
     /// onto them, and how orientations turn.
@@ -29,30 +66,8 @@ namespace UDND.Core
         int GetOrientationForVisualAngleDegrees(float angle);
 
         /// <summary>
-        /// How the item's artwork should be drawn, which is not always just the orientation angle:
-        /// on a hex grid a footprint can run diagonally while the sprite was drawn for a square
-        /// grid, so the shape may carry corrections on top of the orientation.
-        ///
-        /// Deliberately separate from <see cref="GetVisualAngleDegrees"/>, which defines the
-        /// orientation step itself and is what orientations are projected between topologies by —
-        /// artwork corrections must never leak into that. Only drawing code calls this.
-        ///
-        /// Artwork that needs no correction: <c>new PlacementSpriteTransform(GetVisualAngleDegrees(orientation))</c>.
-        /// </summary>
-        PlacementSpriteTransform GetSpriteTransform(IPlacementShape shape, int orientation);
-
-        /// <summary>
-        /// Name this topology looks an item's lattice-specific footprint up under, or null to use the
-        /// item's base footprint. See <see cref="IPlacementShapeVariants"/>.
-        ///
-        /// A new lattice picks its own key and needs nothing added here; items that want a footprint
-        /// drawn for it register one under that key, and every other item falls back to the base.
-        /// </summary>
-        string ShapeVariantKey { get; }
-
-        /// <summary>
         /// Maps a grab between two oriented footprints. Unlike RotateOffset, this crosses cell
-        /// coordinate systems and may cross item variants.
+        /// coordinate systems and may cross topology-selected item shapes.
         ///
         /// <see cref="InventoryTopologyDefaults.ProjectGrabOffset"/> pairs occupied cells in
         /// orientation-zero order; implement it directly to supply a lattice-specific correspondence.
@@ -184,11 +199,6 @@ namespace UDND.Core
             int orientation)
             => AnchorOnlyOffsets;
 
-        public string ShapeVariantKey => null;
-
-        public PlacementSpriteTransform GetSpriteTransform(IPlacementShape shape, int orientation)
-            => new PlacementSpriteTransform(GetVisualAngleDegrees(orientation));
-
         public Vector2Int ProjectGrabOffset(Vector2Int offset, IPlacementShape sourceShape,
             int sourceOrientation, IInventoryTopology sourceTopology,
             IPlacementShape targetShape, int targetOrientation)
@@ -247,19 +257,6 @@ namespace UDND.Core
         public int OrientationCount => 4;
         public GridTopology Grid => _grid;
 
-        /// <summary>
-        /// Name items register their square-grid footprint under. The square grid has a key like any
-        /// other lattice rather than being the nameless default, so an item can carry an artwork
-        /// correction for it too — and so that nothing here is special-cased.
-        /// </summary>
-        public const string ShapeVariant = "rect";
-
-        public string ShapeVariantKey => ShapeVariant;
-
-        public PlacementSpriteTransform GetSpriteTransform(IPlacementShape shape, int orientation)
-            => new PlacementSpriteTransform(GetVisualAngleDegrees(orientation))
-                .Combine(PlacementShapeUtility.ResolveVariantSpriteTransform(shape, ShapeVariant));
-
         public bool Contains(Vector2Int cell)
             => _grid.Contains(cell);
 
@@ -301,7 +298,7 @@ namespace UDND.Core
         {
             var normalizedFrom = NormalizeOrientation(from);
             var normalizedTo = NormalizeOrientation(to);
-            shape = PlacementShapeUtility.ResolveVariant(shape, ShapeVariant) ?? RectPlacementShape.One;
+            shape = PlacementShapeUtility.Unwrap(shape) ?? RectPlacementShape.One;
             int turns = OrientationStepUtility.Distance(
                 normalizedFrom,
                 normalizedTo,
@@ -330,7 +327,7 @@ namespace UDND.Core
             IPlacementShape shape,
             int orientation)
         {
-            shape = PlacementShapeUtility.ResolveVariant(shape, ShapeVariant) ?? RectPlacementShape.One;
+            shape = PlacementShapeUtility.Unwrap(shape) ?? RectPlacementShape.One;
             var normalized = NormalizeOrientation(orientation);
             if (!shape.SupportsOrientation(normalized))
                 return Array.Empty<Vector2Int>();
@@ -376,7 +373,7 @@ namespace UDND.Core
             => _grid.ToString();
     }
 
-    public sealed class SlotCountLimitedTopology : IInventoryTopology
+    public sealed class SlotCountLimitedTopology : IInventoryTopology, IInventoryTopologyWrapper
     {
         private readonly IInventoryTopology _inner;
         private readonly Func<int> _slotCountProvider;
@@ -427,11 +424,6 @@ namespace UDND.Core
         public int GetOrientationForVisualAngleDegrees(float angle)
             => _inner.GetOrientationForVisualAngleDegrees(angle);
 
-        public PlacementSpriteTransform GetSpriteTransform(IPlacementShape shape, int orientation)
-            => _inner.GetSpriteTransform(shape, orientation);
-
-        public string ShapeVariantKey => _inner.ShapeVariantKey;
-
         public Vector2Int ProjectGrabOffset(Vector2Int offset, IPlacementShape sourceShape,
             int sourceOrientation, IInventoryTopology sourceTopology,
             IPlacementShape targetShape, int targetOrientation)
@@ -451,6 +443,8 @@ namespace UDND.Core
             => _inner.GetPlacementOffsets(shape, orientation);
 
         private int CurrentSlotCount => Math.Max(0, _slotCountProvider());
+
+        public IInventoryTopology InnerTopology => _inner;
 
         public PlacementCells GetPlacementCells(Vector2Int anchorCell,
             IPlacementShape shape, int orientation)

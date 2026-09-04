@@ -60,14 +60,9 @@ namespace UDND.Tests.Inventories
         [TestCase(1, 2)]
         [TestCase(2, 3)]
         [TestCase(3, 0)]
-        public void RectVariant_RotatingEveryGrabCellProducesTheTargetFootprint(int from, int to)
+        public void RectShape_RotatingEveryGrabCellProducesTheTargetFootprint(int from, int to)
         {
-            // The base intentionally differs from the rect variant; the demo uses identical
-            // shapes and cannot catch RotateOffset resolving a different shape than placement.
-            var shape = new VariantPlacementShape(RectPlacementShape.One, new[]
-            {
-                new PlacementShapeVariant(RectGridTopology.ShapeVariant, new RectPlacementShape(2, 3))
-            });
+            var shape = new RectPlacementShape(2, 3);
             var topology = new RectGridTopology(8, 8);
             var sourceOffsets = topology.GetPlacementOffsets(shape, from);
             var targetOffsets = topology.GetPlacementOffsets(shape, to);
@@ -78,7 +73,7 @@ namespace UDND.Tests.Inventories
             // Equivalence checks both coverage and multiplicity, so collapsing several grab
             // points onto one valid cell cannot make this pass.
             CollectionAssert.AreEquivalent(targetOffsets, rotatedOffsets,
-                "Grab rotation must use the same rect variant as placement geometry.");
+                "Grab rotation must use the same shape as placement geometry.");
         }
 
         [TestCase(HexOffsetLayout.OddRow, HexOffsetLayout.EvenRow, 1, 2, -1, 1)]
@@ -90,23 +85,24 @@ namespace UDND.Tests.Inventories
             var item = ScriptableObject.CreateInstance<ComplexShapedItemExampleSO>();
             try
             {
-                SetField(item.HexFootprint, "_columns", columns);
-                SetField(item.HexFootprint, "_rows", rows);
-                SetField(item.HexFootprint, "_sheetLayout", beforeLayout);
+                var footprint = GetHexData(item);
+                SetField(footprint.Footprint, "_columns", columns);
+                SetField(footprint.Footprint, "_rows", rows);
+                SetField(footprint.Footprint, "_sheetLayout", beforeLayout);
                 var topology = new HexGridTopology(8, 8);
                 var adapter = new ShapedItemAdapter(item);
-                var previousShape = adapter.PlacementShape;
+                var previousShape = adapter.GetPlacementShape(topology);
                 var previousOffsets = topology.GetPlacementOffsets(previousShape, 0);
                 var expected = new[] { Vector2Int.zero, new Vector2Int(expectedX, expectedY) };
                 CollectionAssert.AreNotEquivalent(expected, previousOffsets, "The edit must change geometry.");
 
-                SetField(item.HexFootprint, "_sheetLayout", afterLayout);
+                SetField(footprint.Footprint, "_sheetLayout", afterLayout);
 
                 CollectionAssert.AreEquivalent(expected,
-                    topology.GetPlacementOffsets(new ShapedItemAdapter(item).PlacementShape, 0),
+                    topology.GetPlacementOffsets(new ShapedItemAdapter(item).GetPlacementShape(topology), 0),
                     "A newly built adapter must read the new sheet layout.");
                 CollectionAssert.AreEquivalent(expected,
-                    topology.GetPlacementOffsets(adapter.PlacementShape, 0),
+                    topology.GetPlacementOffsets(adapter.GetPlacementShape(topology), 0),
                     "An existing adapter must expose the same new geometry for subsequent placements.");
             }
             finally
@@ -226,6 +222,18 @@ namespace UDND.Tests.Inventories
             throw new MissingFieldException(target.GetType().FullName, name);
         }
 
+        private static HexPlacementFootprintData GetHexData(ComplexShapedItemExampleSO item)
+        {
+            foreach (var footprint in item.Footprints)
+            {
+                if (footprint is HexPlacementFootprintData hex)
+                    return hex;
+            }
+
+            Assert.Fail("Complex item must contain hex footprint data");
+            return null;
+        }
+
         private sealed class ShapeAdapter : IItemAdapter, IItemPlacementShapeProvider
         {
             public ShapeAdapter(IPlacementShape shape) => PlacementShape = shape;
@@ -233,6 +241,7 @@ namespace UDND.Tests.Inventories
             public string DisplayName => ItemId;
             public Sprite Icon => null;
             public IPlacementShape PlacementShape { get; }
+            public IPlacementShape GetPlacementShape(IInventoryTopology targetTopology) => PlacementShape;
         }
     }
 }

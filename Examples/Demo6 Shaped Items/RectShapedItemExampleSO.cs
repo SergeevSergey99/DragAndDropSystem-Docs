@@ -13,7 +13,7 @@ namespace UDND.Examples.ShapedItems
         [SerializeField, Min(1)] private int _width = 1;
         [SerializeField, Min(1)] private int _height = 1;
 
-        public int Width => Mathf.Max(1, _width);
-        public int Height => Mathf.Max(1, _height);
+        public int Width => _width;
+        public int Height => _height;
     }
 }

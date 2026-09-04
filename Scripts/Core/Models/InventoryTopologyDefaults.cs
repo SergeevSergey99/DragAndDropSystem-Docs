@@ -63,11 +63,11 @@ namespace UDND.Core
 
         /// <summary>
         /// Occupied-cell correspondence for a grab that crosses cell coordinate systems, and possibly
-        /// item variants.
+        /// topology-selected item shapes.
         ///
         /// Never reinterprets Cartesian numbers as axial coordinates: canonical occupied cells are
         /// paired instead. Equal-sized footprints map bijectively, so a round trip retains the grab.
-        /// Different variants use the relative occupied-cell ordinal as a deterministic fallback;
+        /// Different shapes use the relative occupied-cell ordinal as a deterministic fallback;
         /// a lattice needing a semantic mapping implements ProjectGrabOffset itself.
         /// </summary>
         public static Vector2Int ProjectGrabOffset(

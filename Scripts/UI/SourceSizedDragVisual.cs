@@ -97,7 +97,10 @@ namespace UDND.UI
                 size = cellSize;
             }
 
-            var padding = entry.OrientationTopology.GetSpriteTransform(entry.Shape, entry.Orientation).Padding;
+            var padding = PlacementShapeUtility.GetSpriteTransform(
+                entry.OrientationTopology,
+                entry.Shape,
+                entry.Orientation).Padding;
             return size - padding.GetSizeReduction(cellSize);
         }
 
@@ -128,7 +131,10 @@ namespace UDND.UI
             if (_iconImage == null)
                 return;
 
-            var spriteTransform = entry.OrientationTopology.GetSpriteTransform(entry.Shape, entry.Orientation);
+            var spriteTransform = PlacementShapeUtility.GetSpriteTransform(
+                entry.OrientationTopology,
+                entry.Shape,
+                entry.Orientation);
             var iconRect = _iconImage.rectTransform;
             iconRect.localEulerAngles = new Vector3(0f, 0f, spriteTransform.AngleDegrees);
 

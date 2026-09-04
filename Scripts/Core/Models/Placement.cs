@@ -58,19 +58,11 @@ namespace UDND.Core
             Stack = stack;
             AnchorIndex = anchorIndex;
             Orientation = orientation;
-            Shape = shape ?? PlacementShapeUtility.Resolve(stack?.PrimaryAdapter);
-            BoundingSize = PlacementShapeUtility.GetBoundingSize(Shape, orientation);
+            Shape = shape;
+            BoundingSize = shape == null
+                ? Vector2Int.one
+                : PlacementShapeUtility.GetBoundingSize(shape, orientation);
         }
-
-        public static PlacementRequest For(
-            ItemStack stack,
-            int anchorIndex,
-            int orientation = 0)
-            => new PlacementRequest(
-                stack,
-                anchorIndex,
-                orientation,
-                PlacementShapeUtility.Resolve(stack?.PrimaryAdapter));
 
         public ItemStack Stack { get; }
         public int AnchorIndex { get; }
@@ -105,7 +97,7 @@ namespace UDND.Core
             AnchorCell = anchorCell;
             AnchorIndex = anchorIndex;
             Orientation = orientation;
-            Shape = shape ?? PlacementShapeUtility.Resolve(stack?.PrimaryAdapter);
+            Shape = shape ?? RectPlacementShape.One;
             SetCoveredOffsets(coveredOffsets);
             BoundingSize = PlacementShapeUtility.GetBoundingSize(_coveredOffsetsView);
             MutableStack = stack?.CreateCopy() ?? ItemStack.Empty();

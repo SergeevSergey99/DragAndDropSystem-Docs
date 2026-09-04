@@ -185,7 +185,7 @@ namespace UDND.DataBinding
                     stack,
                     placement.AnchorIndex,
                     placement.Orientation,
-                    PlacementShapeUtility.Resolve(stack.PrimaryAdapter));
+                    PlacementShapeUtility.Resolve(stack.PrimaryAdapter, placementInventory.Topology));
 
                 if (!placementInventory.TryPlace(request, out _))
                     OnPlacementReloadFailed(placement, stack.PrimaryAdapter);

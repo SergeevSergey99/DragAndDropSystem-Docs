@@ -14,20 +14,32 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   _itemName: Sword
   _icon: {fileID: -1259840735, guid: 69b27f78b88b4d54e8381a27329d0cba, type: 3}
-  _squareFootprint:
-    _columns: 1
-    _rows: 2
-    _spriteAngle: 0
-    _spritePadding:
-      _horizontal: {x: 0, y: 0}
-      _vertical: {x: 0, y: 0}
-    _cells: 0101
-  _hexFootprint:
-    _columns: 1
-    _rows: 2
-    _spriteAngle: 30
-    _spritePadding:
-      _horizontal: {x: 0, y: 0}
-      _vertical: {x: 0, y: 0}
-    _cells: 0101
-    _sheetLayout: 0
+  _footprints:
+  - rid: 8461268993028422001
+  - rid: 8461268993028422002
+  references:
+    version: 2
+    RefIds:
+    - rid: 8461268993028422001
+      type: {class: SquarePlacementFootprintData, ns: UDND.Examples.ShapedItems, asm: UDND.Examples}
+      data:
+        _footprint:
+          _columns: 1
+          _rows: 2
+          _spriteAngle: 0
+          _spritePadding:
+            _horizontal: {x: 0, y: 0}
+            _vertical: {x: 0, y: 0}
+          _cells: 0101
+    - rid: 8461268993028422002
+      type: {class: HexPlacementFootprintData, ns: UDND.Examples.ShapedItems, asm: UDND.Examples}
+      data:
+        _footprint:
+          _columns: 1
+          _rows: 2
+          _spriteAngle: 30
+          _spritePadding:
+            _horizontal: {x: 0, y: 0}
+            _vertical: {x: 0, y: 0}
+          _cells: 0101
+          _sheetLayout: 0

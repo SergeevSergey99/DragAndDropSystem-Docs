@@ -12,7 +12,7 @@ namespace UDND.Tools.Inspector.Editor
     /// The managed-reference picker draws its own header — label, type name, type menu, list controls —
     /// and then has to render the value's body. Enumerating the value's child properties is the easy
     /// way to do that and is wrong for any type that brings a drawer of its own: the fields appear but
-    /// everything the drawer adds is silently dropped. A footprint variant is exactly that case, and
+    /// everything the drawer adds is silently dropped. A footprint data record is exactly that case, and
     /// its clickable cell sheet is the whole point of the type.
     ///
     /// Handing the property back to <see cref="EditorGUI.PropertyField(Rect, SerializedProperty, bool)"/>

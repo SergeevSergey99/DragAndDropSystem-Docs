@@ -108,7 +108,7 @@ namespace UDND.Inventories
                     if (_explicitMergeOnly)
                         return AdditionalMergeOutcome.Rejected;
 
-                    return TryMergeIntoSlotStack(request, slot, maxSize, out candidate)
+                    return TryMergeIntoSlotStack(geometry, request, slot, maxSize, out candidate)
                         ? AdditionalMergeOutcome.Resolved
                         : AdditionalMergeOutcome.Rejected;
                 }

@@ -97,7 +97,10 @@ namespace UDND.UI
         /// </summary>
         private static void ApplySpriteTransform(RectTransform iconRect, DragEntry entry)
         {
-            var spriteTransform = entry.OrientationTopology.GetSpriteTransform(entry.Shape, entry.Orientation);
+            var spriteTransform = PlacementShapeUtility.GetSpriteTransform(
+                entry.OrientationTopology,
+                entry.Shape,
+                entry.Orientation);
             iconRect.localEulerAngles = new Vector3(0f, 0f, spriteTransform.AngleDegrees);
         }
     }

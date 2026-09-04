@@ -1,22 +1,21 @@
 using System.Collections.Generic;
-using UnityEngine;
 using UDND.Core;
+using UnityEngine;
 
 namespace UDND.Examples.ShapedItems
 {
     /// <summary>
-    /// Turns an authored item into what the inventory needs: an icon, a name and a footprint.
-    ///
-    /// This is the whole seam between the example's data and the placement system. Item assets store
-    /// numbers and masks; every conversion into <see cref="IPlacementShape"/> happens here and
-    /// nowhere else.
+    /// Turns authored item data into the icon, name and topology-specific footprint used by the
+    /// inventory. All topology selection, conversion and caching for the example lives here.
     /// </summary>
-    public sealed class ShapedItemAdapter : IItemAdapter, IItemPlacementShapeProvider
+    public class ShapedItemAdapter : IItemAdapter, IItemPlacementShapeProvider
     {
         public readonly ShapedItemExampleSO item;
 
-        private IPlacementShape _shape;
-        private int _builtFrom;
+        private readonly Dictionary<PlacementFootprintData, CachedFootprint> _footprintCache =
+            new Dictionary<PlacementFootprintData, CachedFootprint>();
+        private RectPlacementShape _rectangle;
+        private Vector2Int _rectangleSize;
 
         public ShapedItemAdapter(ShapedItemExampleSO item)
         {
@@ -25,143 +24,217 @@ namespace UDND.Examples.ShapedItems
 
         public string ItemId => item.GetInstanceID().ToString();
         public Sprite Icon => item.Icon;
-        public string DisplayName => item.ItemName;
+        public string DisplayName => string.IsNullOrEmpty(item.ItemName) ? item.name : item.ItemName;
 
-        /// <summary>
-        /// Built once and rebuilt when the authored footprint changes, so editing an item in Play
-        /// Mode moves the cells it covers.
-        ///
-        /// This is read on every probe, preview and drop, and building it allocates a cell list plus
-        /// the precomputed rotations, so it must not happen per access. What it is compared against
-        /// is read off the item itself — the item stores no version to maintain, and re-authoring is
-        /// noticed simply because the data is different.
-        ///
-        /// Artwork corrections are deliberately not part of that comparison: they reach the shape
-        /// through <see cref="MaskArtwork"/>, which reads them as they are drawn, so changing an
-        /// angle updates the drawing without rebuilding the footprint.
-        /// </summary>
-        public IPlacementShape PlacementShape
-        {
-            get
-            {
-                int authored = AuthoringStamp(item);
-                if (_shape == null || _builtFrom != authored)
-                {
-                    _shape = BuildShape(item);
-                    _builtFrom = authored;
-                }
-
-                return _shape;
-            }
-        }
-
-        /// <summary>Everything about the item that decides which cells it covers, as one number.</summary>
-        private static int AuthoringStamp(ShapedItemExampleSO item)
-        {
-            unchecked
-            {
-                if (item is RectShapedItemExampleSO rectangle)
-                    return (rectangle.Width * 397) ^ rectangle.Height;
-
-                if (item is ComplexShapedItemExampleSO complex)
-                    return (StampMask(complex.SquareFootprint) * 397) ^ StampMask(complex.HexFootprint);
-
-                return 0;
-            }
-        }
-
-        private static int StampMask(FootprintMask mask)
-        {
-            unchecked
-            {
-                int stamp = (mask.Columns * 397) ^ mask.Rows;
-                if (mask is HexFootprintMask hexMask)
-                    stamp = (stamp * 397) ^ (int)hexMask.SheetLayout;
-                for (int row = 0; row < mask.Rows; row++)
-                {
-                    for (int column = 0; column < mask.Columns; column++)
-                        stamp = (stamp * 31) + (mask.IsOccupied(column, row) ? 1 : 0);
-                }
-
-                return stamp;
-            }
-        }
-
-        /// <summary>
-        /// A plain item is its rectangle. An item with masks carries the square-grid footprint as its
-        /// shape and the hex one alongside it, so each inventory reads the mask meant for it.
-        /// </summary>
-        private static IPlacementShape BuildShape(ShapedItemExampleSO item)
+        public IPlacementShape GetPlacementShape(IInventoryTopology targetTopology)
         {
             if (item is RectShapedItemExampleSO rectangle)
-                return new RectPlacementShape(rectangle.Width, rectangle.Height);
+                return ResolveRectangle(rectangle);
 
-            if (item is not ComplexShapedItemExampleSO complex)
-                return RectPlacementShape.One;
+            if (item is ComplexShapedItemExampleSO complex)
+                return ResolveComplex(complex, targetTopology);
 
-            var square = new ComplexPlacementShape(ReadCells(complex.SquareFootprint));
-            var hex = new HexPlacementShape(ReadHexCells(complex.HexFootprint));
-
-            return new VariantPlacementShape(
-                square,
-                new[]
-                {
-                    Variant(RectGridTopology.ShapeVariant, square, complex.SquareFootprint),
-                    Variant(HexGridTopology.ShapeVariant, hex, complex.HexFootprint)
-                });
-        }
-
-        private static PlacementShapeVariant Variant(string key, IPlacementShape shape, FootprintMask mask)
-            => new PlacementShapeVariant(key, shape, new MaskArtwork(mask));
-
-        /// <summary>Occupied cells of a mask, as drawn.</summary>
-        private static IReadOnlyList<Vector2Int> ReadCells(FootprintMask mask)
-        {
-            var cells = new List<Vector2Int>();
-            for (int row = 0; row < mask.Rows; row++)
-            {
-                for (int column = 0; column < mask.Columns; column++)
-                {
-                    if (mask.IsOccupied(column, row))
-                        cells.Add(new Vector2Int(column, row));
-                }
-            }
-
-            // A mask with nothing switched on would leave the item footprint-less.
-            if (cells.Count == 0)
-                cells.Add(Vector2Int.zero);
-
-            return cells;
+            return RectPlacementShape.One;
         }
 
         /// <summary>
-        /// The same cells in the axial coordinates hex placement uses. Axial is what makes a
-        /// footprint addable to any anchor: staggered coordinates depend on the anchor row's parity,
-        /// axial ones do not.
+        /// Extension point for project-owned footprint data. Override it in a project adapter and
+        /// return the shape selected for that project's topology; no runtime change is required.
         /// </summary>
-        private static IReadOnlyList<Vector2Int> ReadHexCells(HexFootprintMask mask)
+        protected virtual bool TryResolveCustomFootprint(
+            PlacementFootprintData footprint,
+            IInventoryTopology targetTopology,
+            out IPlacementShape shape)
         {
+            shape = null;
+            return false;
+        }
+
+        private IPlacementShape ResolveRectangle(RectShapedItemExampleSO rectangle)
+        {
+            var size = new Vector2Int(
+                Mathf.Max(1, rectangle.Width),
+                Mathf.Max(1, rectangle.Height));
+            if (_rectangle == null || _rectangleSize != size)
+            {
+                _rectangle = new RectPlacementShape(size.x, size.y);
+                _rectangleSize = size;
+            }
+
+            return _rectangle;
+        }
+
+        private IPlacementShape ResolveComplex(
+            ComplexShapedItemExampleSO complex,
+            IInventoryTopology targetTopology)
+        {
+            SquarePlacementFootprintData squareFallback = null;
+            var footprints = complex.Footprints;
+            if (footprints == null)
+                return RectPlacementShape.One;
+
+            for (int i = 0; i < footprints.Count; i++)
+            {
+                var footprint = footprints[i];
+                if (footprint == null)
+                    continue;
+
+                if (footprint is SquarePlacementFootprintData square)
+                {
+                    squareFallback ??= square;
+                    if (InventoryTopologyUtility.TryGet<RectGridTopology>(targetTopology, out _))
+                        return ResolveSquare(square);
+                    continue;
+                }
+
+                if (footprint is HexPlacementFootprintData hex)
+                {
+                    if (InventoryTopologyUtility.TryGet<HexGridTopology>(targetTopology, out _))
+                        return ResolveHex(hex);
+                    continue;
+                }
+
+                if (TryResolveCustomFootprint(footprint, targetTopology, out var customShape) &&
+                    customShape != null)
+                    return customShape;
+            }
+
+            return squareFallback != null ? ResolveSquare(squareFallback) : RectPlacementShape.One;
+        }
+
+        private IPlacementShape ResolveSquare(SquarePlacementFootprintData data)
+        {
+            var mask = data.Footprint;
+            var cache = GetCache(data);
+            if (cache.Matches(mask, 0))
+                return cache.Shape;
+
+            return cache.Store(new ComplexPlacementShape(ReadCells(mask)), mask, 0);
+        }
+
+        private IPlacementShape ResolveHex(HexPlacementFootprintData data)
+        {
+            var mask = data.Footprint;
+            int layout = (int)(mask?.SheetLayout ?? HexOffsetLayout.OddRow);
+            var cache = GetCache(data);
+            if (cache.Matches(mask, layout))
+                return cache.Shape;
+
             var drawn = ReadCells(mask);
             var axial = new Vector2Int[drawn.Count];
             for (int i = 0; i < drawn.Count; i++)
-                axial[i] = HexCoordinateUtility.ToAxial(drawn[i], mask.SheetLayout);
+                axial[i] = HexCoordinateUtility.ToAxial(drawn[i], (HexOffsetLayout)layout);
 
-            return axial;
+            return cache.Store(new HexPlacementShape(axial), mask, layout);
         }
 
-        /// <summary>
-        /// Reads the mask's artwork corrections every time they are drawn, so editing an item shows
-        /// up immediately instead of waiting for the footprint to be rebuilt. Corrections are
-        /// presentation only, which is what makes re-reading them safe.
-        /// </summary>
-        private sealed class MaskArtwork : IPlacementSpriteTransformSource
+        private CachedFootprint GetCache(PlacementFootprintData data)
         {
-            private readonly FootprintMask _mask;
+            if (!_footprintCache.TryGetValue(data, out var cache))
+            {
+                cache = new CachedFootprint();
+                _footprintCache.Add(data, cache);
+            }
 
-            public MaskArtwork(FootprintMask mask) => _mask = mask;
+            return cache;
+        }
 
-            public PlacementSpriteTransform SpriteTransform
-                => new PlacementSpriteTransform(_mask.SpriteAngle, _mask.SpritePadding);
+        private static IReadOnlyList<Vector2Int> ReadCells(FootprintMask mask)
+        {
+            var cells = new List<Vector2Int>();
+            if (mask != null)
+            {
+                int columns = GetColumns(mask);
+                int rows = GetRows(mask);
+                for (int row = 0; row < rows; row++)
+                {
+                    for (int column = 0; column < columns; column++)
+                    {
+                        if (IsOccupied(mask, column, row, columns, rows))
+                            cells.Add(new Vector2Int(column, row));
+                    }
+                }
+            }
+
+            if (cells.Count == 0)
+                cells.Add(Vector2Int.zero);
+            return cells;
+        }
+
+        private static int GetColumns(FootprintMask mask) => Mathf.Max(1, mask?.Columns ?? 1);
+        private static int GetRows(FootprintMask mask) => Mathf.Max(1, mask?.Rows ?? 1);
+
+        private static bool IsOccupied(
+            FootprintMask mask,
+            int column,
+            int row,
+            int columns,
+            int rows)
+        {
+            if (mask == null || column < 0 || column >= columns || row < 0 || row >= rows)
+                return mask == null && column == 0 && row == 0;
+
+            int index = row * columns + column;
+            var cells = mask.Cells;
+            return cells == null || index >= cells.Count || cells[index];
+        }
+
+        private sealed class CachedFootprint : IPlacementSpriteTransformSource
+        {
+            private FootprintMask _mask;
+            private int _columns;
+            private int _rows;
+            private int _layout;
+            private bool[] _cells;
+
+            public IPlacementShape Shape { get; private set; }
+            public PlacementSpriteTransform SpriteTransform => _mask == null
+                ? PlacementSpriteTransform.None
+                : new PlacementSpriteTransform(_mask.SpriteAngle, _mask.SpritePadding);
+
+            public bool Matches(FootprintMask mask, int layout)
+            {
+                int columns = GetColumns(mask);
+                int rows = GetRows(mask);
+                if (Shape == null ||
+                    _columns != columns ||
+                    _rows != rows ||
+                    _layout != layout ||
+                    _cells == null ||
+                    _cells.Length != columns * rows)
+                    return false;
+
+                _mask = mask;
+                for (int row = 0; row < rows; row++)
+                {
+                    for (int column = 0; column < columns; column++)
+                    {
+                        if (_cells[row * columns + column] !=
+                            IsOccupied(mask, column, row, columns, rows))
+                            return false;
+                    }
+                }
+
+                return true;
+            }
+
+            public IPlacementShape Store(IPlacementShape shape, FootprintMask mask, int layout)
+            {
+                _mask = mask;
+                _columns = GetColumns(mask);
+                _rows = GetRows(mask);
+                _layout = layout;
+                _cells = new bool[_columns * _rows];
+                for (int row = 0; row < _rows; row++)
+                {
+                    for (int column = 0; column < _columns; column++)
+                        _cells[row * _columns + column] =
+                            IsOccupied(mask, column, row, _columns, _rows);
+                }
+
+                Shape = new StyledPlacementShape(shape, this);
+                return Shape;
+            }
         }
     }
 }

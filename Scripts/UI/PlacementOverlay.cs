@@ -195,7 +195,10 @@ namespace UDND.UI
         public PlacementSpriteTransform GetSpriteTransform(Placement placement)
         {
             var topology = GetPlacementTopology();
-            return topology.GetSpriteTransform(placement.Shape, placement.Orientation);
+            return PlacementShapeUtility.GetSpriteTransform(
+                topology,
+                placement.Shape,
+                placement.Orientation);
         }
 
         /// <summary>

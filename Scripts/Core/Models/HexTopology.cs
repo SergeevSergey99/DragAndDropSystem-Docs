@@ -224,14 +224,6 @@ namespace UDND.Core
         public int CellCount => _grid.CellCount;
         public int OrientationCount => HexCoordinateUtility.OrientationCount;
 
-        /// <summary>
-        /// Name items register their hexagonal footprint under. Public so authoring code outside
-        /// this assembly can key a variant to hex grids without hardcoding the string.
-        /// </summary>
-        public const string ShapeVariant = "hex";
-
-        public string ShapeVariantKey => ShapeVariant;
-
         public bool Contains(Vector2Int cell)
             => TryToIndex(cell, out _);
 
@@ -258,16 +250,6 @@ namespace UDND.Core
                 angle,
                 HexCoordinateUtility.DegreesPerOrientationStep,
                 OrientationCount);
-
-        /// <summary>
-        /// Orientation angle composed with the footprint's own artwork corrections. Hex footprints
-        /// often run diagonally — a square-grid 1x2 becomes a pair leaning south-east — while the
-        /// sprite was drawn upright, so the item carries the turn and nudge that line its artwork up
-        /// with the cells it covers.
-        /// </summary>
-        public PlacementSpriteTransform GetSpriteTransform(IPlacementShape shape, int orientation)
-            => new PlacementSpriteTransform(GetVisualAngleDegrees(orientation))
-                .Combine(PlacementShapeUtility.ResolveVariantSpriteTransform(shape, ShapeVariant));
 
         /// <summary>
         /// Moves an anchor-relative offset (a grab point, typically) from one orientation to another.
@@ -312,7 +294,7 @@ namespace UDND.Core
             int orientation)
         {
             int normalized = NormalizeOrientation(orientation);
-            var hexShape = PlacementShapeUtility.ResolveVariant(shape, ShapeVariant);
+            var hexShape = PlacementShapeUtility.Unwrap(shape);
 
             // A footprint authored for one orientation only — a placement restored from a snapshot
             // that predates captured shapes, for instance — already holds that orientation's axial

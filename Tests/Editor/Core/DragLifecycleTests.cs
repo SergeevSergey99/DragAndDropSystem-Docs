@@ -504,6 +504,7 @@ namespace UDND.Tests.Core
             public string DisplayName { get; }
             public Sprite Icon => null;
             public IPlacementShape PlacementShape { get; }
+            public IPlacementShape GetPlacementShape(IInventoryTopology targetTopology) => PlacementShape;
         }
     }
 }

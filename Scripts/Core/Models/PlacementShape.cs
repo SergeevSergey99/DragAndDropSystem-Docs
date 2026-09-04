@@ -12,126 +12,44 @@ namespace UDND.Core
 
     public interface IItemPlacementShapeProvider
     {
-        IPlacementShape PlacementShape { get; }
+        /// <summary>
+        /// The shape this item uses in <paramref name="targetTopology"/>. Selection happens before
+        /// placement, while the target is known, so the returned shape is final and contains no
+        /// registry of alternatives for topologies to inspect later.
+        /// </summary>
+        IPlacementShape GetPlacementShape(IInventoryTopology targetTopology);
     }
 
     /// <summary>
-    /// What one item knows about a single lattice: the cells it covers there, and how its artwork
-    /// has to be corrected to sit on them. Both are optional and independent — an item may need a
-    /// footprint of its own, only a drawing correction, or both.
+    /// A final, topology-selected footprint with its item's draw-time artwork correction. Geometry
+    /// code can treat it as the wrapped shape; topology-specific converters can use
+    /// <see cref="PlacementShapeUtility.Unwrap"/> when the concrete shape type matters.
     /// </summary>
-    public readonly struct PlacementShapeVariant
+    public sealed class StyledPlacementShape : IPlacementShape, IPlacementSpriteTransformSource
     {
-        public PlacementShapeVariant(
-            string key,
-            IPlacementShape shape = null,
-            IPlacementSpriteTransformSource spriteTransformSource = null)
+        private readonly IPlacementShape _shape;
+        private readonly IPlacementSpriteTransformSource _spriteTransformSource;
+
+        public StyledPlacementShape(
+            IPlacementShape shape,
+            IPlacementSpriteTransformSource spriteTransformSource)
         {
-            Key = key;
-            Shape = shape;
-            SpriteTransformSource = spriteTransformSource;
+            _shape = Unwrap(shape) ?? RectPlacementShape.One;
+            _spriteTransformSource = spriteTransformSource;
         }
 
-        /// <summary>The lattice this describes, matching that topology's <see cref="IInventoryTopology.ShapeVariantKey"/>.</summary>
-        public string Key { get; }
-
-        /// <summary>Cells covered on that lattice, or null to let the topology derive them from the base footprint.</summary>
-        public IPlacementShape Shape { get; }
-
-        /// <summary>
-        /// Artwork correction for that lattice, read on every draw so re-authoring an item shows up
-        /// immediately. Null means the artwork needs no correction there.
-        /// </summary>
-        public IPlacementSpriteTransformSource SpriteTransformSource { get; }
-    }
-
-    /// <summary>
-    /// A shape that also carries what an item knows about lattices its base footprint does not
-    /// describe.
-    ///
-    /// The same item covers different cells on different lattices — a 1x2 rectangle is a pair of
-    /// hexes leaning south-east, and would be something else again on triangles — and its artwork
-    /// may need turning or trimming to sit on them. Those travel together on the shape rather than
-    /// on the item adapter, because a topology is only ever handed an <see cref="IPlacementShape"/>
-    /// and cannot reach back to the adapter.
-    ///
-    /// Each topology looks its own entry up under <see cref="IInventoryTopology.ShapeVariantKey"/>,
-    /// so adding a lattice never means adding an interface here: the new topology picks a key, items
-    /// that care register a variant under it, and everything else falls back to the base shape.
-    /// </summary>
-    public interface IPlacementShapeVariants
-    {
-        /// <summary>
-        /// The footprint registered under <paramref name="variantKey"/>, if there is one. Returning
-        /// false means the base shape is what that lattice should derive its cells from.
-        /// </summary>
-        bool TryGetVariant(string variantKey, out IPlacementShape shape);
-
-        /// <summary>
-        /// Artwork correction registered under <paramref name="variantKey"/>, or
-        /// <see cref="PlacementSpriteTransform.None"/> when the artwork needs none there.
-        /// </summary>
-        PlacementSpriteTransform GetVariantSpriteTransform(string variantKey);
-    }
-
-    /// <summary>
-    /// Pairs a base footprint with any number of lattice-specific variants, so a single item can be
-    /// placed in inventories of different cell shapes and each topology reads what was meant for it.
-    /// Behaves exactly like the base shape for everything else.
-    /// </summary>
-    public sealed class VariantPlacementShape : IPlacementShape, IPlacementShapeVariants
-    {
-        private readonly IPlacementShape _baseShape;
-        private readonly Dictionary<string, PlacementShapeVariant> _variants;
-
-        public VariantPlacementShape(
-            IPlacementShape baseShape,
-            IReadOnlyList<PlacementShapeVariant> variants = null)
-        {
-            _baseShape = baseShape ?? RectPlacementShape.One;
-            if (variants == null || variants.Count == 0)
-                return;
-
-            _variants = new Dictionary<string, PlacementShapeVariant>(variants.Count);
-            for (int i = 0; i < variants.Count; i++)
-            {
-                var variant = variants[i];
-                if (!string.IsNullOrEmpty(variant.Key))
-                    _variants[variant.Key] = variant;
-            }
-        }
-
-        /// <summary>The footprint any lattice without a variant of its own derives its cells from.</summary>
-        public IPlacementShape BaseShape => _baseShape;
-
-        public bool TryGetVariant(string variantKey, out IPlacementShape shape)
-        {
-            shape = null;
-            if (string.IsNullOrEmpty(variantKey) || _variants == null)
-                return false;
-
-            if (!_variants.TryGetValue(variantKey, out var variant) || variant.Shape == null)
-                return false;
-
-            shape = variant.Shape;
-            return true;
-        }
-
-        public PlacementSpriteTransform GetVariantSpriteTransform(string variantKey)
-        {
-            if (string.IsNullOrEmpty(variantKey) || _variants == null)
-                return PlacementSpriteTransform.None;
-
-            return _variants.TryGetValue(variantKey, out var variant)
-                ? variant.SpriteTransformSource?.SpriteTransform ?? PlacementSpriteTransform.None
-                : PlacementSpriteTransform.None;
-        }
+        public IPlacementShape Shape => _shape;
+        public PlacementSpriteTransform SpriteTransform
+            => _spriteTransformSource?.SpriteTransform ?? PlacementSpriteTransform.None;
 
         public IReadOnlyList<Vector2Int> GetOffsets(int orientation)
-            => _baseShape.GetOffsets(orientation);
+            => _shape.GetOffsets(orientation);
 
         public bool SupportsOrientation(int orientation)
-            => _baseShape.SupportsOrientation(orientation);
+            => _shape.SupportsOrientation(orientation);
+
+        private static IPlacementShape Unwrap(IPlacementShape shape)
+            => shape is StyledPlacementShape styled ? styled.Shape : shape;
     }
 
     public sealed class RectPlacementShape : IPlacementShape, IEquatable<RectPlacementShape>
@@ -299,16 +217,19 @@ namespace UDND.Core
 
     public static class PlacementShapeUtility
     {
-        public static IPlacementShape Resolve(IItemAdapter adapter)
+        public static IPlacementShape Resolve(
+            IItemAdapter adapter,
+            IInventoryTopology targetTopology,
+            IPlacementShape fallbackShape = null)
         {
             if (adapter is IItemPlacementShapeProvider shapeProvider)
             {
-                var shape = shapeProvider.PlacementShape;
+                var shape = shapeProvider.GetPlacementShape(targetTopology);
                 if (shape != null)
                     return shape;
             }
 
-            return RectPlacementShape.One;
+            return fallbackShape ?? RectPlacementShape.One;
         }
 
         public static IPlacementShape FromRectSize(Vector2Int size)
@@ -316,35 +237,29 @@ namespace UDND.Core
             return new RectPlacementShape(size.x, size.y);
         }
 
-        /// <summary>
-        /// The footprint <paramref name="variantKey"/>'s lattice should read. Shapes that carry no
-        /// variant for it — the common case — answer with themselves, so a topology can call this
-        /// unconditionally instead of testing for a variant-carrying shape first.
-        /// </summary>
-        public static IPlacementShape ResolveVariant(IPlacementShape shape, string variantKey)
+        /// <summary>The concrete geometry under any draw-time styling wrapper.</summary>
+        public static IPlacementShape Unwrap(IPlacementShape shape)
         {
-            if (string.IsNullOrEmpty(variantKey))
-                return shape;
-
-            return shape is IPlacementShapeVariants variants &&
-                   variants.TryGetVariant(variantKey, out var variant)
-                ? variant
-                : shape;
+            while (shape is StyledPlacementShape styled)
+                shape = styled.Shape;
+            return shape;
         }
 
         /// <summary>
-        /// Artwork correction the item authored for <paramref name="variantKey"/>'s lattice, or
-        /// <see cref="PlacementSpriteTransform.None"/> when it authored none. Presentation only —
-        /// this never changes which cells an item covers.
+        /// Composes the topology's orientation with the correction carried by the already-selected
+        /// item shape. Presentation stays outside <see cref="IInventoryTopology"/>.
         /// </summary>
-        public static PlacementSpriteTransform ResolveVariantSpriteTransform(
+        public static PlacementSpriteTransform GetSpriteTransform(
+            IInventoryTopology topology,
             IPlacementShape shape,
-            string variantKey)
+            int orientation)
         {
-            if (string.IsNullOrEmpty(variantKey) || shape is not IPlacementShapeVariants variants)
-                return PlacementSpriteTransform.None;
-
-            return variants.GetVariantSpriteTransform(variantKey);
+            var oriented = new PlacementSpriteTransform(
+                topology?.GetVisualAngleDegrees(orientation) ?? 0f);
+            var correction = shape is IPlacementSpriteTransformSource source
+                ? source.SpriteTransform
+                : PlacementSpriteTransform.None;
+            return oriented.Combine(correction);
         }
 
         public static bool IsSingleCell(IPlacementShape shape, int orientation)

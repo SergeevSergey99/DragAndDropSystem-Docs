@@ -89,7 +89,12 @@ namespace UDND.Inventories
 
                 // Explicit drop onto a non-placement stack in the slot: merge into it.
                 if (!targetBaseSlot.IsEmpty)
-                    return TryMergeIntoSlotStack(request, targetBaseSlot, maxSize, out candidate);
+                    return TryMergeIntoSlotStack(
+                        geometry,
+                        request,
+                        targetBaseSlot,
+                        maxSize,
+                        out candidate);
 
                 // Empty target: strategy-specific behavior (e.g. one-per-ID auto-merge into a
                 // stack elsewhere). Separable stacks leave this NotApplicable.
@@ -152,6 +157,7 @@ namespace UDND.Inventories
 
         /// <summary>Builds a Merge candidate into a non-placement slot stack, or fails if it cannot accept the drop.</summary>
         protected bool TryMergeIntoSlotStack(
+            IPlacementGeometry geometry,
             InventoryAcceptanceRequest request,
             BaseSlot slot,
             int maxSize,
@@ -166,10 +172,12 @@ namespace UDND.Inventories
                 return false;
 
             var entry = request.SourceEntry;
+            var topology = (geometry.Inventory as IPlacementInventory)?.Topology
+                ?? new SlotTopology(geometry.Inventory.SlotCount);
             candidate = PlacementCandidate.Merge(
                 slot,
                 entry?.Orientation ?? 0,
-                entry?.Shape ?? PlacementShapeUtility.Resolve(request.ItemAdapter),
+                PlacementShapeUtility.Resolve(request.ItemAdapter, topology, entry?.Shape),
                 capacity);
             return true;
         }

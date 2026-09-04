@@ -681,7 +681,7 @@ namespace UDND.Inventories
                 stack,
                 baseSlot.Index,
                 0,
-                PlacementShapeUtility.Resolve(stack.PrimaryAdapter));
+                PlacementShapeUtility.Resolve(stack.PrimaryAdapter, placementStore.Topology));
 
             if (existingPlacement != null && !placementStore.CanPlace(request, existingPlacement))
                 return false;
@@ -1054,7 +1054,9 @@ namespace UDND.Inventories
                     var anchorSlot = candidate.Anchor;
                     if (anchorSlot == null)
                         return false;
-                    var shape = candidate.Shape ?? PlacementShapeUtility.Resolve(subStack.PrimaryAdapter);
+                    var shape = candidate.Shape ?? PlacementShapeUtility.Resolve(
+                        subStack.PrimaryAdapter,
+                        Topology);
                     var placementReq = new PlacementRequest(subStack, anchorSlot.Index, candidate.Orientation, shape);
                     return CanPlace(placementReq) && TryPlace(placementReq);
                 }

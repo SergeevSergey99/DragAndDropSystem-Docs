@@ -4,8 +4,8 @@ description: Expert guidance for reviewing and extending UniversalDragAndDrop wi
 ---
 # DragAndDrop Expert Guide
 
-**Last Updated**: 2026-09-03
-**Version**: 3.1
+**Last Updated**: 2026-09-04
+**Version**: 3.2
 
 ## Expert Baseline
 
@@ -51,10 +51,11 @@ description: Expert guidance for reviewing and extending UniversalDragAndDrop wi
 - Async transfer-wide veto is not bypassed by a synchronous execution path.
 - Orientation is normalized and projected by the active topology.
 - Footprint offsets stay in the topology's own cell space (axial for hex), never screen or staggered coordinates.
-- Artwork corrections go through `GetSpriteTransform` (angle + per-edge insets in cells); `GetVisualAngleDegrees` stays the orientation step used for cross-topology projection.
+- Providers select one final shape through `GetPlacementShape(targetTopology)`; use `InventoryTopologyUtility.TryGet<TTopology>` through wrappers instead of topology string keys.
+- Artwork corrections travel on `StyledPlacementShape` and drawing code composes them through `PlacementShapeUtility.GetSpriteTransform`; `GetVisualAngleDegrees` stays the orientation step used for cross-topology projection.
 - Warmed coordinate queries through configured topologies must not allocate; see `TopologyRegression` tests.
-- Custom SOs/adapters supply keyed local variants; anchor-dependent topology projection supplies the
-  actual occupied cells. Test both anchor facings, inverse grabs, clipped preview and swap displacement.
+- Custom SOs/adapters select target-aware local shapes; anchor-dependent topology projection supplies
+  the actual occupied cells. Test both anchor facings, inverse grabs, clipped preview and swap displacement.
 - `AnchorDependentTopologyTests` supplies a triangle topology from another assembly using public APIs.
 
 ## Critical Files

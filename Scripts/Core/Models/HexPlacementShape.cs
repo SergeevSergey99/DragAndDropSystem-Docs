@@ -49,9 +49,8 @@ namespace UDND.Core
         public static HexPlacementShape One { get; } = new HexPlacementShape(new[] { Vector2Int.zero });
 
         /// <summary>
-        /// Hex footprint to use for an arbitrary placement shape. Callers hand in the shape the hex
-        /// variant key already resolved to (see <see cref="PlacementShapeUtility.ResolveVariant"/>);
-        /// anything that is not already a hex footprint has its orientation-0 offsets read as
+        /// Hex footprint to use for an arbitrary placement shape. Anything that is not already a
+        /// hex footprint has its orientation-0 offsets read as
         /// staggered cells of <paramref name="layout"/> and converted to axial, which turns a WxH
         /// block into the patch of hexes drawn in the same place.
         ///

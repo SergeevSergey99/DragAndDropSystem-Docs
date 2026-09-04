@@ -32,7 +32,6 @@ namespace UDND.Tests.CustomTopologies
         };
         public int CellCount => _grid.CellCount;
         public virtual int OrientationCount => 3;
-        public string ShapeVariantKey => "triangle-test";
         public bool Contains(Vector2Int cell) => _grid.Contains(cell);
         public bool TryToIndex(Vector2Int cell, out int index) => _grid.TryToIndex(cell, out index);
         public Vector2Int ToCell(int index) => _grid.ToCell(index);
@@ -45,13 +44,10 @@ namespace UDND.Tests.CustomTopologies
         public Vector2Int RotateOffset(Vector2Int offset, IPlacementShape shape, int from, int to) => offset;
 
         public IReadOnlyList<Vector2Int> GetPlacementOffsets(IPlacementShape shape, int orientation)
-            => (PlacementShapeUtility.ResolveVariant(shape, ShapeVariantKey) ?? RectPlacementShape.One).GetOffsets(0);
+            => (PlacementShapeUtility.Unwrap(shape) ?? RectPlacementShape.One).GetOffsets(0);
 
         // Members a lattice only has to spell out, not decide: the shared bodies are correct here
         // because they are phrased in terms of this topology's own projection.
-        public PlacementSpriteTransform GetSpriteTransform(IPlacementShape shape, int orientation)
-            => new PlacementSpriteTransform(GetVisualAngleDegrees(orientation));
-
         public Vector2Int ProjectGrabOffset(Vector2Int offset, IPlacementShape sourceShape,
             int sourceOrientation, IInventoryTopology sourceTopology,
             IPlacementShape targetShape, int targetOrientation)
@@ -103,7 +99,8 @@ namespace UDND.Tests.CustomTopologies
         {
             var delta = cell - sourceOrigin;
             // Opposite-facing triangle anchors require a half turn, not a Cartesian translation.
-            if (sourceTopology.ShapeVariantKey == ShapeVariantKey && IsUp(sourceOrigin) != IsUp(targetOrigin))
+            if (InventoryTopologyUtility.TryGet<TriangleTestTopology>(sourceTopology, out _) &&
+                IsUp(sourceOrigin) != IsUp(targetOrigin))
                 delta = -delta;
             return targetOrigin + delta;
         }
@@ -219,6 +216,29 @@ namespace UDND.Tests.CustomTopologies
         }
 
         [Test]
+        public void TopologyAwareProvider_SelectsCustomShapeThroughInventoryWrappers()
+        {
+            var rectangle = Build(triangle: false);
+            var triangle = Build();
+            var adapter = new Adapter(
+                "topology-aware",
+                RectPlacementShape.One,
+                new RectPlacementShape(2, 1));
+
+            Assert.IsTrue(rectangle.TryPlace(new PlacementRequest(ItemStackBuilder.Of(adapter), 14)));
+            Assert.IsTrue(triangle.TryPlace(new PlacementRequest(ItemStackBuilder.Of(adapter), 14)));
+
+            CollectionAssert.AreEqual(
+                new[] { 14 },
+                rectangle.GetPlacementAt(14).CoveredIndices,
+                "The ordinary grid must receive the provider's fallback shape.");
+            CollectionAssert.AreEqual(
+                new[] { 14, 20 },
+                triangle.GetPlacementAt(14).CoveredIndices,
+                "A topology implemented outside the runtime assembly must select its own shape.");
+        }
+
+        [Test]
         public void SnapshotRestore_RetainsTheShapeAndReprojectsAtTheAnchor()
         {
             var inventory = Build();
@@ -270,20 +290,17 @@ namespace UDND.Tests.CustomTopologies
         }
 
         [Test]
-        public void NonRotatingLattice_KeepsItsTopologyAndVariantDuringDrag()
+        public void NonRotatingLattice_KeepsItsTopologyAndShapeDuringDrag()
         {
             var inventory = new InventoryBuilder().WithPlacementTopology(new NonRotatingConfiguration())
                 .WithFixedSlots(36).Build();
             _inventories.Add(inventory);
-            var shape = new VariantPlacementShape(RectPlacementShape.One, new[]
-            {
-                new PlacementShapeVariant("triangle-test", new RectPlacementShape(2, 1))
-            });
+            var shape = new RectPlacementShape(2, 1);
             var stack = ItemStackBuilder.Of(new Adapter("fixed-diamond", shape));
             Assert.IsTrue(inventory.TryPlace(new PlacementRequest(stack, 15)));
             var entry = new DragEntry(stack, inventory.GetSlot(9), inventory);
             Assert.AreSame(inventory.Topology, entry.OrientationTopology);
-            Assert.IsTrue(entry.IsShaped, "The square base variant is one cell; the triangle variant is two.");
+            Assert.IsTrue(entry.IsShaped);
             Assert.AreEqual(0, entry.WithOrientation(1).Orientation);
             Assert.AreEqual(Vector2Int.right, entry.GrabOffset);
         }
@@ -325,11 +342,31 @@ namespace UDND.Tests.CustomTopologies
 
         private sealed class Adapter : IItemAdapter, IItemPlacementShapeProvider
         {
-            public Adapter(string id, IPlacementShape shape) { ItemId = id; PlacementShape = shape; }
+            private readonly IPlacementShape _triangleShape;
+
+            public Adapter(string id, IPlacementShape shape)
+                : this(id, shape, shape)
+            {
+            }
+
+            public Adapter(
+                string id,
+                IPlacementShape placementShape,
+                IPlacementShape triangleShape)
+            {
+                ItemId = id;
+                PlacementShape = placementShape;
+                _triangleShape = triangleShape;
+            }
+
             public string ItemId { get; }
             public string DisplayName => ItemId;
             public Sprite Icon => null;
             public IPlacementShape PlacementShape { get; }
+            public IPlacementShape GetPlacementShape(IInventoryTopology targetTopology)
+                => InventoryTopologyUtility.TryGet<TriangleTestTopology>(targetTopology, out _)
+                    ? _triangleShape
+                    : PlacementShape;
         }
     }
 }

@@ -948,7 +948,11 @@ namespace UDND.Inventories
 
             // Create / NewDynamicSlot: defend against custom strategies by re-validating the
             // footprint against the real topology right before mutation.
-            var shape = candidate.Shape ?? PlacementShapeUtility.Resolve(subStack.PrimaryAdapter);
+            var targetTopology = placementInventory?.Topology
+                ?? new SlotTopology(targetInventory?.SlotCount ?? 0);
+            var shape = candidate.Shape ?? PlacementShapeUtility.Resolve(
+                subStack.PrimaryAdapter,
+                targetTopology);
             if (placementInventory != null)
             {
                 var placementRequest = new PlacementRequest(subStack, anchorSlot.Index, candidate.Orientation, shape);
@@ -1495,8 +1499,10 @@ namespace UDND.Inventories
                 return false;
             }
 
-            var forwardShape = PlacementShapeUtility.Resolve(forwardStack.PrimaryAdapter)
-                ?? sourcePlacement.Shape;
+            var forwardShape = PlacementShapeUtility.Resolve(
+                    forwardStack.PrimaryAdapter,
+                    targetPlacementInventory.Topology,
+                    sourcePlacement.Shape);
             int forwardOrientation = OrientationStepUtility.Project(
                 entry.OrientationTopology,
                 entry.Orientation,
@@ -1657,8 +1663,10 @@ namespace UDND.Inventories
                     return false;
                 }
 
-                var convertedShape = PlacementShapeUtility.Resolve(convertedStack.PrimaryAdapter)
-                    ?? placement.Shape;
+                var convertedShape = PlacementShapeUtility.Resolve(
+                        convertedStack.PrimaryAdapter,
+                        sourcePlacementInventory.Topology,
+                        placement.Shape);
                 float visualAngle = targetPlacementInventory.Topology
                     .GetVisualAngleDegrees(placement.Orientation);
                 int convertedOrientation = sourcePlacementInventory.Topology

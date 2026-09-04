@@ -19,7 +19,7 @@ namespace UDND.Examples.ShapedItems
         [SerializeField] private string _itemName;
         [SerializeField] private Sprite _icon;
 
-        public string ItemName => string.IsNullOrEmpty(_itemName) ? name : _itemName;
+        public string ItemName => _itemName;
         public Sprite Icon => _icon;
     }
 }

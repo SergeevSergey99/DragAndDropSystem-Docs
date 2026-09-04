@@ -259,6 +259,8 @@ checks reproject at candidate anchors instead of comparing translated local mask
 CoveredOffsets describe the actual covered cells relative to the anchor; Shape retains the original
 local model so restoration and subsequent rotation remain valid.
 
-Demo6's square/hex masks are example data. A project can provide its own SO/adapter and keyed variants.
+Demo6's polymorphic footprint records contain data only. Its adapter owns topology selection,
+conversion and caching. A project can provide its own data/adapter pair and select a final shape
+from the target topology without changing the runtime.
 The external triangle implementation in `AnchorDependentTopologyTests` covers the complete path for
 single triangles and two-triangle diamonds without adding a triangle branch to the runtime.

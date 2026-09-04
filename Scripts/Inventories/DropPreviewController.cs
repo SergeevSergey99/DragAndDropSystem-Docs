@@ -113,7 +113,10 @@ namespace UDND.Inventories
                 return true;
             }
 
-            var shape = PlacementShapeUtility.Resolve(targetItem);
+            var shape = PlacementShapeUtility.Resolve(
+                targetItem,
+                _inventory.Topology,
+                entry.Shape);
             int targetOrientation = OrientationStepUtility.Project(
                 entry.OrientationTopology,
                 entry.Orientation,

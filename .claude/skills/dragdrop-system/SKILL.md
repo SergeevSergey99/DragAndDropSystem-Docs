@@ -4,8 +4,8 @@ description: Quick reference for the UniversalDragAndDrop JIT transfer pipeline,
 ---
 # Unity Drag & Drop Inventory System - Quick Reference
 
-**Version**: 3.2
-**Last Updated**: 2026-09-03
+**Version**: 3.3
+**Last Updated**: 2026-09-04
 
 ## System Overview
 
@@ -72,6 +72,10 @@ Main benefits:
   - default correspondence uses canonical occupied-cell order; runtime topologies can override it
   - `GetPlacementCells` projects at an anchor; `GetGrabOffset` and `TryResolveAnchorCell` map the grab
   - `ProjectRelativeCell` maps relative swap positions between lattices; wrappers forward custom behavior
+- `IItemPlacementShapeProvider`
+  - selects one final item shape with `GetPlacementShape(targetTopology)` at the target boundary
+  - providers can recognize project-owned topologies through wrappers with `InventoryTopologyUtility.TryGet<TTopology>`
+  - `StyledPlacementShape` carries optional draw-time artwork correction with the selected geometry
 
 ## Policy Model
 
