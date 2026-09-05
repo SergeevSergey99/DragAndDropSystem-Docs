@@ -300,6 +300,60 @@ namespace UDND.Inventories
             _lastInteractedBaseSlot = null;
         }
 
+#if UNITY_EDITOR
+        [FoldoutGroup("Placement"), Button("Validate Layout")]
+        private void ValidatePlacementLayout()
+        {
+            // Diagnostic only: do not initialize placement state or rewrite authored settings.
+            if (!_useGridTopology || _slotContainer == null)
+            {
+                Debug.LogWarning($"[{name}] Layout validation requires grid topology and a slot container.", this);
+                return;
+            }
+
+            var issues = new List<string>();
+            if (_placementTopology is HexGridPlacementTopology hex)
+            {
+                var layout = _slotContainer.GetComponent<UDND.UI.HexGridLayoutGroup>();
+                if (layout == null || !layout.enabled)
+                    issues.Add("No enabled HexGridLayoutGroup on the slot container; a custom layout must be checked manually.");
+                else
+                {
+                    if (layout.Columns != hex.Columns)
+                        issues.Add($"Columns differ: topology {hex.Columns}, layout {layout.Columns}.");
+                    if (layout.OffsetLayout != hex.OffsetLayout)
+                        issues.Add($"Offset layout differs: topology {hex.OffsetLayout}, layout {layout.OffsetLayout}.");
+                }
+            }
+            else if (_placementTopology is RectGridPlacementTopology rect)
+            {
+                var layout = _slotContainer.GetComponent<UnityEngine.UI.GridLayoutGroup>();
+                if (layout == null || !layout.enabled)
+                    issues.Add("No enabled GridLayoutGroup on the slot container; a custom layout must be checked manually.");
+                else
+                {
+                    if (layout.constraint != UnityEngine.UI.GridLayoutGroup.Constraint.FixedColumnCount)
+                        issues.Add("Column count is not fixed; verify that the rendered columns match the topology.");
+                    else if (layout.constraintCount != rect.Columns)
+                        issues.Add($"Columns differ: topology {rect.Columns}, layout {layout.constraintCount}.");
+                    if (layout.startAxis != UnityEngine.UI.GridLayoutGroup.Axis.Horizontal ||
+                        layout.startCorner != UnityEngine.UI.GridLayoutGroup.Corner.UpperLeft)
+                        issues.Add("Topology expects row-major slots starting at the upper-left corner.");
+                }
+            }
+            else
+            {
+                Debug.Log($"[{name}] Automatic layout validation supports rectangular and hex configurations. Check this custom topology's layout manually.", this);
+                return;
+            }
+
+            if (issues.Count > 0)
+                Debug.LogWarning($"[{name}] Possible topology/layout mismatch:\n" + string.Join("\n", issues), this);
+            else
+                Debug.Log($"[{name}] Layout settings match the topology. Slot hierarchy, cell artwork and raycast filters still require visual verification.", this);
+        }
+#endif
+
         [FoldoutGroup("Slot Setup", expanded: true), Button("Cache Slots")]
         private void CacheSlots()
         {
