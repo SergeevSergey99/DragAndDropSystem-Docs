@@ -44,6 +44,16 @@ public sealed class TriangleTopologyConfiguration : GridPlacementTopologyBase
 }
 ```
 
+## Changing configuration
+
+Configuration can change at runtime. When the inventory rebuilds its live placements, it keeps
+their anchor slot indices, selects each item's shape for the new topology, and projects the old
+orientation into the new lattice. A DataBinding reload instead interprets persisted indices and
+orientations in the current topology, selecting shapes afresh.
+
+Placements that no longer fit are warned about and skipped. Rebuilding is not automatic repacking;
+a binding reload does not remove the unplaced items from the external data source.
+
 ## Local cells and inventory cells
 
 An item's **local footprint** identifies the cells it occupies and how those identities rotate.

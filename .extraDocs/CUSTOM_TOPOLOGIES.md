@@ -21,6 +21,13 @@ Two rules keep the inspector value and the runtime geometry in sync:
 - `CreateTopology()` may return a fresh instance on every call; it is invoked only when the
   fingerprint changed.
 
+When rebuilding existing runtime placements, the inventory selects each item's shape for the new
+topology and projects its orientation from the old topology, keeping the anchor slot index.
+This differs from a DataBinding reload: persisted anchor/orientation data is interpreted in the
+current topology and the binding selects the shape afresh. Placements that no longer fit are
+warned about and skipped; this is not an automatic repacking or lossless resize operation.
+Configuration changes remain supported without a revision counter or explicit invalidation call.
+
 The inventory exposes no lattice-kind flag. Read `PlacementTopology` and type-test it, or read
 `GridDimensions` for the authored columns and rows.
 

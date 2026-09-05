@@ -33,6 +33,10 @@ initial slot count to Columns × Rows.
       **Cell Size** set to the bounding box of the hex sprite (it applies the three-quarter
       overlap between lines itself)
 
+Use **Placement > Validate Layout** to check the built-in layout settings. It reports possible
+mismatches in the Console and does not change anything. Custom layouts, slot hierarchy, artwork
+and raycast filters still need manual verification.
+
 ## Hex slots need a hit area
 
 Hex cells interlock, so a slot's rectangular bounds overlap the rows above and below it. Without

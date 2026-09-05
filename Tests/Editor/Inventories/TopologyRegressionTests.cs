@@ -209,6 +209,64 @@ namespace UDND.Tests.Inventories
             protected override IInventoryTopology CreateTopology() => new HexGridTopology(8, 8);
         }
 
+        [Test]
+        public void Inventory_ChangingLatticeReselectsShapeAndProjectsOrientation()
+        {
+            var inventory = new InventoryBuilder().WithGridTopology(8, 8).WithFixedSlots(64).Build();
+            try
+            {
+                var adapter = new LatticeShapeAdapter();
+                Assert.IsTrue(inventory.TryPlace(new PlacementRequest(ItemStackBuilder.Of(adapter), 18, 1)));
+                var originalTopology = inventory.Topology;
+                SetField(inventory, "_placementTopology", new HexGridPlacementTopology(8, 8));
+                var hexPlacement = inventory.GetPlacementAt(18);
+                Assert.AreSame(adapter.Hex, hexPlacement.Shape);
+                Assert.AreEqual(OrientationStepUtility.Project(originalTopology, 1, inventory.Topology), hexPlacement.Orientation);
+                Assert.AreEqual(3, hexPlacement.CoveredIndices.Count);
+
+                SetField(inventory, "_placementTopology", new RectGridPlacementTopology(8, 8));
+                var rectangle = inventory.GetPlacementAt(18);
+                Assert.AreSame(adapter.Square, rectangle.Shape);
+                Assert.AreEqual(2, rectangle.CoveredIndices.Count);
+                Assert.AreSame(adapter, rectangle.Stack.PrimaryAdapter);
+            }
+            finally { InventoryBuilder.Destroy(inventory); }
+        }
+
+        [Test]
+        public void Inventory_ChangingDimensionsReselectsShapeWithoutChangingOrientation()
+        {
+            var configuration = new RectGridPlacementTopology(8, 8);
+            var inventory = new InventoryBuilder().WithPlacementTopology(configuration).WithFixedSlots(64).Build();
+            try
+            {
+                var adapter = new LatticeShapeAdapter();
+                Assert.IsTrue(inventory.TryPlace(new PlacementRequest(ItemStackBuilder.Of(adapter), 18, 1)));
+                SetField(configuration, "_columns", 7);
+                var placement = inventory.GetPlacementAt(18);
+                Assert.AreSame(adapter.Narrow, placement.Shape);
+                Assert.AreEqual(1, placement.Orientation);
+                Assert.AreEqual(1, placement.CoveredIndices.Count);
+            }
+            finally { InventoryBuilder.Destroy(inventory); }
+        }
+
+        private sealed class LatticeShapeAdapter : IItemAdapter, IItemPlacementShapeProvider
+        {
+            public readonly IPlacementShape Square = new RectPlacementShape(2, 1);
+            public readonly IPlacementShape Narrow = RectPlacementShape.One;
+            public readonly IPlacementShape Hex = new HexPlacementShape(new[] { Vector2Int.zero, Vector2Int.right, Vector2Int.up });
+            public string ItemId => "lattice-change";
+            public string DisplayName => ItemId;
+            public Sprite Icon => null;
+            public IPlacementShape GetPlacementShape(IInventoryTopology topology)
+            {
+                if (InventoryTopologyUtility.TryGet<HexGridTopology>(topology, out _)) return Hex;
+                return InventoryTopologyUtility.TryGet<RectGridTopology>(topology, out var rect) && rect.Columns < 8
+                    ? Narrow : Square;
+            }
+        }
+
         private static void SetField(object target, string name, object value)
         {
             for (var type = target.GetType(); type != null; type = type.BaseType)

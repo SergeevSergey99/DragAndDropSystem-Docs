@@ -752,11 +752,10 @@ namespace UDND.Tools.Inspector.Editor
 
         private static float GetManagedReferenceElementHeight(SerializedProperty property)
         {
-            // A value whose own type declares a drawer owns its whole row, foldout included, so its
-            // height is the whole answer rather than something added under a header of ours.
+            // Reserve a separate header; a custom drawer owns its entire body rectangle.
             float ownHeight = ManagedReferenceTypeDrawers.GetHeight(property, GUIContent.none);
             if (ownHeight >= 0f)
-                return ownHeight;
+                return EditorGUIUtility.singleLineHeight + EditorGUIUtility.standardVerticalSpacing + ownHeight;
 
             float height = EditorGUIUtility.singleLineHeight;
             bool hasChildren = property.managedReferenceValue != null && EnumerateChildren(property).Any();
@@ -781,11 +780,10 @@ namespace UDND.Tools.Inspector.Editor
         {
             Rect headerRect = new Rect(position.x, position.y, position.width, EditorGUIUtility.singleLineHeight);
 
-            // A value whose own type declares a drawer renders the entire row itself — its foldout
-            // and its label included — and the picker only overlays the type field and menu on the
-            // header line. Drawing a foldout of our own as well would put two arrows on one property.
+            // Reserve a separate header; a custom drawer owns its entire body rectangle.
             bool usesTypeDrawer = ManagedReferenceTypeDrawers.GetHeight(property, label) >= 0f &&
-                                  ManagedReferenceTypeDrawers.TryDraw(position, property, label);
+                                  ManagedReferenceTypeDrawers.TryDraw(new Rect(position.x, headerRect.yMax + EditorGUIUtility.standardVerticalSpacing,
+                                      position.width, Mathf.Max(0f, position.height - EditorGUIUtility.singleLineHeight - EditorGUIUtility.standardVerticalSpacing)), property, label);
 
             bool hasChildren = !usesTypeDrawer &&
                                property.managedReferenceValue != null &&
@@ -1926,12 +1924,10 @@ namespace UDND.Tools.Inspector.Editor
             Rect headerRect = new Rect(position.x, position.y, position.width, EditorGUIUtility.singleLineHeight);
             float controlsWidth = drawExtraControls ? SmallButtonWidth * 3f + EditorGUIUtility.standardVerticalSpacing * 2f : 0f;
 
-            // A value whose own type declares a drawer renders the entire row itself — its foldout
-            // and its label included — and the picker only overlays the type field, the menu and the
-            // list controls on the header line. Drawing a foldout of our own as well would put two
-            // arrows on one property.
+            // Reserve a separate header; a custom drawer owns its entire body rectangle.
             bool usesTypeDrawer = ManagedReferenceTypeDrawers.GetHeight(property, label) >= 0f &&
-                                  ManagedReferenceTypeDrawers.TryDraw(position, property, label);
+                                  ManagedReferenceTypeDrawers.TryDraw(new Rect(position.x, headerRect.yMax + EditorGUIUtility.standardVerticalSpacing,
+                                      position.width, Mathf.Max(0f, position.height - EditorGUIUtility.singleLineHeight - EditorGUIUtility.standardVerticalSpacing)), property, label);
 
             bool hasChildren = !usesTypeDrawer &&
                                property.managedReferenceValue != null &&
@@ -2035,11 +2031,10 @@ namespace UDND.Tools.Inspector.Editor
 
         private float GetSingleHeight(SerializedProperty property, GUIContent label)
         {
-            // A value whose own type declares a drawer owns its whole row, foldout included, so its
-            // height is the whole answer rather than something added under a header of ours.
+            // Reserve a separate header; a custom drawer owns its entire body rectangle.
             float ownHeight = ManagedReferenceTypeDrawers.GetHeight(property, label);
             if (ownHeight >= 0f)
-                return ownHeight;
+                return EditorGUIUtility.singleLineHeight + EditorGUIUtility.standardVerticalSpacing + ownHeight;
 
             float height = EditorGUIUtility.singleLineHeight;
             bool hasChildren = property.managedReferenceValue != null && EnumerateChildren(property).Any();

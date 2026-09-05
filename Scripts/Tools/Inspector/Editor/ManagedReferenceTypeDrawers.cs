@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Reflection;
+using System.Runtime.CompilerServices;
 using UnityEditor;
 using UnityEngine;
 
@@ -21,10 +22,18 @@ namespace UDND.Tools.Inspector.Editor
     /// </summary>
     internal static class ManagedReferenceTypeDrawers
     {
-        private static readonly Dictionary<Type, PropertyDrawer> DrawersByValueType =
-            new Dictionary<Type, PropertyDrawer>();
+        // Drawers may retain field state. Never share an instance (or a failure) across properties.
+        // The weak owner also releases the cache when an inspector's SerializedObject is collected.
+        private static readonly ConditionalWeakTable<SerializedObject, Dictionary<string, DrawerEntry>> Drawers =
+            new ConditionalWeakTable<SerializedObject, Dictionary<string, DrawerEntry>>();
 
-        private static Dictionary<Type, Type> _drawerTypesByTargetType;
+        private sealed class DrawerEntry
+        {
+            public object Value;
+            public PropertyDrawer Drawer;
+        }
+
+        private static Dictionary<Type, (Type drawer, bool children)> _drawerTypesByTargetType;
 
         /// <summary>
         /// The drawer declared for the property's current value, or null when the value has none and
@@ -40,11 +49,15 @@ namespace UDND.Tools.Inspector.Editor
             if (valueType == null)
                 return false;
 
-            if (DrawersByValueType.TryGetValue(valueType, out drawer))
-                return drawer != null;
-
-            drawer = CreateDrawer(valueType);
-            DrawersByValueType[valueType] = drawer;
+            var entries = Drawers.GetOrCreateValue(property.serializedObject);
+            var value = property.managedReferenceValue;
+            if (!entries.TryGetValue(property.propertyPath, out var entry) ||
+                !ReferenceEquals(entry.Value, value))
+            {
+                entry = new DrawerEntry { Value = value, Drawer = CreateDrawer(valueType) };
+                entries[property.propertyPath] = entry;
+            }
+            drawer = entry.Drawer;
             return drawer != null;
         }
 
@@ -61,6 +74,10 @@ namespace UDND.Tools.Inspector.Editor
             try
             {
                 return drawer.GetPropertyHeight(property, label);
+            }
+            catch (ExitGUIException)
+            {
+                throw;
             }
             catch (Exception exception)
             {
@@ -95,8 +112,9 @@ namespace UDND.Tools.Inspector.Editor
         private static void Disable(SerializedProperty property, Exception exception)
         {
             var valueType = property.managedReferenceValue?.GetType();
-            if (valueType != null)
-                DrawersByValueType[valueType] = null;
+            if (Drawers.TryGetValue(property.serializedObject, out var entries) &&
+                entries.TryGetValue(property.propertyPath, out var entry))
+                entry.Drawer = null;
 
             Debug.LogWarning(
                 $"[UDND] Drawer for {valueType?.Name ?? "managed reference"} failed and was ignored; " +
@@ -127,12 +145,12 @@ namespace UDND.Tools.Inspector.Editor
 
             for (var type = valueType; type != null; type = type.BaseType)
             {
-                if (!_drawerTypesByTargetType.TryGetValue(type, out var drawerType))
+                if (!_drawerTypesByTargetType.TryGetValue(type, out var registration))
                     continue;
 
                 // An exact match always applies; an inherited one only if it opted into children.
-                if (type == valueType || UsesForChildren(drawerType))
-                    return drawerType;
+                if (type == valueType || registration.children)
+                    return registration.drawer;
             }
 
             return null;
@@ -143,7 +161,7 @@ namespace UDND.Tools.Inspector.Editor
             if (_drawerTypesByTargetType != null)
                 return;
 
-            _drawerTypesByTargetType = new Dictionary<Type, Type>();
+            _drawerTypesByTargetType = new Dictionary<Type, (Type drawer, bool children)>();
             foreach (var drawerType in TypeCache.GetTypesWithAttribute<CustomPropertyDrawer>())
             {
                 if (!typeof(PropertyDrawer).IsAssignableFrom(drawerType))
@@ -157,7 +175,7 @@ namespace UDND.Tools.Inspector.Editor
                     if (targetType == null || typeof(PropertyAttribute).IsAssignableFrom(targetType))
                         continue;
 
-                    _drawerTypesByTargetType[targetType] = drawerType;
+                    _drawerTypesByTargetType[targetType] = (drawerType, UsesForChildren(attribute));
                 }
             }
         }
@@ -175,17 +193,11 @@ namespace UDND.Tools.Inspector.Editor
             return _targetTypeField?.GetValue(attribute) as Type;
         }
 
-        private static bool UsesForChildren(Type drawerType)
+        private static bool UsesForChildren(object attribute)
         {
-            foreach (var attribute in drawerType.GetCustomAttributes(typeof(CustomPropertyDrawer), false))
-            {
-                _useForChildrenField ??= typeof(CustomPropertyDrawer)
-                    .GetField("m_UseForChildren", BindingFlags.Instance | BindingFlags.NonPublic);
-                if (_useForChildrenField?.GetValue(attribute) is true)
-                    return true;
-            }
-
-            return false;
+            _useForChildrenField ??= typeof(CustomPropertyDrawer)
+                .GetField("m_UseForChildren", BindingFlags.Instance | BindingFlags.NonPublic);
+            return _useForChildrenField?.GetValue(attribute) is true;
         }
     }
 }

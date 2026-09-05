@@ -883,6 +883,7 @@ namespace UDND.Inventories
             if (!settingsChanged)
                 return _placementStore;
 
+            var previousTopology = _placementStore?.Topology;
             var previousPlacements = _placementStore?.Placements != null
                 ? _placementStore.Placements.ToList()
                 : null;
@@ -903,8 +904,9 @@ namespace UDND.Inventories
                     var request = new PlacementRequest(
                         placement.MutableStack,
                         placement.AnchorIndex,
-                        placement.Orientation,
-                        placement.Shape);
+                        OrientationStepUtility.Project(previousTopology, placement.Orientation, _placementStore.Topology),
+                        PlacementShapeUtility.Resolve(placement.MutableStack.PrimaryAdapter,
+                            _placementStore.Topology, placement.Shape));
                     if (!_placementStore.TryPlace(request, out _))
                     {
                         droppedPlacements++;

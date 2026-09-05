@@ -1,6 +1,6 @@
 # Changelog
 
-## 1.1.0 — 2026-09-05
+## 1.1.0 — 2026-09-06
 
 Hexagonal inventories, and the placement pipeline reworked so that the cell shape is something a
 project supplies rather than something the package enumerates.
@@ -83,6 +83,13 @@ project supplies rather than something the package enumerates.
 
 ### Fixed
 
+- Rebuilding live placements after a topology configuration change selects the destination shape
+  again and projects the old orientation. DataBinding reload still interprets stored orientations
+  in the current topology.
+- Managed-reference drawers no longer share mutable state across fields/inspectors or overwrite
+  their first row with picker controls. Inheritance respects each CustomPropertyDrawer registration.
+- `Placement > Validate Layout` reports possible square/hex layout configuration mismatches
+  without modifying authored settings.
 - Rotating an item no longer loses the grab point when the footprint's first occupied cell changes
   with the orientation.
 - A drop refused for overlapping now reports rejection only where a clean exchange was actually
