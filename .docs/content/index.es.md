@@ -18,6 +18,48 @@ Resuelve tareas como:
 Sirve tanto para inventarios UI simples y escenarios como equipamiento, como para lógica
 más compleja como comercio y comprobaciones de servidor.
 
+## Cómo encaja todo
+
+Dos clases pequeñas conectan tu juego con el asset, y se reparten el trabajo así:
+
+- **el adaptador** dice *«así se muestra uno de mis objetos»*
+- **el DataBinding** dice *«aquí viven mis objetos, y esto hay que hacer cuando uno se mueve»*
+- **todo lo que hay entre ambos** — arrastrar, apilar, intercambiar, transferir, reglas,
+  eventos — es trabajo del asset
+
+Tus datos se quedan donde están. El asset nunca se apropia de ellos ni te pide guardar los
+objetos en su propio formato: tu lista, diccionario, partida guardada o respuesta de servidor
+sigue siendo la única fuente de verdad, y el DataBinding es un puente en ambos sentidos.
+
+```mermaid
+flowchart LR
+    Inventory@{ shape: rounded, label: "<b>Universal Inventory</b>\ngestiona estados de UI, transferencias y reparto de objetos entre slots" }
+
+    Slot@{ shape: rounded, label: "<b>Universal Slot</b>\nContiene un adaptador y la cantidad de objetos del slot" }
+
+    Adapter@{ shape: rounded, label: "<b>IItem Adapter</b>\nGuarda una referencia a los datos del objeto" }
+    style Adapter fill:#FF44
+
+    Binding@{ shape: rounded, label: "<b>Data Binding</b><br/>sincroniza tus datos con la UI" }
+    style Binding fill:#FF44
+
+    Data@{ shape: rounded, label: "Tus modelos de datos" }
+
+    Inventory --> Slot
+    Slot --> Adapter
+    Binding <--> Data
+    Inventory <--> Binding
+```
+
+!!! info ¿Hay que usar ScriptableObjects?
+    No. Todas las demos definen los objetos como `ScriptableObject` porque es lo más cómodo de
+    incluir en una escena de ejemplo, no porque el asset lo necesite. Sirve una clase C# normal,
+    un modelo runtime, una fila cargada de un servidor: cualquier cosa, siempre que un adaptador
+    pueda entregar al sistema un id, un icono y un nombre.
+
+Ambas clases se explican paso a paso en el [Inicio rápido](getting-started/quick-start.md) y con
+más detalle en [Data Binding](architecture/data-binding.md).
+
 ## Qué es este asset
 
 No es solo un conjunto de slots de UI. A diferencia de muchas alternativas que requieren
@@ -45,23 +87,15 @@ reescribir toda la lógica de inventario.
 !!! warning Precio de la flexibilidad
     Para tus propios tipos de datos normalmente necesitas escribir algo de código de integración.
 
-Conviene entender este coste desde el principio: para tus propios tipos de datos
-normalmente necesitas escribir algo de código de integración.
+Aceptar cualquier tipo de dato implica que el asset no puede adivinar cómo leer el tuyo. Para tus
+propios tipos escribes las dos clases de arriba: normalmente un adaptador pequeño y un
+`DataBinding`. Cuanto más complejo sea tu modelo de datos, más gruesa será esa capa — pero drag
+and drop, swap, stacking, transferencias y flujo de eventos siguen siendo trabajo del asset.
 
-Esto permite que el sistema entienda:
-
-- cómo y qué datos obtener de tus clases
-- cómo representar tus datos en slots de inventario
-- cómo escribir de vuelta en tus modelos los cambios producidos por la UI
-
-Para que cualquier tipo aparezca en slots de inventario, necesitas escribir un adapter:
-un pequeño puente entre tus datos y el slot.
-
-Normalmente es un adapter pequeño y un `DataBinding`. Cuanto más complejo sea tu modelo
-de datos, más gruesa será esta capa de integración, pero drag and drop, swap, stacking,
-transferencias y flujo de eventos ya los resuelve el asset.
-
-Para varios casos comunes ya existen clases plantilla de `DataBinding`.
+Para las formas de datos más habituales — una lista, una lista con posiciones recordadas, un
+conjunto fijo de slots con nombre, una cantidad por entrada — ya existe una plantilla de
+`DataBinding`, y la integración se reduce a cuatro overrides cortos. Consulta
+[Plantillas de DataBinding](architecture/binding-templates.md).
 
 ## Dependencias
 
@@ -73,33 +107,6 @@ El nuevo Input System solo es necesario para funciones construidas alrededor de
 `InputAction`.
 El seguimiento de modalidad pointer/navigation también funciona en proyectos con input
 legacy.
-
-## Modelo básico
-
-Para la mayoría de proyectos conviene tener este modelo en mente:
-
-```mermaid
-flowchart LR
-    Inventory@{ shape: rounded, label: "<b>Universal Inventory</b>\ngestiona estados de UI, transferencias y distribución de objetos por slots" }
-    
-    Slot@{ shape: rounded, label: "<b>Universal Slot</b>\nContiene un adapter y la cantidad del objeto en el slot" }
-
-    Adapter@{ shape: rounded, label: "<b>IItem Adapter</b>\nGuarda una referencia a los datos del objeto" }
-    style Adapter fill:#FF44
-
-    Binding@{ shape: rounded, label: "<b>Data Binding</b><br/>sincroniza tus datos con la UI" }
-    style Binding fill:#FF44
-
-    Data@{ shape: rounded, label: "Tus modelos de datos" }
-
-    Inventory --> Slot    
-    Slot --> Adapter
-    Binding <--> Data    
-    Inventory <--> Binding
-```
-
-- define `IItemAdapter` para que el slot pueda guardar tus datos correctamente
-- define `DataBinding` para editar datos según los cambios de UI
 
 ## Subsistemas
 
@@ -117,11 +124,15 @@ flowchart LR
 | Ejemplo de tooltip | [Tooltips](systems/tooltips.md) |
 | Conversión de tipos durante la transferencia | [Conversión de items](architecture/item-conversion-cookbook.md) |
 | Ejemplo de inventarios anidados | [Demo5 Containers](examples/demo5-containers.md) |
+| Inventarios en rejilla, objetos multicelda y hexagonales | [Rejillas y objetos de forma compleja](systems/grids.md) |
+| Formas de celda propias | [Rejillas propias](architecture/custom-topologies.md) |
 | Ejemplo de objetos de forma compleja | [Demo6 Shaped Items](examples/demo6-shaped-items.md) |
 
 Ver también:
 
 - [Quick Start](getting-started/quick-start.md) — primer inventario funcional
+- [Qué asume el asset](architecture/ownership.md) — qué sigue siendo tuyo y qué hace el sistema
 - [Ejemplos](examples/index.md) — resumen de las 6 demos y su arquitectura
 - [Data Binding](architecture/data-binding.md) — dónde escribir sync, rules y business hooks
+- [Actualización](reference/upgrading.md) — qué cambió en 1.1 y qué hacer al respecto
 - [Feedback](more/feedback.md) — dónde enviar bugs, ideas y problemas de integración

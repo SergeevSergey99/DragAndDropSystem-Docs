@@ -86,6 +86,7 @@ Las tablas siguientes enumeran todos los archivos de scripts y describen las pri
 | File | Types | Rol |
 |---|---|---|
 | `Scripts/DataBinding/ListInventoryDataBinding.cs` | `ListInventoryDataBinding<TData, TAdapter>` | Base de binding para inventarios respaldados por listas. |
+| `Scripts/DataBinding/StackedListInventoryDataBinding.cs` | `StackedItemData<TData>`, `StackedListInventoryDataBinding<TData, TAdapter>` | Base de binding para listas que guardan una cantidad por entrada en vez de una entrada por objeto. |
 | `Scripts/DataBinding/MappedSlotInventoryDataBinding.cs` | `MappedSlotInventoryDataBinding<TData, TAdapter>` | Base de binding para slots semánticos o fijos con nombre, como layouts de equipamiento. |
 | `Scripts/DataBinding/SlotIndexedInventoryDataBinding.cs` | `SlotIndexedInventoryDataBinding<TData, TAdapter>` | Base de binding para datos indexados por slot; lee y escribe la lista completa de items/adapters de cada slot. |
 | `Scripts/DataBinding/GameManagerExample.cs` | `GameManagerExample`, `ItemData` | Ejemplo que muestra cómo un manager externo puede actuar como fuente de datos de un binding. |
@@ -316,10 +317,16 @@ Las tablas siguientes enumeran todos los archivos de scripts y describen las pri
 
 | File | Types | Rol |
 |---|---|---|
-| `Scripts/Core/Models/InventoryTopology.cs` | `IInventoryTopology`, `SlotTopology`, `RectGridTopology`, `SlotCountLimitedTopology`, `OrientationStepUtility` | Abstracción de topology para coordenadas slot/grid, orientation y proyección de footprints. |
+| `Scripts/Core/Models/InventoryTopology.cs` | `IInventoryTopology`, `IInventoryTopologyWrapper`, `InventoryTopologyUtility`, `SlotTopology`, `RectGridTopology`, `SlotCountLimitedTopology`, `OrientationStepUtility` | Contrato de rejilla para coordenadas de celda, orientation y proyección de footprints, más las rejillas de slots y cuadrada integradas. |
+| `Scripts/Core/Models/InventoryTopologyDefaults.cs` | `InventoryTopologyDefaults` | Cuerpos compartidos para una rejilla cuyas celdas se trasladan. |
+| `Scripts/Core/Models/HexTopology.cs` | `HexOffsetLayout`, `HexCoordinateUtility`, `HexGridTopology` | Rejilla hexagonal: conversión axial/escalonada, geometría de celda, seis pasos de orientación. |
+| `Scripts/Core/Models/HexPlacementShape.cs` | `HexPlacementShape` | Footprint hexagonal del item en celdas axiales, con sus seis rotaciones. |
+| `Scripts/Core/Models/PlacementCells.cs` | `PlacementCells` | Vista por valor de un footprint proyectado: un origen más sus desplazamientos. |
+| `Scripts/Core/Models/PlacementSpriteTransform.cs` | `PlacementSpritePadding`, `PlacementSpriteTransform`, `IPlacementSpriteTransformSource` | Correcciones de arte en el dibujado: ángulo y padding por borde medido en celdas. |
+| `Scripts/Inventories/PlacementTopology.cs` | `PlacementTopologyBase`, `GridPlacementTopologyBase`, `RectGridPlacementTopology`, `HexGridPlacementTopology` | Objetos de rejilla configurables, que el inventario guarda como referencia gestionada. |
 | `Scripts/Core/Models/Placement.cs` | `GridTopology`, `PlacementRequest`, `Placement` | Modelos base de placement request, tamaño de grid y stack colocado. |
 | `Scripts/Core/Models/PlacementCellUtility.cs` | `PlacementBoundsMode`, `PlacementCellUtility` | Utility para calcular celdas cubiertas con distintos modos de bounds. |
-| `Scripts/Core/Models/PlacementShape.cs` | `IPlacementShape`, `IItemPlacementShapeProvider`, `RectPlacementShape`, `OffsetPlacementShape`, `ComplexPlacementShape`, `PlacementShapeUtility` | Modelos de footprint de items y helpers de shape/orientation. |
+| `Scripts/Core/Models/PlacementShape.cs` | `IPlacementShape`, `IItemPlacementShapeProvider`, `RectPlacementShape`, `OffsetPlacementShape`, `ComplexPlacementShape`, `StyledPlacementShape`, `PlacementShapeUtility` | Modelos de footprint de items y helpers de shape/orientation. |
 | `Scripts/Core/Models/PlacementSnapshot.cs` | `PlacementSnapshot` | Estado guardado de un placement para eventos, rollback y contexto de DataBinding. |
 | `Scripts/Core/UDNDEvents.cs` | `UDNDEvents` | Eventos globales del lifecycle drag/drop/swap. |
 | `Scripts/DataBinding/PlacementInventoryDataBinding.cs` | `PlacementData<TData>`, `PlacementCommitContext<TData,TAdapter>`, `PlacementInventoryDataBinding<TData,TAdapter>` | Binding template para inventarios que persisten anchor/orientation y cada instancia de item dentro de una colocación. |
@@ -341,6 +348,10 @@ Las tablas siguientes enumeran todos los archivos de scripts y describen las pri
 | `Scripts/UI/PlacementOverlay.cs` | `PlacementOverlay` | Renderer overlay para visuals de placement multi-celda. |
 | `Scripts/UI/PlacementOverlayItem.cs` | `PlacementOverlayRenderState`, `PlacementOverlayItem` | UI item dentro del placement overlay. |
 | `Scripts/UI/SourceSizedDragVisual.cs` | `SourceSizedDragVisual` | Drag visual que conserva el tamaño source/placement. |
+| `Scripts/UI/FootprintRectMeasure.cs` | `FootprintRectMeasure` | Mide un footprint en pantalla a partir de los rects reales de los slots del inventario. |
+| `Scripts/UI/HexGridLayoutGroup.cs` | `HexGridLayoutGroup` | Equivalente hexagonal de `GridLayoutGroup` para rejillas de slots escalonadas. |
+| `Scripts/UI/CellShapeRaycastFilter.cs` | `CellShapeRaycastFilter` | Área de impacto del puntero limitada a la forma de la celda dibujada. |
+| `Scripts/UI/HexCellRaycastFilter.cs` | `HexCellRaycastFilter` | Área de impacto hexagonal, para que los slots encajados no se roben los clics. |
 | `Scripts/UI/Tooltip/FadeTooltipView.cs` | `FadeTooltipView` | Tooltip view base con animación fade. |
 | `Scripts/Filter/DelegateFilter.cs` | `DelegateFilter`, `DelegateSorter` | Wrappers internos filter/sorter basados en delegates. |
 | `Scripts/Filter/Filters/CategoryFilter.cs` | `CategoryFilter` | Filtro integrado por categoría. |

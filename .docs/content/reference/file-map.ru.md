@@ -86,6 +86,7 @@
 | Файл | Types | Назначение |
 |---|---|---|
 | `Scripts/DataBinding/ListInventoryDataBinding.cs` | `ListInventoryDataBinding<TData, TAdapter>` | Базовый binding для инвентарей, построенных на списке. |
+| `Scripts/DataBinding/StackedListInventoryDataBinding.cs` | `StackedItemData<TData>`, `StackedListInventoryDataBinding<TData, TAdapter>` | Базовый binding для списков, где в записи хранится количество, а не по записи на предмет. |
 | `Scripts/DataBinding/MappedSlotInventoryDataBinding.cs` | `MappedSlotInventoryDataBinding<TData, TAdapter>` | Базовый binding для именованных или фиксированных semantic slots, например экипировки. |
 | `Scripts/DataBinding/SlotIndexedInventoryDataBinding.cs` | `SlotIndexedInventoryDataBinding<TData, TAdapter>` | Базовый binding для slot-indexed данных; читает и записывает полный список элементов/адаптеров в каждом слоте. |
 | `Scripts/DataBinding/GameManagerExample.cs` | `GameManagerExample`, `ItemData` | Небольшой пример, показывающий, как внешний manager может быть источником данных для binding'а. |
@@ -316,10 +317,16 @@
 
 | Файл | Types | Назначение |
 |---|---|---|
-| `Scripts/Core/Models/InventoryTopology.cs` | `IInventoryTopology`, `SlotTopology`, `RectGridTopology`, `SlotCountLimitedTopology`, `OrientationStepUtility` | Topology abstraction для slot/grid координат, orientation и проекции footprint-ов. |
+| `Scripts/Core/Models/InventoryTopology.cs` | `IInventoryTopology`, `IInventoryTopologyWrapper`, `InventoryTopologyUtility`, `SlotTopology`, `RectGridTopology`, `SlotCountLimitedTopology`, `OrientationStepUtility` | Контракт решётки: координаты клеток, orientation и проекция footprint-ов, плюс встроенные слотовая и квадратная решётки. |
+| `Scripts/Core/Models/InventoryTopologyDefaults.cs` | `InventoryTopologyDefaults` | Общие тела членов для решётки, у которой клетки переносятся сдвигом. |
+| `Scripts/Core/Models/HexTopology.cs` | `HexOffsetLayout`, `HexCoordinateUtility`, `HexGridTopology` | Гексагональная решётка: осевые/смещённые координаты, геометрия клетки, шесть шагов ориентации. |
+| `Scripts/Core/Models/HexPlacementShape.cs` | `HexPlacementShape` | Гексагональный footprint предмета в осевых клетках, со своими шестью поворотами. |
+| `Scripts/Core/Models/PlacementCells.cs` | `PlacementCells` | Значимое представление спроецированного footprint-а: начало координат плюс смещения. |
+| `Scripts/Core/Models/PlacementSpriteTransform.cs` | `PlacementSpritePadding`, `PlacementSpriteTransform`, `IPlacementSpriteTransformSource` | Поправки графики при отрисовке: угол и покраевые отступы в клетках. |
+| `Scripts/Inventories/PlacementTopology.cs` | `PlacementTopologyBase`, `GridPlacementTopologyBase`, `RectGridPlacementTopology`, `HexGridPlacementTopology` | Настраиваемые объекты решётки, которые инвентарь держит managed-ссылкой. |
 | `Scripts/Core/Models/Placement.cs` | `GridTopology`, `PlacementRequest`, `Placement` | Базовые модели placement-запросов, grid-размера и размещённого стека. |
 | `Scripts/Core/Models/PlacementCellUtility.cs` | `PlacementBoundsMode`, `PlacementCellUtility` | Utility для вычисления covered cells с разными режимами проверки границ. |
-| `Scripts/Core/Models/PlacementShape.cs` | `IPlacementShape`, `IItemPlacementShapeProvider`, `RectPlacementShape`, `OffsetPlacementShape`, `ComplexPlacementShape`, `PlacementShapeUtility` | Модели footprint-ов предметов и helpers для shape/orientation. |
+| `Scripts/Core/Models/PlacementShape.cs` | `IPlacementShape`, `IItemPlacementShapeProvider`, `RectPlacementShape`, `OffsetPlacementShape`, `ComplexPlacementShape`, `StyledPlacementShape`, `PlacementShapeUtility` | Модели footprint-ов предметов и helpers для shape/orientation. |
 | `Scripts/Core/Models/PlacementSnapshot.cs` | `PlacementSnapshot` | Снимок одного размещения для событий, отката и контекста DataBinding. |
 | `Scripts/Core/UDNDEvents.cs` | `UDNDEvents` | Глобальные события drag/drop/swap lifecycle. |
 | `Scripts/DataBinding/PlacementInventoryDataBinding.cs` | `PlacementData<TData>`, `PlacementCommitContext<TData,TAdapter>`, `PlacementInventoryDataBinding<TData,TAdapter>` | Binding template для инвентарей, которые сохраняют anchor/orientation и все item-экземпляры в размещении. |
@@ -341,6 +348,10 @@
 | `Scripts/UI/PlacementOverlay.cs` | `PlacementOverlay` | Overlay renderer для multi-cell placement visuals. |
 | `Scripts/UI/PlacementOverlayItem.cs` | `PlacementOverlayRenderState`, `PlacementOverlayItem` | UI item внутри placement overlay. |
 | `Scripts/UI/SourceSizedDragVisual.cs` | `SourceSizedDragVisual` | Drag visual, который сохраняет размер source/placement. |
+| `Scripts/UI/FootprintRectMeasure.cs` | `FootprintRectMeasure` | Измеряет footprint на экране по реальным ректам слотов инвентаря. |
+| `Scripts/UI/HexGridLayoutGroup.cs` | `HexGridLayoutGroup` | Гексагональный аналог `GridLayoutGroup` для сдвинутых сеток слотов. |
+| `Scripts/UI/CellShapeRaycastFilter.cs` | `CellShapeRaycastFilter` | Базовая область попадания указателя, ограниченная формой клетки. |
+| `Scripts/UI/HexCellRaycastFilter.cs` | `HexCellRaycastFilter` | Гексагональная область попадания, чтобы вложенные слоты не перехватывали клики друг у друга. |
 | `Scripts/UI/Tooltip/FadeTooltipView.cs` | `FadeTooltipView` | Базовый tooltip view с fade-анимацией. |
 | `Scripts/Filter/DelegateFilter.cs` | `DelegateFilter`, `DelegateSorter` | Internal delegate-backed filter/sorter wrappers. |
 | `Scripts/Filter/Filters/CategoryFilter.cs` | `CategoryFilter` | Built-in category filter. |

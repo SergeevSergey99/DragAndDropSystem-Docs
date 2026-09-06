@@ -11,6 +11,28 @@ tus datos. En esta guía será:
 - `ItemSOAdapter` como representación para el sistema de inventario
 - `SimpleBinding` como puente entre la UI y tu lista de datos
 
+## Antes de empezar: qué vas a construir
+
+Los pasos 1 y 2 son configuración uGUI corriente: un canvas, un panel, un layout group. Lo que
+importa conceptualmente son los pasos 3 y 4, y siempre son las mismas dos clases:
+
+- **el adaptador** dice *«así se muestra uno de mis objetos»* — un id, un icono, un nombre
+- **el DataBinding** dice *«aquí viven mis objetos, y esto hay que hacer cuando uno se mueve»*
+
+Todo lo demás — arrastrar, apilar, intercambiar, transferir entre inventarios — ocurre entre esas
+dos clases, y tus datos siguen siendo tuyos:
+
+```mermaid
+flowchart LR
+    A["El jugador arrastra un item"] --> B["<b>UniversalInventory</b> procesa la transferencia"]
+    B --> C["Se llaman métodos en <b>DataBinding</b>"]
+    C --> D["Tu List&lt;ItemSO&gt; se actualiza"]
+```
+
+Aquí `ItemSO` es un `ScriptableObject` solo porque es lo más corto de escribir en una guía. Sirve
+cualquier tipo: una clase C# normal, un modelo runtime, una entrada de tu propio sistema de
+inventario. Nada de lo que sigue cambia si lo sustituyes.
+
 ## Paso 1. Preparar la escena
 
 Los inventarios son uGUI normal, así que viven en un canvas de UI.
@@ -224,14 +246,6 @@ Si todo está configurado correctamente:
 
 ---
 
-## Qué ocurre internamente
-
-```mermaid
-flowchart LR
-    A["El jugador arrastra un item"] --> B["<b>UniversalInventory</b> procesa la transferencia"]
-    B --> C["Se llaman métodos en <b>DataBinding</b>"]
-    C --> D["Tu List<ItemSO> se actualiza"]
-```
 
 ## Errores comunes del primer proyecto
 

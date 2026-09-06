@@ -11,7 +11,9 @@
 ```mermaid
 flowchart TD
     A["Какая структура данных\nу вашего инвентаря?"] --> B{"Динамический список?"}
-    B -->|Да| C["ListInventoryDataBinding\nРюкзак, сундук, лут"]
+    B -->|Да| I{"Одна запись на предмет\nили количество в записи?"}
+    I -->|Одна на предмет| C["ListInventoryDataBinding\nРюкзак, сундук, лут"]
+    I -->|Количество в записи| J["StackedListInventoryDataBinding\nСтроки предмет + количество"]
     B -->|Нет| D{"Слоты с числовым индексом?"}
     D -->|Да| E["SlotIndexedInventoryDataBinding\nХотбар, массив слотов"]
     D -->|Нет| F{"Нужно сохранять\nформу/anchor/orientation?"}
@@ -21,7 +23,8 @@ flowchart TD
 
 | Шаблон | Структура данных | Синхронизация | Когда использовать |
 |---|---|---|---|
-| `ListInventoryDataBinding` | Динамический список | Поадаптерно (каждый адаптер отдельно) | Рюкзак, сундук, лут, торговец |
+| `ListInventoryDataBinding` | Динамический список, одна запись на предмет | Поадаптерно (каждый адаптер отдельно) | Рюкзак, сундук, лут, торговец |
+| `StackedListInventoryDataBinding` | Динамический список с количеством в записи | По стеку (весь перемещённый стек разом) | Строки `{Предмет, Количество}`, списки ресурсов |
 | `SlotIndexedInventoryDataBinding` | Массив/словарь по индексу | Послотово, со списком адаптеров | Хотбар, массив ячеек экипировки |
 | `MappedSlotInventoryDataBinding` | Именованные свойства | Послотово + валидация на слот | Экипировка персонажа (голова, тело, оружие) |
 | `PlacementInventoryDataBinding` | Размещения с anchor/orientation | По размещению, со всеми item-экземплярами | Фигурные предметы, grid-инвентари |
@@ -67,6 +70,99 @@ public class BackpackBinding : ListInventoryDataBinding<ItemSO, ItemSOAdapter>
 
 !!! note "Почему поадаптерно?"
     Каждый адаптер в стеке может хранить уникальные runtime-данные (серийный номер, timestamp покупки). Поадаптерная обработка гарантирует, что именно нужные экземпляры добавляются и удаляются из ваших данных.
+
+---
+
+## StackedListInventoryDataBinding
+
+Для очень частого случая, когда в списке хранится **не по записи на предмет**, а предмет вместе с
+количеством:
+
+```csharp
+[Serializable]
+public struct ItemEntry
+{
+    public ItemSO Item;
+    public int Count;      // {Доска, 33}, {Железная руда, 12}
+}
+```
+
+`ListInventoryDataBinding` ждёт 33 отдельные записи на 33 доски. Этот шаблон ждёт одну запись,
+где написано 33, разворачивает её в один стек в UI и отдаёт вам целые стеки обратно, когда игрок
+что-то переместил.
+
+### Что реализовать
+
+```csharp
+public class ResourcesBinding : StackedListInventoryDataBinding<ItemSO, ItemSOAdapter>
+{
+    [SerializeField] private List<ItemEntry> _entries;
+
+    // 1. Ваши строки: данные плюс количество
+    protected override IEnumerable<StackedItemData<ItemSO>> GetStacks()
+    {
+        foreach (var entry in _entries)
+            yield return new StackedItemData<ItemSO>(entry.Item, entry.Count);
+    }
+
+    // 2. Как создать адаптер из элемента данных
+    protected override ItemSOAdapter CreateAdapter(ItemSO item) => new(item);
+
+    // 3. Весь перемещённый стек приходит разом — количество это adapters.Count
+    protected override void AddToData(IReadOnlyList<ItemSOAdapter> adapters)
+    {
+        var item = adapters[0].Data;
+        int index = _entries.FindIndex(entry => entry.Item == item);
+        if (index < 0)
+            _entries.Add(new ItemEntry { Item = item, Count = adapters.Count });
+        else
+            _entries[index] = new ItemEntry
+            {
+                Item = item,
+                Count = _entries[index].Count + adapters.Count
+            };
+    }
+
+    // 4. То же самое в обратную сторону
+    protected override void RemoveFromData(IReadOnlyList<ItemSOAdapter> adapters)
+    {
+        var item = adapters[0].Data;
+        int index = _entries.FindIndex(entry => entry.Item == item);
+        if (index < 0)
+            return;
+
+        int left = _entries[index].Count - adapters.Count;
+        if (left > 0)
+            _entries[index] = new ItemEntry { Item = item, Count = left };
+        else
+            _entries.RemoveAt(index);
+    }
+}
+```
+
+У `StackedItemData<TData>` два конструктора: `(item, count)` — когда все единицы это одни и те же
+данные, и `(IReadOnlyList<TData> items)` — когда единицы в стеке разные экземпляры, но показывать
+их надо одним стеком.
+
+### Что делается автоматически
+
+**При загрузке** (`ReloadUI`): каждая запись становится одним стеком, который может растечься по
+нескольким слотам, если превышает максимальный размер стека в инвентаре.
+
+**При добавлении/удалении**: вызывается **один раз на перемещённый стек**, а не на единицу — так что
+`adapters.Count` и есть количество, а ваши данные сохраняют форму `{Предмет, Количество}` вместо
+того, чтобы разворачиваться в отдельные строки.
+
+### Отличие от списочного шаблона
+
+| | `ListInventoryDataBinding` | `StackedListInventoryDataBinding` |
+|---|---|---|
+| Форма данных | запись на предмет | запись на вид предмета, с количеством |
+| Вызовы `AddToData` | на каждую единицу | один на перемещённый стек |
+| Количество | число подходящих записей в `_items` | `adapters.Count` в одном вызове |
+
+Требует стековой стратегии на инвентаре (`StackableItemStrategy` или `SeparableStacksStrategy`) и
+совпадающих `ItemId`, иначе каждая единица ляжет в свой слот.
 
 ---
 
