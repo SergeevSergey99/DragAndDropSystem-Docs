@@ -1,5 +1,16 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+
+- **Slots inside a `ScrollRect` can be dragged.** uGUI hands the drag gesture to the nearest
+  `IDragHandler` above the pressed object; `SlotInputAdapter` had only `IBeginDragHandler`, so the
+  scroll view took the gesture and scrolled while the picked-up item was dropped. The adapter now owns
+  the gesture (`IInitializePotentialDragHandler`, `IDragHandler`, `IEndDragHandler`) and passes on to
+  the parent only a drag that picked nothing up — an empty or filtered slot — so a list of slots still
+  scrolls by dragging. Covered by `Tests/Editor/Core/SlotInputAdapterDragTests.cs`.
+
 ## 1.1.0 — 2026-09-06
 
 Hexagonal inventories, and the placement pipeline reworked so that the cell shape is something a

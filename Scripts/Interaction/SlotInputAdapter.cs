@@ -16,7 +16,7 @@ namespace UDND.Interaction
     /// Contains no domain logic.
     /// </summary>
     public class SlotInputAdapter : Selectable,
-        IBeginDragHandler, IDropTarget
+        IInitializePotentialDragHandler, IBeginDragHandler, IDragHandler, IEndDragHandler, IDropTarget
     {
         // Global slot-hover events live on UDNDEvents (UDNDEvents.OnAnySlotHoverEnter/Exit).
 
@@ -33,6 +33,8 @@ namespace UDND.Interaction
         private UnityEvent _onSlotHoverEnter = new();
         [SerializeField, Tooltip("Local slot hover exit event")]
         private UnityEvent _onSlotHoverExit = new();
+
+        private GameObject _forwardedDragTarget;
 
         public BaseSlot BaseSlot => baseSlot;
         public bool IsHovering { get; private set; }
@@ -60,6 +62,7 @@ namespace UDND.Interaction
         protected override void OnDisable()
         {
             base.OnDisable();
+            _forwardedDragTarget = null;
             if (baseSlot == null || DragAndDropManager.IsInstanceExist == false)
             {
                 if (IsHovering)
@@ -137,9 +140,48 @@ namespace UDND.Interaction
             InputEventRouter.AutoCreateInstance.RoutePointerUp(this, eventData);
         }
 
+        // uGUI sends the whole drag gesture to the nearest IDragHandler above the pressed object. Without one here,
+        // a slot inside a ScrollRect hands its drags to the scroll view and items cannot be picked up. The slot
+        // owns the gesture instead, and passes on to the parent only a drag that picked nothing up (an empty or
+        // filtered slot), so a list of slots can still be scrolled by dragging.
+        public void OnInitializePotentialDrag(PointerEventData eventData)
+        {
+            var parentTarget = FindParentHandler<IInitializePotentialDragHandler>();
+            if (parentTarget != null)
+                ExecuteEvents.Execute(parentTarget, eventData, ExecuteEvents.initializePotentialDrag);
+        }
+
         public void OnBeginDrag(PointerEventData eventData)
         {
             InputEventRouter.AutoCreateInstance.RouteBeginDrag(this, eventData);
+            if (DragAndDropManager.IsInstanceExist && DragAndDropManager.Instance.IsDragging)
+                return;
+
+            _forwardedDragTarget = FindParentHandler<IBeginDragHandler>();
+            if (_forwardedDragTarget != null)
+                ExecuteEvents.Execute(_forwardedDragTarget, eventData, ExecuteEvents.beginDragHandler);
+        }
+
+        public void OnDrag(PointerEventData eventData)
+        {
+            if (_forwardedDragTarget != null)
+                ExecuteEvents.Execute(_forwardedDragTarget, eventData, ExecuteEvents.dragHandler);
+        }
+
+        public void OnEndDrag(PointerEventData eventData)
+        {
+            if (_forwardedDragTarget == null)
+                return;
+
+            var forwardedDragTarget = _forwardedDragTarget;
+            _forwardedDragTarget = null;
+            ExecuteEvents.Execute(forwardedDragTarget, eventData, ExecuteEvents.endDragHandler);
+        }
+
+        private GameObject FindParentHandler<THandler>() where THandler : IEventSystemHandler
+        {
+            var parent = transform.parent;
+            return parent != null ? ExecuteEvents.GetEventHandler<THandler>(parent.gameObject) : null;
         }
 
         public override void OnMove(AxisEventData eventData)

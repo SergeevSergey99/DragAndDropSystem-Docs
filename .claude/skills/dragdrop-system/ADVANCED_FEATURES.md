@@ -7,6 +7,16 @@
 - implemented through `SlotInputAdapter` -> `InputEventRouter`, pointer phases, and bound actions
 - distinguishes click vs drag by time and distance thresholds
 
+## Slots Inside A ScrollRect
+
+- uGUI sends the whole drag gesture to the nearest `IDragHandler` above the pressed object, so
+  `SlotInputAdapter` implements the full gesture (`IInitializePotentialDragHandler`,
+  `IBeginDragHandler`, `IDragHandler`, `IEndDragHandler`) — otherwise a parent `ScrollRect` takes it
+- `OnBeginDrag` routes to `InputEventRouter` first; if no item is being dragged afterwards (empty or
+  filtered slot), begin/drag/end are forwarded to the nearest handler above the slot, so the list
+  still scrolls by dragging; a drag already started by press-and-hold stays with the slot
+- covered by `Tests/Editor/Core/SlotInputAdapterDragTests.cs`
+
 ## Input Modality Tracking
 
 - `InputModalityTracker` is the source of truth for `Mouse` vs `Navigation` mode
