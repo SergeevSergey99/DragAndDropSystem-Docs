@@ -309,6 +309,7 @@ The tables below list every script file and describe the main class, interface, 
 |---|---|---|
 | `Scripts/Tools/Inspector/InspectorAttributes.cs` | `InfoMessageType`, `TitleAlignments`, `FoldoutGroupAttribute`, `InfoBoxAttribute`, `RequiredAttribute`, `ShowIfAttribute`, `HideLabelAttribute`, `ButtonAttribute`, `DisableInEditorModeAttribute`, `EnumToggleButtonsAttribute`, `LabelTextAttribute`, `ReadOnlyAttribute`, `ShowInInspectorAttribute`, `ListDrawerSettingsAttribute`, `TitleAttribute`, `InlinePropertyAttribute`, `PreviewFieldAttribute`, `TitleGroupAttribute`, `OnValueChangedAttribute`, `ManagedReferencePickerAttribute`, `RulePresetPickerAttribute`, `FixedArraySizeAttribute` | Custom inspector attributes used across the package to improve authoring UX. |
 | `Scripts/Tools/Inspector/Editor/InspectorDrawers.cs` | `InspectorReflectionUtility`, `FoldoutGroupStateCache`, `InspectorPreviewUtility`, `FoldoutGroupStyles`, `GroupedInspectorEditorBase`, `GroupedMonoBehaviourEditor`, `GroupedScriptableObjectEditor`, `ShowIfPropertyDrawer`, `RequiredPropertyDrawer`, `EnumToggleButtonsPropertyDrawer`, `ReadOnlyPropertyDrawer`, `HideLabelPropertyDrawer`, `LabelTextPropertyDrawer`, `InfoBoxDecoratorDrawer`, `TitleDecoratorDrawer`, `TitleGroupDecoratorDrawer`, `PreviewFieldPropertyDrawer`, `ManagedReferencePickerPropertyDrawer`, `RulePresetPickerPropertyDrawer`, `FixedArraySizePropertyDrawer` | Editor-only implementation for the custom inspector system and property drawers. |
+| `Scripts/Tools/Inspector/Editor/ManagedReferenceTypeDrawers.cs` | `ManagedReferenceTypeDrawers` | Finds the `PropertyDrawer` a managed reference's concrete type declares, so the managed-reference picker renders the value body through it instead of listing child fields. |
 | `Scripts/Tools/Inspector/Editor/InspectorOdinBridge.cs` | `DragAndDropOdinAttributeProcessor` | Odin bridge so the package inspector attributes coexist cleanly with Odin Inspector. |
 
 ---
@@ -466,11 +467,16 @@ The tables below list every script file and describe the main class, interface, 
 
 | File | Types | Role |
 |---|---|---|
-| `Examples/Demo6 Shaped Items/ShapedItemExampleSO.cs` | `ShapedItemExampleSO` | Base ScriptableObject definition for rectangular shaped items through width/height. |
-| `Examples/Demo6 Shaped Items/ComplexShapedItemExampleSO.cs` | `ComplexShapedItemExampleSO` | ScriptableObject definition for a non-rectangular footprint through a bool occupied-cell mask. |
-| `Examples/Demo6 Shaped Items/Adapters/ShapedItemAdapter.cs` | `ShapedItemAdapter` | Adapter that implements `IItemPlacementShapeProvider` and exposes a `ComplexPlacementShape`. |
-| `Examples/Demo6 Shaped Items/DataBindings/ShapedItemsInventoryDataBinding.cs` | `ShapedPlacementSeed`, `ShapedItemsInventoryDataBinding` | Placement-aware binding that stores item, anchor index, and orientation. |
-| `Examples/Demo6 Shaped Items/Editor/ComplexShapedItemExampleSOEditor.cs` | `ComplexShapedItemExampleSOEditor` | Custom inspector with a clickable grid for editing a complex footprint over the icon sprite. |
+| `Examples/Demo6 Shaped Items/Scripts/ShapedItemExampleSO.cs` | `ShapedItemExampleSO` | Base ScriptableObject for shaped items: name and icon. How much room the item takes is left to the subclasses. |
+| `Examples/Demo6 Shaped Items/Scripts/RectShapedItemExampleSO.cs` | `RectShapedItemExampleSO` | Item that covers a plain rectangle set by width/height. A hex inventory derives its own footprint from that size. |
+| `Examples/Demo6 Shaped Items/Scripts/ComplexShapedItemExampleSO.cs` | `ComplexShapedItemExampleSO` | Item with a non-rectangular footprint drawn per lattice: one mask for square grids, one for hex grids. |
+| `Examples/Demo6 Shaped Items/Scripts/FootprintMask.cs` | `FootprintMask`, `SquareFootprintMask`, `HexFootprintMask` | Footprint mask over a Columns × Rows sheet plus sprite angle and padding corrections. Data only. |
+| `Examples/Demo6 Shaped Items/Scripts/Adapters/ShapedItemAdapter.cs` | `ShapedItemAdapter` | Adapter that implements `IItemPlacementShapeProvider`: picks the mask for the target topology, converts it into an `IPlacementShape` and caches it. |
+| `Examples/Demo6 Shaped Items/Scripts/DataBindings/ShapedItemsInventoryDataBinding.cs` | `ShapedPlacementSeed`, `ShapedItemsInventoryDataBinding` | Placement-aware binding that stores item, anchor index, and orientation. |
+| `Examples/Demo6 Shaped Items/Scripts/Editor/FootprintMaskDrawer.cs` | `FootprintMaskDrawer` | Shared property drawer for a footprint mask: sheet size, sprite corrections and a clickable cell grid over the item icon. |
+| `Examples/Demo6 Shaped Items/Scripts/Editor/SquareFootprintMaskDrawer.cs` | `SquareFootprintMaskDrawer` | Footprint sheet for square grids. |
+| `Examples/Demo6 Shaped Items/Scripts/Editor/HexFootprintMaskDrawer.cs` | `HexFootprintMaskDrawer` | Footprint sheet for hex grids, laid out by the same helper as `HexGridLayoutGroup`. |
+| `Examples/Demo6 Shaped Items/Scripts/Editor/HexFootprintGUI.cs` | `HexFootprintGUI` | IMGUI helpers for drawing and hit-testing hexagons in the inspector. |
 
 ---
 

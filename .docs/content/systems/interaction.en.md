@@ -138,6 +138,18 @@ If the target slot is occupied and cannot accept the item, the operation rolls b
 
 ---
 
+## Slots Inside A ScrollRect
+
+Slots can sit in a `ScrollRect` content object (for example a long list or a scrolling grid) without extra setup:
+
+- Pressing an item and dragging picks the item up; the list does not scroll.
+- Dragging from an empty slot, or from an item the drag rules refuse to pick up, scrolls the list.
+- A drag already started by press-and-hold stays with the item.
+
+`SlotInputAdapter` handles the whole uGUI drag gesture (`IInitializePotentialDragHandler`, `IBeginDragHandler`, `IDragHandler`, `IEndDragHandler`) and passes it on to the nearest handler above the slot only when nothing was picked up.
+
+---
+
 ## Class Reference
 
 | Class | Role |

@@ -138,6 +138,18 @@ Si el slot destino está ocupado y no puede aceptar el item, la operación se re
 
 ---
 
+## Slots dentro de un ScrollRect
+
+Los slots pueden estar dentro del objeto content de un `ScrollRect` (por ejemplo, una lista larga o un grid con scroll) sin configuración extra:
+
+- Pulsar sobre un item y arrastrar lo levanta; la lista no se desplaza.
+- Arrastrar desde un slot vacío, o desde un item que las reglas de drag no permiten levantar, desplaza la lista.
+- Un drag ya iniciado con press-and-hold se queda con el item.
+
+`SlotInputAdapter` gestiona todo el gesto de drag de uGUI (`IInitializePotentialDragHandler`, `IBeginDragHandler`, `IDragHandler`, `IEndDragHandler`) y lo pasa al handler más cercano por encima del slot solo cuando no se levantó nada.
+
+---
+
 ## Referencia de clases
 
 | Clase | Rol |

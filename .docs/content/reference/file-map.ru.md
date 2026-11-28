@@ -309,6 +309,7 @@
 |---|---|---|
 | `Scripts/Tools/Inspector/InspectorAttributes.cs` | `InfoMessageType`, `TitleAlignments`, `FoldoutGroupAttribute`, `InfoBoxAttribute`, `RequiredAttribute`, `ShowIfAttribute`, `HideLabelAttribute`, `ButtonAttribute`, `DisableInEditorModeAttribute`, `EnumToggleButtonsAttribute`, `LabelTextAttribute`, `ReadOnlyAttribute`, `ShowInInspectorAttribute`, `ListDrawerSettingsAttribute`, `TitleAttribute`, `InlinePropertyAttribute`, `PreviewFieldAttribute`, `TitleGroupAttribute`, `OnValueChangedAttribute`, `ManagedReferencePickerAttribute`, `RulePresetPickerAttribute`, `FixedArraySizeAttribute` | Кастомные inspector attributes, используемые пакетом для улучшения authoring UX. |
 | `Scripts/Tools/Inspector/Editor/InspectorDrawers.cs` | `InspectorReflectionUtility`, `FoldoutGroupStateCache`, `InspectorPreviewUtility`, `FoldoutGroupStyles`, `GroupedInspectorEditorBase`, `GroupedMonoBehaviourEditor`, `GroupedScriptableObjectEditor`, `ShowIfPropertyDrawer`, `RequiredPropertyDrawer`, `EnumToggleButtonsPropertyDrawer`, `ReadOnlyPropertyDrawer`, `HideLabelPropertyDrawer`, `LabelTextPropertyDrawer`, `InfoBoxDecoratorDrawer`, `TitleDecoratorDrawer`, `TitleGroupDecoratorDrawer`, `PreviewFieldPropertyDrawer`, `ManagedReferencePickerPropertyDrawer`, `RulePresetPickerPropertyDrawer`, `FixedArraySizePropertyDrawer` | Editor-only реализация кастомной inspector-системы и property drawers. |
+| `Scripts/Tools/Inspector/Editor/ManagedReferenceTypeDrawers.cs` | `ManagedReferenceTypeDrawers` | Находит `PropertyDrawer`, объявленный конкретным типом managed reference, чтобы picker рисовал тело значения через него, а не простым списком полей. |
 | `Scripts/Tools/Inspector/Editor/InspectorOdinBridge.cs` | `DragAndDropOdinAttributeProcessor` | Мост для Odin Inspector, чтобы inspector attributes пакета корректно сосуществовали с Odin. |
 
 ---
@@ -466,11 +467,16 @@
 
 | Файл | Types | Назначение |
 |---|---|---|
-| `Examples/Demo6 Shaped Items/ShapedItemExampleSO.cs` | `ShapedItemExampleSO` | Базовое ScriptableObject-описание rectangular shaped item через width/height. |
-| `Examples/Demo6 Shaped Items/ComplexShapedItemExampleSO.cs` | `ComplexShapedItemExampleSO` | ScriptableObject-описание non-rectangular footprint-а через bool-маску занятых клеток. |
-| `Examples/Demo6 Shaped Items/Adapters/ShapedItemAdapter.cs` | `ShapedItemAdapter` | Adapter, который реализует `IItemPlacementShapeProvider` и отдаёт `ComplexPlacementShape`. |
-| `Examples/Demo6 Shaped Items/DataBindings/ShapedItemsInventoryDataBinding.cs` | `ShapedPlacementSeed`, `ShapedItemsInventoryDataBinding` | Placement-aware binding, который хранит item, anchor index и orientation. |
-| `Examples/Demo6 Shaped Items/Editor/ComplexShapedItemExampleSOEditor.cs` | `ComplexShapedItemExampleSOEditor` | Custom inspector с clickable grid для редактирования complex footprint-а поверх icon sprite. |
+| `Examples/Demo6 Shaped Items/Scripts/ShapedItemExampleSO.cs` | `ShapedItemExampleSO` | Базовый ScriptableObject для shaped items: имя и иконка. Сколько места занимает предмет, решают наследники. |
+| `Examples/Demo6 Shaped Items/Scripts/RectShapedItemExampleSO.cs` | `RectShapedItemExampleSO` | Предмет-прямоугольник, заданный width/height. Hex-инвентарь сам выводит из этого размера свою форму. |
+| `Examples/Demo6 Shaped Items/Scripts/ComplexShapedItemExampleSO.cs` | `ComplexShapedItemExampleSO` | Предмет с непрямоугольной формой, нарисованной для каждой решётки: одна маска для квадратной сетки, одна для hex. |
+| `Examples/Demo6 Shaped Items/Scripts/FootprintMask.cs` | `FootprintMask`, `SquareFootprintMask`, `HexFootprintMask` | Маска занятых клеток на листе Columns × Rows плюс поправки угла и отступов спрайта. Только данные. |
+| `Examples/Demo6 Shaped Items/Scripts/Adapters/ShapedItemAdapter.cs` | `ShapedItemAdapter` | Adapter, который реализует `IItemPlacementShapeProvider`: выбирает маску под топологию целевого инвентаря, превращает её в `IPlacementShape` и кеширует. |
+| `Examples/Demo6 Shaped Items/Scripts/DataBindings/ShapedItemsInventoryDataBinding.cs` | `ShapedPlacementSeed`, `ShapedItemsInventoryDataBinding` | Placement-aware binding, который хранит item, anchor index и orientation. |
+| `Examples/Demo6 Shaped Items/Scripts/Editor/FootprintMaskDrawer.cs` | `FootprintMaskDrawer` | Общий property drawer маски: размер листа, поправки спрайта и кликабельная сетка клеток поверх иконки предмета. |
+| `Examples/Demo6 Shaped Items/Scripts/Editor/SquareFootprintMaskDrawer.cs` | `SquareFootprintMaskDrawer` | Лист формы для квадратной сетки. |
+| `Examples/Demo6 Shaped Items/Scripts/Editor/HexFootprintMaskDrawer.cs` | `HexFootprintMaskDrawer` | Лист формы для hex-сетки; раскладка та же, что у `HexGridLayoutGroup`. |
+| `Examples/Demo6 Shaped Items/Scripts/Editor/HexFootprintGUI.cs` | `HexFootprintGUI` | IMGUI-хелперы для отрисовки шестиугольников и попадания по ним в инспекторе. |
 
 ---
 
