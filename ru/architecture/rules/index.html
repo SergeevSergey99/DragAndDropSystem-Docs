@@ -297,7 +297,7 @@
     
     
       <li class="md-tabs__item md-tabs__item--active">
-        <a href="../data-binding/" class="md-tabs__link">
+        <a href="../ownership/" class="md-tabs__link">
           
   
   
@@ -337,7 +337,7 @@
     
     
       <li class="md-tabs__item">
-        <a href="../../reference/optional-interfaces/" class="md-tabs__link">
+        <a href="../../reference/upgrading/" class="md-tabs__link">
           
   
   
@@ -840,6 +840,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../ownership/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Что берёт на себя ассет
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../data-binding/" class="md-nav__link">
         
   
@@ -1131,10 +1159,27 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="Где проверяются правила">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#_7" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        В каком виде правило получает предмет
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
-  <a href="#_7" class="md-nav__link">
+  <a href="#_8" class="md-nav__link">
     <span class="md-ellipsis">
       
         Ключевые классы
@@ -1168,6 +1213,34 @@
     
   
     Зоны дропа (DropAreaBase)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../custom-topologies/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Свои решётки
   
 
     
@@ -1417,6 +1490,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../../systems/grids/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Сетки и предметы сложной формы
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../systems/free-form-layout/" class="md-nav__link">
         
   
@@ -1498,6 +1599,34 @@
 
           </label>
           <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/upgrading/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Обновление
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
             
               
                 
@@ -1909,10 +2038,27 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="Где проверяются правила">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#_7" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        В каком виде правило получает предмет
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
-  <a href="#_7" class="md-nav__link">
+  <a href="#_8" class="md-nav__link">
     <span class="md-ellipsis">
       
         Ключевые классы
@@ -2107,11 +2253,25 @@
 <ol>
 <li><strong>Начало перетаскивания</strong> --- глобальные + инвентарные + слотовые правила источника.</li>
 <li><strong>Валидация цели</strong> --- глобальные + инвентарные + слотовые правила цели.</li>
-<li><strong>Обмен (swap)</strong> --- правила проверяются в обоих направлениях (A&rarr;B и B&rarr;A).</li>
+<li><strong>Обмен (swap)</strong> --- правила проверяются в обоих направлениях (A&rarr;B и B&rarr;A). Встречный
+   предмет должен иметь право покинуть свой слот и попасть в исходный слот, поэтому обменом нельзя
+   положить предмет туда, куда обычный дроп его не пустил бы. Проверка идёт по всем клеткам, которые предмет займёт, а
+   не по клетке под курсором и не по одному якорю: клетка, запрещающая предмет, запрещает его и
+   тогда, когда предмет приходит на неё хвостом. Это касается и входящего предмета, и каждого
+   вытесненного.</li>
 </ol>
+<h3 id="_7">В каком виде правило получает предмет</h3>
+<p>Правила источника видят предмет в модели исходного инвентаря, правила цели — в модели <strong>целевого</strong>
+инвентаря. Если инвентари используют разные модели данных, конвертация выполняется до того, как
+сработают правила цели.</p>
+<p>Поэтому <code>CanDrop</code>, написанный под ваш собственный тип adapter-а, продолжает работать для предметов,
+перетащенных из инвентаря с другим хранением, и вызывать converter внутри правила не нужно. См.
+<a href="../item-conversion-cookbook/">Конвертация предметов</a>.</p>
+<p>Предмет, который нельзя сконвертировать для цели, отклоняется так же, как любым другим правилом, — с
+причиной и ещё во время наведения.</p>
 <p>Если правила неожиданно вызываются "слишком часто", сначала посмотрите <a href="../../reference/logs-and-debugging/">Логи и отладка</a> и <a href="../../reference/troubleshooting/">Troubleshooting</a>.</p>
 <hr />
-<h2 id="_7">Ключевые классы</h2>
+<h2 id="_8">Ключевые классы</h2>
 <table>
 <thead>
 <tr>

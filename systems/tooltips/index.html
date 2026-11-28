@@ -295,7 +295,7 @@
     
     
       <li class="md-tabs__item">
-        <a href="../../architecture/data-binding/" class="md-tabs__link">
+        <a href="../../architecture/ownership/" class="md-tabs__link">
           
   
   
@@ -337,7 +337,7 @@
     
     
       <li class="md-tabs__item">
-        <a href="../../reference/optional-interfaces/" class="md-tabs__link">
+        <a href="../../reference/upgrading/" class="md-tabs__link">
           
   
   
@@ -837,6 +837,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../../architecture/ownership/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    What The Asset Owns
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../architecture/data-binding/" class="md-nav__link">
         
   
@@ -1041,6 +1069,34 @@
     
   
     Drop Areas (DropAreaBase)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../architecture/custom-topologies/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Custom Lattices
   
 
     
@@ -1406,6 +1462,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../grids/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Grids And Shaped Items
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../free-form-layout/" class="md-nav__link">
         
   
@@ -1487,6 +1571,34 @@
 
           </label>
           <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/upgrading/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Upgrading
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
             
               
                 
@@ -1953,8 +2065,8 @@
 </ul>
 <p><code>IDescribable</code> here is an optional adapter extension for UI.
 The core inventory does not depend on it. See <a href="../../reference/optional-interfaces/">Optional Interfaces</a> for details.</p>
-<p>By default, the package now uses regular <code>UnityEngine.UI.Text</code> components instead of TMP. This keeps the core setup simpler and avoids a hard dependency on TextMeshPro.</p>
-<p>If you prefer TMP, the UI classes are intentionally easy to swap: search the codebase for <code>Replace to TMP Support</code> and replace the corresponding <code>Text</code> fields with <code>TMP_Text</code> / <code>TextMeshProUGUI</code> in your project-specific fork.</p>
+<p>By default, the package uses regular <code>UnityEngine.UI.Text</code> components, so there is no hard dependency on TextMeshPro.</p>
+<p>If TextMeshPro is installed (package <code>com.unity.textmeshpro</code>, or <code>com.unity.ugui</code> 2.0+), the asmdefs raise the <code>UDND_TMP</code> define and every UI component exposes an extra TMP field next to its <code>Text</code> field, suffixed with <code>TMP</code> — for example <code>_itemNameTextTMP</code> and <code>_itemDescriptionTextTMP</code> on <code>DefaultTooltipView</code>, <code>_countTextTMP</code> on <code>UniversalSlot</code> and the drag visuals, <code>labelTMP</code> on the menus. Both fields work in parallel: assign the one you use (or both) in the Inspector and the component writes the text into every assigned label.</p>
 <hr />
 <h2 id="custom-tooltip">Custom Tooltip</h2>
 <p>Create your own class by inheriting from <code>BaseTooltipView</code>:</p>
@@ -1978,7 +2090,7 @@ The core inventory does not depend on it. See <a href="../../reference/optional-
 <a id="__codelineno-0-18" name="__codelineno-0-18" href="#__codelineno-0-18"></a><span class="w">    </span><span class="p">}</span>
 <a id="__codelineno-0-19" name="__codelineno-0-19" href="#__codelineno-0-19"></a><span class="p">}</span>
 </code></pre></div>
-<p>If needed, this example can be switched to TMP in exactly the same places by following the <code>Replace to TMP Support</code> markers in the built-in UI views.</p>
+<p>A custom tooltip gets TMP the same way: declare the TMP field under <code>#if UDND_TMP</code> next to the regular <code>Text</code> field, exactly as the built-in UI views do.</p>
 <p>Assign your prefab in <code>TooltipManager</code> instead of the default one.</p>
 <hr />
 <h2 id="positioning">Positioning</h2>

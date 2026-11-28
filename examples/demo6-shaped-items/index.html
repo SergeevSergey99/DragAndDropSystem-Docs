@@ -14,7 +14,7 @@
         <link rel="prev" href="../demo5-containers/">
       
       
-        <link rel="next" href="../../architecture/data-binding/">
+        <link rel="next" href="../../architecture/ownership/">
       
       
         
@@ -297,7 +297,7 @@
     
     
       <li class="md-tabs__item">
-        <a href="../../architecture/data-binding/" class="md-tabs__link">
+        <a href="../../architecture/ownership/" class="md-tabs__link">
           
   
   
@@ -337,7 +337,7 @@
     
     
       <li class="md-tabs__item">
-        <a href="../../reference/optional-interfaces/" class="md-tabs__link">
+        <a href="../../reference/upgrading/" class="md-tabs__link">
           
   
   
@@ -942,6 +942,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../../architecture/ownership/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    What The Asset Owns
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../architecture/data-binding/" class="md-nav__link">
         
   
@@ -1146,6 +1174,34 @@
     
   
     Drop Areas (DropAreaBase)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../architecture/custom-topologies/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Custom Lattices
   
 
     
@@ -1395,6 +1451,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../../systems/grids/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Grids And Shaped Items
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../systems/free-form-layout/" class="md-nav__link">
         
   
@@ -1476,6 +1560,34 @@
 
           </label>
           <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/upgrading/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Upgrading
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
             
               
                 
@@ -1907,58 +2019,74 @@
 
 <p><code>Examples/Demo6 Shaped Items/Shaped Items.unity</code></p>
 <p>This example shows items that occupy not one slot, but a footprint of several cells in
-a grid inventory.</p>
+a grid inventory — on a square grid and on a hexagonal one, with the same items in both.</p>
 <h2 id="what-the-demo-shows">What The Demo Shows</h2>
 <ul>
 <li>rectangular items such as sword and shield</li>
 <li>complex shapes through an occupied-cell mask, such as axe and scythe</li>
+<li>a hex inventory beside the square one, with per-lattice footprints for the same item</li>
 <li><code>PlacementInventoryDataBinding</code> for item + anchor + orientation data</li>
 <li><code>IItemPlacementShapeProvider</code> on the item adapter</li>
 <li>item rotation during drag through <code>RotateDragAction</code></li>
 <li>occupied-cell preview and placement checks through topology</li>
 <li>drawing items over slots</li>
 <li>compatibility with regular inventories and strategies</li>
-<li>bonus: an Editor for configuring item masks</li>
+<li>artwork corrections that turn and trim a sprite over the cells it covers</li>
+<li>bonus: an inspector for drawing item masks, square and hexagonal</li>
 </ul>
 <h2 id="how-it-is-structured">How It Is Structured</h2>
 <p>Item data:</p>
 <ul>
-<li><code>ShapedItemExampleSO.cs</code></li>
-<li><code>ComplexShapedItemExampleSO.cs</code></li>
-<li><code>SO/RectShapes/*</code></li>
-<li><code>SO/ComplexShapes/*</code></li>
+<li><code>ShapedItemExampleSO.cs</code> — name and icon, common to both kinds of item</li>
+<li><code>RectShapedItemExampleSO.cs</code> — an item that is a plain <code>Width</code> × <code>Height</code> rectangle</li>
+<li><code>ComplexShapedItemExampleSO.cs</code> — an item that carries one cell mask per lattice</li>
+<li><code>FootprintMask.cs</code> — the mask itself: columns, rows, occupied cells, artwork corrections</li>
+<li><code>SO/RectShapes/*</code>, <code>SO/ComplexShapes/*</code></li>
 </ul>
 <p>Binding and adapter:</p>
 <ul>
 <li><code>Adapters/ShapedItemAdapter.cs</code></li>
 <li><code>DataBindings/ShapedItemsInventoryDataBinding.cs</code></li>
 </ul>
-<p>Editor utility:</p>
+<p>Editor utilities:</p>
 <ul>
-<li><code>Editor/ComplexShapedItemExampleSOEditor.cs</code></li>
+<li><code>Editor/FootprintMaskDrawer.cs</code> and its square/hex subclasses — the clickable cell sheet</li>
 </ul>
 <h2 id="how-it-works">How It Works</h2>
 <p>Transfer and rotation:</p>
 <ol>
-<li>During transfer, the system stores shape, anchor slot, and rotation in <code>DragEntry</code>.</li>
-<li><code>Q</code> and <code>E</code> in the demo profile call <code>RotateDragAction</code> with rotation steps <code>-1</code> and <code>1</code>, which correspond to -90 and +90 in the grid.</li>
-<li>After a successful transfer, the binding writes item, anchor, and rotation back into the list.</li>
+<li>During transfer, the system stores shape, anchor slot, and orientation in <code>DragEntry</code>.</li>
+<li><code>Q</code> and <code>E</code> in the demo profile call <code>RotateDragAction</code> with steps <code>-1</code> and <code>1</code>. A step is
+   whatever the destination lattice says it is: 90 degrees on the square grid, 60 on the hex one.</li>
+<li>After a successful transfer, the binding writes item, anchor, and orientation back into the list.</li>
 </ol>
 <h2 id="rectangular-and-complex-shapes">Rectangular And Complex Shapes</h2>
-<p><code>ShapedItemExampleSO</code> describes a regular rectangle through <code>Width</code> and <code>Height</code>. Its
-<code>GetOccupiedCells()</code> returns all cells inside the bounding box.</p>
-<p><code>ComplexShapedItemExampleSO</code> adds the <code>_cells</code> bool mask. It allows L-, T-, cross- and
-other shapes where some cells inside the bounding box are empty. If the mask becomes
-empty by mistake, the item falls back to the base rectangle to avoid an item with no
-footprint.</p>
-<p><code>ComplexShapedItemExampleSOEditor</code> draws a clickable grid over the item icon: enabled
-cells are occupied, disabled cells are empty.</p>
+<p><code>RectShapedItemExampleSO</code> is a plain <code>Width</code> × <code>Height</code> rectangle. It needs nothing per
+lattice: the hex inventory derives the matching patch of hexes from it through its own
+staggering.</p>
+<p><code>ComplexShapedItemExampleSO</code> carries one mask per lattice — <strong>Square Footprint</strong> and
+<strong>Hex Footprint</strong> — for L-, T-, cross- and other shapes where some cells inside the bounding
+box are empty, and for footprints that lean differently on hexes than on squares. Each mask
+also carries the artwork corrections for that lattice: a <strong>Sprite Angle</strong> and per-edge
+<strong>Sprite Padding</strong>, which turn and trim the drawn sprite without moving the cells it covers.</p>
+<p>The item data is only data. <code>ShapedItemAdapter.GetPlacementShape(targetTopology)</code> is what
+recognizes the destination, reads the mask meant for it, builds the footprint and caches it —
+which is the seam any project writes for its own item data.</p>
+<p>The mask drawer paints a clickable cell sheet over the item icon: enabled cells are occupied,
+disabled cells are empty. The hex sheet draws interlocking hexagons and hit-tests them
+accordingly, so what you click is what the item covers.</p>
 <h2 id="when-to-use-this-example">When To Use This Example</h2>
 <ul>
 <li>items must occupy several cells in an inventory grid</li>
 <li>you need to store item position and orientation in your data</li>
 <li>you need item rotation during drag</li>
 <li>you need custom shapes, not only rectangles</li>
+<li>your grid is hexagonal, or a shape of your own</li>
+</ul>
+<p>See also:</p>
+<ul>
+<li><a href="../../systems/grids/">Grids And Shaped Items</a> — setting one up in your own scene</li>
+<li><a href="../../architecture/custom-topologies/">Custom Lattices</a> — triangles and other cell shapes</li>
 </ul>
 
 

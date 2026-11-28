@@ -295,7 +295,7 @@
     
     
       <li class="md-tabs__item">
-        <a href="../../architecture/data-binding/" class="md-tabs__link">
+        <a href="../../architecture/ownership/" class="md-tabs__link">
           
   
   
@@ -337,7 +337,7 @@
     
     
       <li class="md-tabs__item">
-        <a href="../../reference/optional-interfaces/" class="md-tabs__link">
+        <a href="../../reference/upgrading/" class="md-tabs__link">
           
   
   
@@ -837,6 +837,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../../architecture/ownership/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Что берёт на себя ассет
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../architecture/data-binding/" class="md-nav__link">
         
   
@@ -1041,6 +1069,34 @@
     
   
     Зоны дропа (DropAreaBase)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../architecture/custom-topologies/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Свои решётки
   
 
     
@@ -1406,6 +1462,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../grids/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Сетки и предметы сложной формы
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../free-form-layout/" class="md-nav__link">
         
   
@@ -1487,6 +1571,34 @@
 
           </label>
           <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/upgrading/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Обновление
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
             
               
                 
@@ -1953,8 +2065,8 @@
 </ul>
 <p><code>IDescribable</code> здесь является именно optional расширением adapter'а для UI.
 Core inventory не зависит от него. Подробнее — в разделе <a href="../../reference/optional-interfaces/">Опциональные интерфейсы</a>.</p>
-<p>По умолчанию пакет теперь использует обычные <code>UnityEngine.UI.Text</code>, а не TMP. Это упрощает базовую установку и убирает жёсткую зависимость от TextMeshPro.</p>
-<p>Если нужен TMP, UI-слой специально оставлен легко заменяемым: ищите по коду маркер <code>Replace to TMP Support</code> и меняйте соответствующие поля <code>Text</code> на <code>TMP_Text</code> / <code>TextMeshProUGUI</code> в своей версии проекта.</p>
+<p>По умолчанию пакет использует обычные <code>UnityEngine.UI.Text</code> — жёсткой зависимости от TextMeshPro нет.</p>
+<p>Если в проекте установлен TextMeshPro (пакет <code>com.unity.textmeshpro</code> или <code>com.unity.ugui</code> 2.0+), asmdef автоматически поднимает дефайн <code>UDND_TMP</code>, и во всех UI-компонентах рядом с полем <code>Text</code> появляется TMP-поле с суффиксом <code>TMP</code> — например <code>_itemNameTextTMP</code> и <code>_itemDescriptionTextTMP</code> у <code>DefaultTooltipView</code>, <code>_countTextTMP</code> у <code>UniversalSlot</code> и drag-визуалов, <code>labelTMP</code> у меню. Поля работают параллельно: назначьте в инспекторе то, которое используете (или оба), — компонент пишет текст во все назначенные лейблы.</p>
 <hr />
 <h2 id="_5">Кастомный тултип</h2>
 <p>Создайте свой класс, унаследовавшись от <code>BaseTooltipView</code>:</p>
@@ -1978,7 +2090,7 @@ Core inventory не зависит от него. Подробнее — в ра
 <a id="__codelineno-0-18" name="__codelineno-0-18" href="#__codelineno-0-18"></a><span class="w">    </span><span class="p">}</span>
 <a id="__codelineno-0-19" name="__codelineno-0-19" href="#__codelineno-0-19"></a><span class="p">}</span>
 </code></pre></div>
-<p>При необходимости этот пример так же легко перевести на TMP, ориентируясь на маркеры <code>Replace to TMP Support</code> во встроенных UI-компонентах.</p>
+<p>В своём тултипе TMP-поле добавляется так же: объявите его под <code>#if UDND_TMP</code> рядом с обычным <code>Text</code>, как это сделано во встроенных UI-компонентах.</p>
 <p>Назначьте свой префаб в <code>TooltipManager</code> вместо стандартного.</p>
 <hr />
 <h2 id="_6">Позиционирование</h2>

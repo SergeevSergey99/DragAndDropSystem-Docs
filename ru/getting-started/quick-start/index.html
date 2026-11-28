@@ -297,7 +297,7 @@
     
     
       <li class="md-tabs__item">
-        <a href="../../architecture/data-binding/" class="md-tabs__link">
+        <a href="../../architecture/ownership/" class="md-tabs__link">
           
   
   
@@ -337,7 +337,7 @@
     
     
       <li class="md-tabs__item">
-        <a href="../../reference/optional-interfaces/" class="md-tabs__link">
+        <a href="../../reference/upgrading/" class="md-tabs__link">
           
   
   
@@ -554,6 +554,17 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
+  <a href="#_2" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Прежде чем начать: что вы собираете
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#1" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -602,17 +613,6 @@
     <span class="md-ellipsis">
       
         Шаг 5. Заполните стартовые данные
-      
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#_2" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Что происходит под капотом
       
     </span>
   </a>
@@ -964,6 +964,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../../architecture/ownership/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Что берёт на себя ассет
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../architecture/data-binding/" class="md-nav__link">
         
   
@@ -1168,6 +1196,34 @@
     
   
     Зоны дропа (DropAreaBase)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../architecture/custom-topologies/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Свои решётки
   
 
     
@@ -1417,6 +1473,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../../systems/grids/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Сетки и предметы сложной формы
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../systems/free-form-layout/" class="md-nav__link">
         
   
@@ -1498,6 +1582,34 @@
 
           </label>
           <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/upgrading/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Обновление
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
             
               
                 
@@ -1846,6 +1958,17 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
+  <a href="#_2" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Прежде чем начать: что вы собираете
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#1" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1901,17 +2024,6 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#_2" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Что происходит под капотом
-      
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
   <a href="#_3" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1948,6 +2060,22 @@
 <li><code>ItemSOAdapter</code> как представление для системы инвентаря</li>
 <li><code>SimpleBinding</code> как мост между UI и вашим списком данных</li>
 </ul>
+<h2 id="_2">Прежде чем начать: что вы собираете</h2>
+<p>Шаги 1 и 2 — обычная настройка uGUI: канвас, панель, layout group. По смыслу важны шаги 3 и 4,
+и это всегда одни и те же два класса:</p>
+<ul>
+<li><strong>адаптер</strong> говорит <em>«вот как показать мой предмет»</em> — идентификатор, иконка, имя</li>
+<li><strong>DataBinding</strong> говорит <em>«вот где лежат мои предметы и что делать, когда один из них переехал»</em></li>
+</ul>
+<p>Всё остальное — перетаскивание, стакинг, swap, переносы между инвентарями — происходит между
+ними, а данные остаются вашими:</p>
+<pre class="mermaid"><code>flowchart LR
+    A["Игрок тянет предмет"] --&gt; B["&lt;b&gt;UniversalInventory&lt;/b&gt; обрабатывает перенос"]
+    B --&gt; C["Вызываются методы в &lt;b&gt;DataBinding&lt;/b&gt;"]
+    C --&gt; D["Обновляется ваш List&amp;lt;ItemSO&amp;gt;"]</code></pre>
+<p><code>ItemSO</code> здесь <code>ScriptableObject</code> только потому, что это самое короткое, что можно написать в
+руководстве. Подойдёт любой тип: обычный C#-класс, runtime-модель, запись из вашей собственной
+инвентарной системы. Ничего из написанного ниже от этого не изменится.</p>
 <h2 id="1">Шаг 1. Подготовьте сцену</h2>
 <p>Инвентари — это обычный uGUI, поэтому они живут на UI-канвасе.</p>
 <ol>
@@ -2182,11 +2310,6 @@
 <li>списки данных обновятся автоматически при переносе</li>
 </ul>
 <hr />
-<h2 id="_2">Что происходит под капотом</h2>
-<pre class="mermaid"><code>flowchart LR
-    A["Игрок тащит предмет"] --&gt; B["&lt;b&gt;UniversalInventory&lt;/b&gt; обрабатывает перенос"]
-    B --&gt; C["В &lt;b&gt;DataBinding&lt;/b&gt; вызываются методы"]
-    C --&gt; D["Ваш List&lt;ItemSO&gt; обновляется"]</code></pre>
 <h2 id="_3">Частые ошибки в первом проекте</h2>
 <ul>
 <li>инвентарь создан как 2D- или обычный объект сцены, а не как UI внутри <code>Canvas</code>: в инспекторе у него <code>Transform</code> вместо <code>RectTransform</code></li>

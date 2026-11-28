@@ -295,7 +295,7 @@
     
     
       <li class="md-tabs__item">
-        <a href="../../architecture/data-binding/" class="md-tabs__link">
+        <a href="../../architecture/ownership/" class="md-tabs__link">
           
   
   
@@ -337,7 +337,7 @@
     
     
       <li class="md-tabs__item">
-        <a href="../../reference/optional-interfaces/" class="md-tabs__link">
+        <a href="../../reference/upgrading/" class="md-tabs__link">
           
   
   
@@ -837,6 +837,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../../architecture/ownership/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    What The Asset Owns
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../architecture/data-binding/" class="md-nav__link">
         
   
@@ -1041,6 +1069,34 @@
     
   
     Drop Areas (DropAreaBase)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../architecture/custom-topologies/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Custom Lattices
   
 
     
@@ -1430,6 +1486,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#slots-inside-a-scrollrect" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Slots Inside A ScrollRect
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#class-reference" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1464,6 +1531,34 @@
     
   
     3D World
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../grids/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Grids And Shaped Items
   
 
     
@@ -1565,6 +1660,34 @@
 
           </label>
           <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/upgrading/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Upgrading
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
             
               
                 
@@ -2046,6 +2169,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#slots-inside-a-scrollrect" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Slots Inside A ScrollRect
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#class-reference" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2297,6 +2431,15 @@ If a scene intentionally stays on <code>StandaloneInputModule</code>, pointer an
 <li>When only 1 item remains, Shift+Click performs a regular <code>CompleteDrag</code>.</li>
 </ol>
 <p>If the target slot is occupied and cannot accept the item, the operation rolls back — the stack remains unchanged.</p>
+<hr />
+<h2 id="slots-inside-a-scrollrect">Slots Inside A ScrollRect</h2>
+<p>Slots can sit in a <code>ScrollRect</code> content object (for example a long list or a scrolling grid) without extra setup:</p>
+<ul>
+<li>Pressing an item and dragging picks the item up; the list does not scroll.</li>
+<li>Dragging from an empty slot, or from an item the drag rules refuse to pick up, scrolls the list.</li>
+<li>A drag already started by press-and-hold stays with the item.</li>
+</ul>
+<p><code>SlotInputAdapter</code> handles the whole uGUI drag gesture (<code>IInitializePotentialDragHandler</code>, <code>IBeginDragHandler</code>, <code>IDragHandler</code>, <code>IEndDragHandler</code>) and passes it on to the nearest handler above the slot only when nothing was picked up.</p>
 <hr />
 <h2 id="class-reference">Class Reference</h2>
 <table>

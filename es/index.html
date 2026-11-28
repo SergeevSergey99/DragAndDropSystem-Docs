@@ -295,7 +295,7 @@
     
     
       <li class="md-tabs__item">
-        <a href="architecture/data-binding/" class="md-tabs__link">
+        <a href="architecture/ownership/" class="md-tabs__link">
           
   
   
@@ -335,7 +335,7 @@
     
     
       <li class="md-tabs__item">
-        <a href="reference/optional-interfaces/" class="md-tabs__link">
+        <a href="reference/upgrading/" class="md-tabs__link">
           
   
   
@@ -524,6 +524,17 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
+  <a href="#como-encaja-todo" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Cómo encaja todo
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#que-es-este-asset" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -539,17 +550,6 @@
     <span class="md-ellipsis">
       
         Dependencias
-      
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#modelo-basico" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Modelo básico
       
     </span>
   </a>
@@ -929,6 +929,34 @@
   
   
     <li class="md-nav__item">
+      <a href="architecture/ownership/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Qué asume el asset
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="architecture/data-binding/" class="md-nav__link">
         
   
@@ -1133,6 +1161,34 @@
     
   
     Drop Areas (DropAreaBase)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="architecture/custom-topologies/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Rejillas propias
   
 
     
@@ -1382,6 +1438,34 @@
   
   
     <li class="md-nav__item">
+      <a href="systems/grids/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Rejillas y objetos de forma compleja
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="systems/free-form-layout/" class="md-nav__link">
         
   
@@ -1463,6 +1547,34 @@
 
           </label>
           <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="reference/upgrading/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Actualización
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
             
               
                 
@@ -1811,6 +1923,17 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
+  <a href="#como-encaja-todo" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Cómo encaja todo
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#que-es-este-asset" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1826,17 +1949,6 @@
     <span class="md-ellipsis">
       
         Dependencias
-      
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#modelo-basico" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Modelo básico
       
     </span>
   </a>
@@ -1888,6 +2000,41 @@ cualquier proyecto con cualquier tipo de datos.</p>
 </ul>
 <p>Sirve tanto para inventarios UI simples y escenarios como equipamiento, como para lógica
 más compleja como comercio y comprobaciones de servidor.</p>
+<h2 id="como-encaja-todo">Cómo encaja todo</h2>
+<p>Dos clases pequeñas conectan tu juego con el asset, y se reparten el trabajo así:</p>
+<ul>
+<li><strong>el adaptador</strong> dice <em>«así se muestra uno de mis objetos»</em></li>
+<li><strong>el DataBinding</strong> dice <em>«aquí viven mis objetos, y esto hay que hacer cuando uno se mueve»</em></li>
+<li><strong>todo lo que hay entre ambos</strong> — arrastrar, apilar, intercambiar, transferir, reglas,
+  eventos — es trabajo del asset</li>
+</ul>
+<p>Tus datos se quedan donde están. El asset nunca se apropia de ellos ni te pide guardar los
+objetos en su propio formato: tu lista, diccionario, partida guardada o respuesta de servidor
+sigue siendo la única fuente de verdad, y el DataBinding es un puente en ambos sentidos.</p>
+<pre class="mermaid"><code>flowchart LR
+    Inventory@{ shape: rounded, label: "&lt;b&gt;Universal Inventory&lt;/b&gt;\ngestiona estados de UI, transferencias y reparto de objetos entre slots" }
+
+    Slot@{ shape: rounded, label: "&lt;b&gt;Universal Slot&lt;/b&gt;\nContiene un adaptador y la cantidad de objetos del slot" }
+
+    Adapter@{ shape: rounded, label: "&lt;b&gt;IItem Adapter&lt;/b&gt;\nGuarda una referencia a los datos del objeto" }
+    style Adapter fill:#FF44
+
+    Binding@{ shape: rounded, label: "&lt;b&gt;Data Binding&lt;/b&gt;&lt;br/&gt;sincroniza tus datos con la UI" }
+    style Binding fill:#FF44
+
+    Data@{ shape: rounded, label: "Tus modelos de datos" }
+
+    Inventory --&gt; Slot
+    Slot --&gt; Adapter
+    Binding &lt;--&gt; Data
+    Inventory &lt;--&gt; Binding</code></pre>
+<p>!!! info ¿Hay que usar ScriptableObjects?
+    No. Todas las demos definen los objetos como <code>ScriptableObject</code> porque es lo más cómodo de
+    incluir en una escena de ejemplo, no porque el asset lo necesite. Sirve una clase C# normal,
+    un modelo runtime, una fila cargada de un servidor: cualquier cosa, siempre que un adaptador
+    pueda entregar al sistema un id, un icono y un nombre.</p>
+<p>Ambas clases se explican paso a paso en el <a href="getting-started/quick-start/">Inicio rápido</a> y con
+más detalle en <a href="architecture/data-binding/">Data Binding</a>.</p>
 <h2 id="que-es-este-asset">Qué es este asset</h2>
 <p>No es solo un conjunto de slots de UI. A diferencia de muchas alternativas que requieren
 que tus datos tengan un tipo específico, permite visualizar casi cualquier dato en un
@@ -1913,20 +2060,14 @@ reescribir toda la lógica de inventario.</p>
 <p class="admonition-title">Warning</p>
 <p>Para tus propios tipos de datos normalmente necesitas escribir algo de código de integración.</p>
 </div>
-<p>Conviene entender este coste desde el principio: para tus propios tipos de datos
-normalmente necesitas escribir algo de código de integración.</p>
-<p>Esto permite que el sistema entienda:</p>
-<ul>
-<li>cómo y qué datos obtener de tus clases</li>
-<li>cómo representar tus datos en slots de inventario</li>
-<li>cómo escribir de vuelta en tus modelos los cambios producidos por la UI</li>
-</ul>
-<p>Para que cualquier tipo aparezca en slots de inventario, necesitas escribir un adapter:
-un pequeño puente entre tus datos y el slot.</p>
-<p>Normalmente es un adapter pequeño y un <code>DataBinding</code>. Cuanto más complejo sea tu modelo
-de datos, más gruesa será esta capa de integración, pero drag and drop, swap, stacking,
-transferencias y flujo de eventos ya los resuelve el asset.</p>
-<p>Para varios casos comunes ya existen clases plantilla de <code>DataBinding</code>.</p>
+<p>Aceptar cualquier tipo de dato implica que el asset no puede adivinar cómo leer el tuyo. Para tus
+propios tipos escribes las dos clases de arriba: normalmente un adaptador pequeño y un
+<code>DataBinding</code>. Cuanto más complejo sea tu modelo de datos, más gruesa será esa capa — pero drag
+and drop, swap, stacking, transferencias y flujo de eventos siguen siendo trabajo del asset.</p>
+<p>Para las formas de datos más habituales — una lista, una lista con posiciones recordadas, un
+conjunto fijo de slots con nombre, una cantidad por entrada — ya existe una plantilla de
+<code>DataBinding</code>, y la integración se reduce a cuatro overrides cortos. Consulta
+<a href="architecture/binding-templates/">Plantillas de DataBinding</a>.</p>
 <h2 id="dependencias">Dependencias</h2>
 <ul>
 <li>Paquete obligatorio: <code>Unity.ugui</code></li>
@@ -1937,29 +2078,6 @@ El nuevo Input System solo es necesario para funciones construidas alrededor de
 <code>InputAction</code>.
 El seguimiento de modalidad pointer/navigation también funciona en proyectos con input
 legacy.</p>
-<h2 id="modelo-basico">Modelo básico</h2>
-<p>Para la mayoría de proyectos conviene tener este modelo en mente:</p>
-<pre class="mermaid"><code>flowchart LR
-    Inventory@{ shape: rounded, label: "&lt;b&gt;Universal Inventory&lt;/b&gt;\ngestiona estados de UI, transferencias y distribución de objetos por slots" }
-
-    Slot@{ shape: rounded, label: "&lt;b&gt;Universal Slot&lt;/b&gt;\nContiene un adapter y la cantidad del objeto en el slot" }
-
-    Adapter@{ shape: rounded, label: "&lt;b&gt;IItem Adapter&lt;/b&gt;\nGuarda una referencia a los datos del objeto" }
-    style Adapter fill:#FF44
-
-    Binding@{ shape: rounded, label: "&lt;b&gt;Data Binding&lt;/b&gt;&lt;br/&gt;sincroniza tus datos con la UI" }
-    style Binding fill:#FF44
-
-    Data@{ shape: rounded, label: "Tus modelos de datos" }
-
-    Inventory --&gt; Slot    
-    Slot --&gt; Adapter
-    Binding &lt;--&gt; Data    
-    Inventory &lt;--&gt; Binding</code></pre>
-<ul>
-<li>define <code>IItemAdapter</code> para que el slot pueda guardar tus datos correctamente</li>
-<li>define <code>DataBinding</code> para editar datos según los cambios de UI</li>
-</ul>
 <h2 id="subsistemas">Subsistemas</h2>
 <table>
 <thead>
@@ -2018,6 +2136,14 @@ legacy.</p>
 <td><a href="examples/demo5-containers/">Demo5 Containers</a></td>
 </tr>
 <tr>
+<td>Inventarios en rejilla, objetos multicelda y hexagonales</td>
+<td><a href="systems/grids/">Rejillas y objetos de forma compleja</a></td>
+</tr>
+<tr>
+<td>Formas de celda propias</td>
+<td><a href="architecture/custom-topologies/">Rejillas propias</a></td>
+</tr>
+<tr>
 <td>Ejemplo de objetos de forma compleja</td>
 <td><a href="examples/demo6-shaped-items/">Demo6 Shaped Items</a></td>
 </tr>
@@ -2026,8 +2152,10 @@ legacy.</p>
 <p>Ver también:</p>
 <ul>
 <li><a href="getting-started/quick-start/">Quick Start</a> — primer inventario funcional</li>
+<li><a href="architecture/ownership/">Qué asume el asset</a> — qué sigue siendo tuyo y qué hace el sistema</li>
 <li><a href="examples/">Ejemplos</a> — resumen de las 6 demos y su arquitectura</li>
 <li><a href="architecture/data-binding/">Data Binding</a> — dónde escribir sync, rules y business hooks</li>
+<li><a href="reference/upgrading/">Actualización</a> — qué cambió en 1.1 y qué hacer al respecto</li>
 <li><a href="more/feedback/">Feedback</a> — dónde enviar bugs, ideas y problemas de integración</li>
 </ul>
 

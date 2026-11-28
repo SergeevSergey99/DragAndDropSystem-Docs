@@ -297,7 +297,7 @@
     
     
       <li class="md-tabs__item">
-        <a href="../../architecture/data-binding/" class="md-tabs__link">
+        <a href="../../architecture/ownership/" class="md-tabs__link">
           
   
   
@@ -337,7 +337,7 @@
     
     
       <li class="md-tabs__item">
-        <a href="../../reference/optional-interfaces/" class="md-tabs__link">
+        <a href="../../reference/upgrading/" class="md-tabs__link">
           
   
   
@@ -554,6 +554,17 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
+  <a href="#before-you-start-what-you-are-building" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Before You Start: What You Are Building
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#step-1-prepare-the-scene" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -602,17 +613,6 @@
     <span class="md-ellipsis">
       
         Step 5. Fill Starting Data
-      
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#what-happens-under-the-hood" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        What Happens Under The Hood
       
     </span>
   </a>
@@ -964,6 +964,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../../architecture/ownership/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    What The Asset Owns
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../architecture/data-binding/" class="md-nav__link">
         
   
@@ -1168,6 +1196,34 @@
     
   
     Drop Areas (DropAreaBase)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../architecture/custom-topologies/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Custom Lattices
   
 
     
@@ -1417,6 +1473,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../../systems/grids/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Grids And Shaped Items
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../systems/free-form-layout/" class="md-nav__link">
         
   
@@ -1498,6 +1582,34 @@
 
           </label>
           <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/upgrading/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Upgrading
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
             
               
                 
@@ -1846,6 +1958,17 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
+  <a href="#before-you-start-what-you-are-building" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Before You Start: What You Are Building
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#step-1-prepare-the-scene" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1901,17 +2024,6 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#what-happens-under-the-hood" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        What Happens Under The Hood
-      
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
   <a href="#common-first-project-mistakes" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1950,6 +2062,22 @@ In this guide that means:</p>
 <li><code>ItemSOAdapter</code> as the representation for the inventory system</li>
 <li><code>SimpleBinding</code> as the bridge between UI and your data list</li>
 </ul>
+<h2 id="before-you-start-what-you-are-building">Before You Start: What You Are Building</h2>
+<p>Steps 1 and 2 are ordinary uGUI setup — a canvas, a panel, a layout group. The parts that
+matter conceptually are steps 3 and 4, and they are always the same two classes:</p>
+<ul>
+<li><strong>the adapter</strong> says <em>"here is how to show one of my items"</em> — an id, an icon, a name</li>
+<li><strong>the data binding</strong> says <em>"here is where my items live, and what to do when one moves"</em></li>
+</ul>
+<p>Everything else — dragging, stacking, swapping, transfers between inventories — happens
+between those two, and your data stays yours:</p>
+<pre class="mermaid"><code>flowchart LR
+    A["Player drags an item"] --&gt; B["&lt;b&gt;UniversalInventory&lt;/b&gt; handles transfer"]
+    B --&gt; C["Methods are called in &lt;b&gt;DataBinding&lt;/b&gt;"]
+    C --&gt; D["Your List&amp;lt;ItemSO&amp;gt; is updated"]</code></pre>
+<p><code>ItemSO</code> here is a <code>ScriptableObject</code> only because it is the shortest thing to write in a
+guide. Any type works: a plain C# class, a runtime model, an entry from your own inventory
+system. Nothing below changes if you swap it.</p>
 <h2 id="step-1-prepare-the-scene">Step 1. Prepare The Scene</h2>
 <p>Inventories are plain uGUI, so they live on a UI canvas.</p>
 <ol>
@@ -2186,11 +2314,6 @@ with your own scripts that store data. See examples for implementations of this 
 <li>backing data lists update automatically during transfer</li>
 </ul>
 <hr />
-<h2 id="what-happens-under-the-hood">What Happens Under The Hood</h2>
-<pre class="mermaid"><code>flowchart LR
-    A["Player drags an item"] --&gt; B["&lt;b&gt;UniversalInventory&lt;/b&gt; handles transfer"]
-    B --&gt; C["Methods are called in &lt;b&gt;DataBinding&lt;/b&gt;"]
-    C --&gt; D["Your List&lt;ItemSO&gt; is updated"]</code></pre>
 <h2 id="common-first-project-mistakes">Common First-Project Mistakes</h2>
 <ul>
 <li>the inventory was created as a 2D or plain scene object instead of UI inside a <code>Canvas</code>: the Inspector shows a <code>Transform</code> instead of a <code>RectTransform</code></li>

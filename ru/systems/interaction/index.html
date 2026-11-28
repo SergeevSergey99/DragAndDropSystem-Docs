@@ -295,7 +295,7 @@
     
     
       <li class="md-tabs__item">
-        <a href="../../architecture/data-binding/" class="md-tabs__link">
+        <a href="../../architecture/ownership/" class="md-tabs__link">
           
   
   
@@ -337,7 +337,7 @@
     
     
       <li class="md-tabs__item">
-        <a href="../../reference/optional-interfaces/" class="md-tabs__link">
+        <a href="../../reference/upgrading/" class="md-tabs__link">
           
   
   
@@ -837,6 +837,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../../architecture/ownership/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Что берёт на себя ассет
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../architecture/data-binding/" class="md-nav__link">
         
   
@@ -1041,6 +1069,34 @@
     
   
     Зоны дропа (DropAreaBase)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../architecture/custom-topologies/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Свои решётки
   
 
     
@@ -1430,6 +1486,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#scrollrect" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Слоты внутри ScrollRect
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#_9" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1464,6 +1531,34 @@
     
   
     3D мир
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../grids/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Сетки и предметы сложной формы
   
 
     
@@ -1565,6 +1660,34 @@
 
           </label>
           <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/upgrading/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Обновление
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
             
               
                 
@@ -2046,6 +2169,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#scrollrect" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Слоты внутри ScrollRect
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#_9" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2297,6 +2431,15 @@ Mixed setup поддерживается, но важно помнить, что
 <li>Когда в стеке остаётся 1 предмет, Shift+Click выполняет обычный <code>CompleteDrag</code>.</li>
 </ol>
 <p>Если целевой слот занят и не может принять предмет, операция откатывается — стек остаётся без изменений.</p>
+<hr />
+<h2 id="scrollrect">Слоты внутри ScrollRect</h2>
+<p>Слоты можно класть в content-объект <code>ScrollRect</code> (например, длинный список или прокручиваемую сетку) без дополнительной настройки:</p>
+<ul>
+<li>Нажатие на предмет и перетаскивание поднимает предмет; список при этом не прокручивается.</li>
+<li>Перетаскивание с пустого слота или с предмета, который правила перетаскивания не дают поднять, прокручивает список.</li>
+<li>Перетаскивание, уже начатое удержанием (press-and-hold), остаётся у предмета.</li>
+</ul>
+<p><code>SlotInputAdapter</code> обрабатывает весь жест перетаскивания uGUI (<code>IInitializePotentialDragHandler</code>, <code>IBeginDragHandler</code>, <code>IDragHandler</code>, <code>IEndDragHandler</code>) и передаёт его ближайшему обработчику выше слота, только если ничего не было поднято.</p>
 <hr />
 <h2 id="_9">Справочник классов</h2>
 <table>

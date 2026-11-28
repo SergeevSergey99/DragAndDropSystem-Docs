@@ -297,7 +297,7 @@
     
     
       <li class="md-tabs__item md-tabs__item--active">
-        <a href="../data-binding/" class="md-tabs__link">
+        <a href="../ownership/" class="md-tabs__link">
           
   
   
@@ -337,7 +337,7 @@
     
     
       <li class="md-tabs__item">
-        <a href="../../reference/optional-interfaces/" class="md-tabs__link">
+        <a href="../../reference/upgrading/" class="md-tabs__link">
           
   
   
@@ -840,6 +840,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../ownership/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Qué asume el asset
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../data-binding/" class="md-nav__link">
         
   
@@ -1253,6 +1281,34 @@
 
               
             
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../custom-topologies/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Rejillas propias
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
           </ul>
         </nav>
       
@@ -1489,6 +1545,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../../systems/grids/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Rejillas y objetos de forma compleja
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../systems/free-form-layout/" class="md-nav__link">
         
   
@@ -1570,6 +1654,34 @@
 
           </label>
           <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/upgrading/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Actualización
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
             
               
                 
@@ -2110,8 +2222,10 @@ un estado válido.</p>
 <ol>
 <li>El sistema resuelve el origen, el destino y la configuración activa de drop policy.</li>
 <li>Si los inventarios usan modelos de objeto distintos, el objeto se convierte al modelo
-   del inventario de destino.</li>
-<li>El sistema comprueba si el destino elegido puede aceptar el objeto.</li>
+   del inventario de destino. La conversión ocurre una sola vez por arrastre y se reutiliza, así
+   que el objeto que mostró la vista previa es el objeto que se guardará.</li>
+<li>El sistema comprueba si el destino elegido puede aceptar el objeto. Esas comprobaciones ven el
+   objeto ya convertido, y un objeto que no se puede convertir se rechaza aquí, con un motivo.</li>
 <li>Si el destino es válido, el objeto se mueve o se une al stack del slot destino.</li>
 <li>Si el destino no es válido, <code>DropPolicySettings</code> decide qué ocurre después según las
    opciones seleccionadas: rechazar la transferencia, buscar otro lugar o probar swap.</li>
@@ -2140,7 +2254,7 @@ Lo que ocurre después lo define <code>BlockedTargetResolutionKind</code>:</p>
 </tr>
 <tr>
 <td><code>Swap</code></td>
-<td>El sistema intenta un swap único con el destino ocupado.</td>
+<td>El sistema intenta un swap con el destino ocupado. <code>SwapDisplacementMode.SinglePlacement</code> (por defecto) permite desplazar una colocación; <code>AllCoveredPlacements</code> permite que una entrada shaped desplace todas las colocaciones distintas bajo su footprint. Cada objeto se valida contra su destino real.</td>
 </tr>
 </tbody>
 </table>
@@ -2148,6 +2262,37 @@ Lo que ocurre después lo define <code>BlockedTargetResolutionKind</code>:</p>
 objeto dentro del mismo inventario sobre un slot ocupado, puede elegir otro slot dentro
 de ese mismo inventario. Si no puede, el objeto permanece donde estaba antes del intento
 de transferencia.</p>
+<p><code>AllCoveredPlacements</code> coloca cada objeto desplazado alrededor del anchor de origen conservando su
+offset topológico respecto al anchor de destino. Probe y execution comparten el mismo resolver, y
+el movimiento directo junto con todos los movimientos inversos se confirman atómicamente. Es un
+multi-swap de una sola entrada, no un batch swap de varias entradas arrastradas.</p>
+<p>La excepción es un movimiento dentro del mismo inventario donde el área que se libera se solapa con
+el footprint que ocupa el objeto entrante. Un objeto desplazado que caería bajo ese footprint se
+empuja según el vector del propio swap y debe permanecer dentro del área liberada; de lo contrario
+el swap se rechaza. Ese desplazamiento se calcula por objeto, así que en este caso el orden relativo
+de los objetos desplazados puede no conservarse.</p>
+<p>La opción solo importa donde un objeto puede cubrir más de una celda: si un objeto siempre ocupa
+exactamente una celda, su footprint nunca alcanza una segunda colocación y ambos modos se comportan
+igual.</p>
+<p>El anchor del objeto entrante siempre proviene del puntero, igual que en un drop shaped normal: solo
+decide en qué slots cae el objeto y con qué orientación. Lo que se desplaza se lee de las celdas que
+ese anchor cubre realmente, así que un objeto posicionado con cuidado nunca se reubica sobre el
+anchor de otro. La celda del puntero no participa en la decisión: puede estar vacía o cubierta por el
+propio objeto arrastrado, y el swap ocurre igualmente si el footprint cubre la colocación de otro.
+En un objeto de varias celdas esa celda depende del punto de agarre, y de lo contrario el mismo drop
+funcionaría o no solo por eso.</p>
+<p><code>PartialOverlapSwapMode</code> decide qué ocurre cuando el footprint entrante cubre un objeto solo en
+parte, algo habitual entre objetos de formas distintas.</p>
+<p><code>Reject</code> (por defecto) rechaza ese swap, pero solo cuando un intercambio limpio era alcanzable. Un
+objeto cuya forma nunca podría cubrir al que está debajo, por bien que se apunte, sigue
+intercambiándose: así los swaps de un objeto pequeño sobre uno grande siguen funcionando.</p>
+<p><code>WithDragOffset</code> permite el solapamiento parcial y coloca el objeto desplazado en la posición que
+implica su offset de agarre; si no cabe, el swap se rechaza.</p>
+<p><code>VacatedArea</code> permite el solapamiento parcial y busca una posición, prefiriendo las celdas que el swap
+libera, luego las posiciones que se apoyan en ellas con más celdas, y solo después la cercanía a donde
+apuntaba el offset de agarre. La búsqueda es voraz, por objeto y sin backtracking. Los footprints
+desplazados más grandes se resuelven primero; el placement primario solo se mueve al principio en los
+payloads de callbacks, por lo que la celda bajo el cursor no cambia quién reclama primero el área liberada.</p>
 <h3 id="drop-en-area-auto-transferencia">Drop en área / auto-transferencia</h3>
 <p>No hay un slot concreto: el jugador soltó el objeto sobre el área del inventario, o un
 doble clic / auto-transferencia inició <code>AutoTransferService</code>. El motor omite el destino

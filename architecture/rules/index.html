@@ -297,7 +297,7 @@
     
     
       <li class="md-tabs__item md-tabs__item--active">
-        <a href="../data-binding/" class="md-tabs__link">
+        <a href="../ownership/" class="md-tabs__link">
           
   
   
@@ -337,7 +337,7 @@
     
     
       <li class="md-tabs__item">
-        <a href="../../reference/optional-interfaces/" class="md-tabs__link">
+        <a href="../../reference/upgrading/" class="md-tabs__link">
           
   
   
@@ -840,6 +840,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../ownership/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    What The Asset Owns
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../data-binding/" class="md-nav__link">
         
   
@@ -1131,6 +1159,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="Where Rules Are Validated">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#which-form-of-the-item-a-rule-receives" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Which Form Of The Item A Rule Receives
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -1168,6 +1213,34 @@
     
   
     Drop Areas (DropAreaBase)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../custom-topologies/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Custom Lattices
   
 
     
@@ -1417,6 +1490,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../../systems/grids/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Grids And Shaped Items
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../systems/free-form-layout/" class="md-nav__link">
         
   
@@ -1498,6 +1599,34 @@
 
           </label>
           <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/upgrading/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Upgrading
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
             
               
                 
@@ -1909,6 +2038,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="Where Rules Are Validated">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#which-form-of-the-item-a-rule-receives" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Which Form Of The Item A Rule Receives
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -2107,8 +2253,22 @@ A single rule can implement multiple interfaces (e.g., <code>IInventoryRule, ISl
 <ol>
 <li><strong>Drag start</strong> --- global + inventory + slot rules of the source.</li>
 <li><strong>Target validation</strong> --- global + inventory + slot rules of the target.</li>
-<li><strong>Swap</strong> --- rules are validated in both directions (A&rarr;B and B&rarr;A).</li>
+<li><strong>Swap</strong> --- rules are validated in both directions (A&rarr;B and B&rarr;A). The item coming back
+   from the target must be allowed to leave its slot and to enter the source slot, so a swap cannot
+   place an item where a plain drop would be refused. The check covers every cell the item will occupy,
+   rather than the cell under the pointer or the anchor alone: a cell that forbids the item forbids
+   it when the item arrives there with its tail too. This holds for the incoming item and for every
+   displaced one.</li>
 </ol>
+<h3 id="which-form-of-the-item-a-rule-receives">Which Form Of The Item A Rule Receives</h3>
+<p>Rules of the source see the item in the source inventory's model; rules of the target see it in the
+<strong>target</strong> inventory's model. If the two inventories use different data models, the conversion
+happens before the target's rules run.</p>
+<p>That means a <code>CanDrop</code> written against your own adapter type keeps working for items dragged in from
+an inventory that stores them differently, and you never call a converter inside a rule. See
+<a href="../item-conversion-cookbook/">Item Conversion</a>.</p>
+<p>An item that cannot be converted for the target is refused like any other rule denial, with a reason,
+while the player is still hovering.</p>
 <p>If rules seem to fire "too often", start with <a href="../../reference/logs-and-debugging/">Logs and Debugging</a> and <a href="../../reference/troubleshooting/">Troubleshooting</a>.</p>
 <hr />
 <h2 id="key-classes">Key Classes</h2>

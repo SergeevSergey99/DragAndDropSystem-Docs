@@ -14,7 +14,7 @@
         <link rel="prev" href="../demo5-containers/">
       
       
-        <link rel="next" href="../../architecture/data-binding/">
+        <link rel="next" href="../../architecture/ownership/">
       
       
         
@@ -297,7 +297,7 @@
     
     
       <li class="md-tabs__item">
-        <a href="../../architecture/data-binding/" class="md-tabs__link">
+        <a href="../../architecture/ownership/" class="md-tabs__link">
           
   
   
@@ -337,7 +337,7 @@
     
     
       <li class="md-tabs__item">
-        <a href="../../reference/optional-interfaces/" class="md-tabs__link">
+        <a href="../../reference/upgrading/" class="md-tabs__link">
           
   
   
@@ -942,6 +942,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../../architecture/ownership/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Qué asume el asset
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../architecture/data-binding/" class="md-nav__link">
         
   
@@ -1146,6 +1174,34 @@
     
   
     Drop Areas (DropAreaBase)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../architecture/custom-topologies/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Rejillas propias
   
 
     
@@ -1395,6 +1451,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../../systems/grids/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Rejillas y objetos de forma compleja
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../systems/free-form-layout/" class="md-nav__link">
         
   
@@ -1476,6 +1560,34 @@
 
           </label>
           <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/upgrading/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Actualización
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
             
               
                 
@@ -1906,58 +2018,74 @@
 </div>
 
 <p><code>Examples/Demo6 Shaped Items/Shaped Items.unity</code></p>
-<p>Este ejemplo muestra items que no ocupan un solo slot, sino un footprint de varias
-celdas en un inventario de grid.</p>
+<p>Este ejemplo muestra items que no ocupan un solo slot, sino un footprint de varias celdas en un
+inventario de grid: en una rejilla cuadrada y en una hexagonal, con los mismos items en ambas.</p>
 <h2 id="que-muestra-la-demo">Qué muestra la demo</h2>
 <ul>
 <li>items rectangulares como espada y escudo</li>
 <li>formas complejas mediante una máscara de celdas ocupadas, como hacha y guadaña</li>
+<li>un inventario hexagonal junto al cuadrado, con formas por rejilla para el mismo item</li>
 <li><code>PlacementInventoryDataBinding</code> para datos item + anchor + orientation</li>
 <li><code>IItemPlacementShapeProvider</code> en el adapter del item</li>
 <li>rotación del item durante drag mediante <code>RotateDragAction</code></li>
 <li>preview de celdas ocupadas y comprobación de placement mediante topología</li>
 <li>dibujo de items sobre los slots</li>
 <li>compatibilidad con inventarios y estrategias normales</li>
-<li>bonus: Editor para configurar máscaras de items</li>
+<li>correcciones de arte que rotan y recortan el sprite sobre las celdas que ocupa</li>
+<li>bonus: un inspector para dibujar máscaras de item, cuadradas y hexagonales</li>
 </ul>
 <h2 id="como-esta-estructurada">Cómo está estructurada</h2>
 <p>Datos de item:</p>
 <ul>
-<li><code>ShapedItemExampleSO.cs</code></li>
-<li><code>ComplexShapedItemExampleSO.cs</code></li>
-<li><code>SO/RectShapes/*</code></li>
-<li><code>SO/ComplexShapes/*</code></li>
+<li><code>ShapedItemExampleSO.cs</code> — nombre e icono, comunes a ambos tipos de item</li>
+<li><code>RectShapedItemExampleSO.cs</code> — un item que es un rectángulo <code>Width</code> × <code>Height</code></li>
+<li><code>ComplexShapedItemExampleSO.cs</code> — un item con una máscara de celdas por rejilla</li>
+<li><code>FootprintMask.cs</code> — la máscara: columnas, filas, celdas ocupadas, correcciones de arte</li>
+<li><code>SO/RectShapes/*</code>, <code>SO/ComplexShapes/*</code></li>
 </ul>
 <p>Binding y adapter:</p>
 <ul>
 <li><code>Adapters/ShapedItemAdapter.cs</code></li>
 <li><code>DataBindings/ShapedItemsInventoryDataBinding.cs</code></li>
 </ul>
-<p>Utilidad de Editor:</p>
+<p>Utilidades de Editor:</p>
 <ul>
-<li><code>Editor/ComplexShapedItemExampleSOEditor.cs</code></li>
+<li><code>Editor/FootprintMaskDrawer.cs</code> y sus subclases cuadrada y hexagonal — la hoja de celdas clicable</li>
 </ul>
 <h2 id="como-funciona">Cómo funciona</h2>
 <p>Transferencia y rotación:</p>
 <ol>
-<li>Durante la transferencia, el sistema guarda forma, slot ancla y rotación en <code>DragEntry</code>.</li>
-<li><code>Q</code> y <code>E</code> en el perfil de la demo llaman a <code>RotateDragAction</code> con pasos de rotación <code>-1</code> y <code>1</code>, que en la grid corresponden a -90 y +90.</li>
-<li>Tras una transferencia exitosa, el binding escribe item, anchor y rotación de vuelta a la lista.</li>
+<li>Durante la transferencia, el sistema guarda forma, slot ancla y orientación en <code>DragEntry</code>.</li>
+<li><code>Q</code> y <code>E</code> en el perfil de la demo llaman a <code>RotateDragAction</code> con pasos <code>-1</code> y <code>1</code>. Qué es un paso lo decide la rejilla de destino: 90 grados en la cuadrada, 60 en la hexagonal.</li>
+<li>Tras una transferencia exitosa, el binding escribe item, anchor y orientación de vuelta a la lista.</li>
 </ol>
 <h2 id="formas-rectangulares-y-complejas">Formas rectangulares y complejas</h2>
-<p><code>ShapedItemExampleSO</code> describe un rectángulo normal mediante <code>Width</code> y <code>Height</code>. Su
-<code>GetOccupiedCells()</code> devuelve todas las celdas dentro del bounding box.</p>
-<p><code>ComplexShapedItemExampleSO</code> añade la máscara bool <code>_cells</code>. Permite formas L, T, cruz y
-otras donde algunas celdas dentro del bounding box están vacías. Si la máscara queda
-vacía por error, el item vuelve al rectángulo base para evitar un item sin footprint.</p>
-<p><code>ComplexShapedItemExampleSOEditor</code> dibuja una grid clicable sobre el icono del item: las
-celdas activadas cuentan como ocupadas, las desactivadas como vacías.</p>
+<p><code>RectShapedItemExampleSO</code> es un rectángulo <code>Width</code> × <code>Height</code> sin más. No necesita nada por
+rejilla: el inventario hexagonal deriva de él el grupo de hexágonos equivalente con su propio
+escalonado.</p>
+<p><code>ComplexShapedItemExampleSO</code> lleva una máscara por rejilla — <strong>Square Footprint</strong> y
+<strong>Hex Footprint</strong> — para formas L, T, cruz y otras donde algunas celdas del bounding box están
+vacías, y para formas que en hexágonos se inclinan distinto que en cuadrados. Cada máscara guarda
+además las correcciones de arte de su rejilla: un <strong>Sprite Angle</strong> y un <strong>Sprite Padding</strong> por
+borde, que rotan y recortan el sprite dibujado sin mover las celdas que ocupa.</p>
+<p>Los datos del item son solo datos. Quien reconoce el destino, lee la máscara que le corresponde,
+construye la forma y la cachea es <code>ShapedItemAdapter.GetPlacementShape(targetTopology)</code>: la misma
+costura que cualquier proyecto escribe para sus propios datos.</p>
+<p>El drawer de la máscara pinta una hoja de celdas clicable sobre el icono del item: las celdas
+activadas están ocupadas, las desactivadas vacías. La hoja hexagonal dibuja hexágonos encajados y
+los prueba como tales, así que lo que clicas es lo que el item ocupa.</p>
 <h2 id="cuando-usar-este-ejemplo-como-base">Cuándo usar este ejemplo como base</h2>
 <ul>
 <li>los items deben ocupar varias celdas en un inventory grid</li>
 <li>necesitas guardar posición y orientación del item en tus datos</li>
 <li>necesitas rotación de items durante drag</li>
 <li>necesitas formas personalizadas, no solo rectángulos</li>
+<li>tu rejilla es hexagonal, o de una forma propia</li>
+</ul>
+<p>Ver también:</p>
+<ul>
+<li><a href="../../systems/grids/">Rejillas y objetos de forma compleja</a> — cómo montar esto en tu escena</li>
+<li><a href="../../architecture/custom-topologies/">Rejillas propias</a> — triángulos y otras formas de celda</li>
 </ul>
 
 

@@ -295,7 +295,7 @@
     
     
       <li class="md-tabs__item">
-        <a href="../../architecture/data-binding/" class="md-tabs__link">
+        <a href="../../architecture/ownership/" class="md-tabs__link">
           
   
   
@@ -337,7 +337,7 @@
     
     
       <li class="md-tabs__item md-tabs__item--active">
-        <a href="../optional-interfaces/" class="md-tabs__link">
+        <a href="../upgrading/" class="md-tabs__link">
           
   
   
@@ -837,6 +837,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../../architecture/ownership/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Qué asume el asset
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../architecture/data-binding/" class="md-nav__link">
         
   
@@ -1041,6 +1069,34 @@
     
   
     Drop Areas (DropAreaBase)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../architecture/custom-topologies/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Rejillas propias
   
 
     
@@ -1290,6 +1346,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../../systems/grids/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Rejillas y objetos de forma compleja
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../systems/free-form-layout/" class="md-nav__link">
         
   
@@ -1374,6 +1458,34 @@
 
           </label>
           <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../upgrading/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Actualización
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
             
               
                 
@@ -2543,7 +2655,7 @@
 <tr>
 <td><code>Scripts/Core/Models/InventoryEvents.cs</code></td>
 <td><code>InventoryItemEventContext</code>, <code>InventorySwapContext</code></td>
-<td>Tipos payload de eventos usados cuando se despachan notificaciones de transferencia y swap.</td>
+<td>Payloads de eventos de transferencia y swap, incluidos los desplazamientos ordenados del multi-swap shaped.</td>
 </tr>
 <tr>
 <td><code>Scripts/Slots/SlotHoverEventArgs.cs</code></td>
@@ -2590,8 +2702,8 @@
 </tr>
 <tr>
 <td><code>Scripts/Core/Drop/DropPolicy.cs</code></td>
-<td><code>BlockedTargetResolutionKind</code>, <code>PartialTransferMode</code>, <code>ResolvedDropPolicy</code>, <code>DropRequestPolicy</code>, <code>DragRequestPolicy</code></td>
-<td>Modelos que describen el comportamiento de drop: rechazar, buscar otro slot, swap y transferencia parcial.</td>
+<td><code>BlockedTargetResolutionKind</code>, <code>SwapDisplacementMode</code>, <code>PartialOverlapSwapMode</code>, <code>PartialTransferMode</code>, <code>ResolvedDropPolicy</code>, <code>DropRequestPolicy</code>, <code>DragRequestPolicy</code></td>
+<td>Modelos de drop: rechazar, buscar otro slot, swap de una colocación o de todas las cubiertas y transferencia parcial.</td>
 </tr>
 <tr>
 <td><code>Scripts/Core/Drop/DropPolicySettings.cs</code></td>
@@ -2640,6 +2752,11 @@
 <td><code>Scripts/DataBinding/ListInventoryDataBinding.cs</code></td>
 <td><code>ListInventoryDataBinding&lt;TData, TAdapter&gt;</code></td>
 <td>Base de binding para inventarios respaldados por listas.</td>
+</tr>
+<tr>
+<td><code>Scripts/DataBinding/StackedListInventoryDataBinding.cs</code></td>
+<td><code>StackedItemData&lt;TData&gt;</code>, <code>StackedListInventoryDataBinding&lt;TData, TAdapter&gt;</code></td>
+<td>Base de binding para listas que guardan una cantidad por entrada en vez de una entrada por objeto.</td>
 </tr>
 <tr>
 <td><code>Scripts/DataBinding/MappedSlotInventoryDataBinding.cs</code></td>
@@ -2707,7 +2824,7 @@
 <tr>
 <td><code>Scripts/Inventories/InventoryTransferEngine.cs</code></td>
 <td><code>InventoryTransferService</code>, <code>TransferEntryRequest</code></td>
-<td>Servicio de transferencia: procesa entradas una por una, soporta rollback de entradas fallidas, swap y búsqueda automática de posición.</td>
+<td>Servicio de transferencia: procesa entradas una por una, soporta rollback, multi-swap atómico topology-aware y búsqueda automática.</td>
 </tr>
 <tr>
 <td><code>Scripts/Inventories/InventoryTransferService.cs</code></td>
@@ -2748,6 +2865,16 @@
 <td><code>Scripts/Inventories/TransferItemConversionUtility.cs</code></td>
 <td><code>TransferItemConversionUtility</code></td>
 <td>Utility interna que aplica de forma consistente la conversión de adapters de origen/target en preview y execution.</td>
+</tr>
+<tr>
+<td><code>Scripts/Inventories/TransferConversionSession.cs</code></td>
+<td><code>TransferConversionSession</code></td>
+<td>Memo de adapters convertidos durante el arrastre: preview, probe y commit comparten una instancia.</td>
+</tr>
+<tr>
+<td><code>Scripts/Inventories/DropVerdict.cs</code></td>
+<td><code>DropVerdict</code></td>
+<td>Veredicto de la vista previa activa, leído por visuales de feedback como <code>CrossFeedbackSlot</code>.</td>
 </tr>
 </tbody>
 </table>
@@ -3434,6 +3561,11 @@
 <td>Implementación solo-editor del sistema de custom inspector y property drawers.</td>
 </tr>
 <tr>
+<td><code>Scripts/Tools/Inspector/Editor/ManagedReferenceTypeDrawers.cs</code></td>
+<td><code>ManagedReferenceTypeDrawers</code></td>
+<td>Encuentra el <code>PropertyDrawer</code> que declara el tipo concreto de un managed reference, para que el picker dibuje el valor con él en lugar de listar los campos hijos.</td>
+</tr>
+<tr>
 <td><code>Scripts/Tools/Inspector/Editor/InspectorOdinBridge.cs</code></td>
 <td><code>DragAndDropOdinAttributeProcessor</code></td>
 <td>Puente con Odin para que los inspector attributes del paquete convivan correctamente con Odin Inspector.</td>
@@ -3453,8 +3585,38 @@
 <tbody>
 <tr>
 <td><code>Scripts/Core/Models/InventoryTopology.cs</code></td>
-<td><code>IInventoryTopology</code>, <code>SlotTopology</code>, <code>RectGridTopology</code>, <code>SlotCountLimitedTopology</code>, <code>OrientationStepUtility</code></td>
-<td>Abstracción de topology para coordenadas slot/grid, orientation y proyección de footprints.</td>
+<td><code>IInventoryTopology</code>, <code>IInventoryTopologyWrapper</code>, <code>InventoryTopologyUtility</code>, <code>SlotTopology</code>, <code>RectGridTopology</code>, <code>SlotCountLimitedTopology</code>, <code>OrientationStepUtility</code></td>
+<td>Contrato de rejilla para coordenadas de celda, orientation y proyección de footprints, más las rejillas de slots y cuadrada integradas.</td>
+</tr>
+<tr>
+<td><code>Scripts/Core/Models/InventoryTopologyDefaults.cs</code></td>
+<td><code>InventoryTopologyDefaults</code></td>
+<td>Cuerpos compartidos para una rejilla cuyas celdas se trasladan.</td>
+</tr>
+<tr>
+<td><code>Scripts/Core/Models/HexTopology.cs</code></td>
+<td><code>HexOffsetLayout</code>, <code>HexCoordinateUtility</code>, <code>HexGridTopology</code></td>
+<td>Rejilla hexagonal: conversión axial/escalonada, geometría de celda, seis pasos de orientación.</td>
+</tr>
+<tr>
+<td><code>Scripts/Core/Models/HexPlacementShape.cs</code></td>
+<td><code>HexPlacementShape</code></td>
+<td>Footprint hexagonal del item en celdas axiales, con sus seis rotaciones.</td>
+</tr>
+<tr>
+<td><code>Scripts/Core/Models/PlacementCells.cs</code></td>
+<td><code>PlacementCells</code></td>
+<td>Vista por valor de un footprint proyectado: un origen más sus desplazamientos.</td>
+</tr>
+<tr>
+<td><code>Scripts/Core/Models/PlacementSpriteTransform.cs</code></td>
+<td><code>PlacementSpritePadding</code>, <code>PlacementSpriteTransform</code>, <code>IPlacementSpriteTransformSource</code></td>
+<td>Correcciones de arte en el dibujado: ángulo y padding por borde medido en celdas.</td>
+</tr>
+<tr>
+<td><code>Scripts/Inventories/PlacementTopology.cs</code></td>
+<td><code>PlacementTopologyBase</code>, <code>GridPlacementTopologyBase</code>, <code>RectGridPlacementTopology</code>, <code>HexGridPlacementTopology</code></td>
+<td>Objetos de rejilla configurables, que el inventario guarda como referencia gestionada.</td>
 </tr>
 <tr>
 <td><code>Scripts/Core/Models/Placement.cs</code></td>
@@ -3468,7 +3630,7 @@
 </tr>
 <tr>
 <td><code>Scripts/Core/Models/PlacementShape.cs</code></td>
-<td><code>IPlacementShape</code>, <code>IItemPlacementShapeProvider</code>, <code>RectPlacementShape</code>, <code>OffsetPlacementShape</code>, <code>ComplexPlacementShape</code>, <code>PlacementShapeUtility</code></td>
+<td><code>IPlacementShape</code>, <code>IItemPlacementShapeProvider</code>, <code>RectPlacementShape</code>, <code>OffsetPlacementShape</code>, <code>ComplexPlacementShape</code>, <code>StyledPlacementShape</code>, <code>PlacementShapeUtility</code></td>
 <td>Modelos de footprint de items y helpers de shape/orientation.</td>
 </tr>
 <tr>
@@ -3575,6 +3737,26 @@
 <td><code>Scripts/UI/SourceSizedDragVisual.cs</code></td>
 <td><code>SourceSizedDragVisual</code></td>
 <td>Drag visual que conserva el tamaño source/placement.</td>
+</tr>
+<tr>
+<td><code>Scripts/UI/FootprintRectMeasure.cs</code></td>
+<td><code>FootprintRectMeasure</code></td>
+<td>Mide un footprint en pantalla a partir de los rects reales de los slots del inventario.</td>
+</tr>
+<tr>
+<td><code>Scripts/UI/HexGridLayoutGroup.cs</code></td>
+<td><code>HexGridLayoutGroup</code></td>
+<td>Equivalente hexagonal de <code>GridLayoutGroup</code> para rejillas de slots escalonadas.</td>
+</tr>
+<tr>
+<td><code>Scripts/UI/CellShapeRaycastFilter.cs</code></td>
+<td><code>CellShapeRaycastFilter</code></td>
+<td>Área de impacto del puntero limitada a la forma de la celda dibujada.</td>
+</tr>
+<tr>
+<td><code>Scripts/UI/HexCellRaycastFilter.cs</code></td>
+<td><code>HexCellRaycastFilter</code></td>
+<td>Área de impacto hexagonal, para que los slots encajados no se roben los clics.</td>
 </tr>
 <tr>
 <td><code>Scripts/UI/Tooltip/FadeTooltipView.cs</code></td>
@@ -4015,29 +4197,54 @@
 </thead>
 <tbody>
 <tr>
-<td><code>Examples/Demo6 Shaped Items/ShapedItemExampleSO.cs</code></td>
+<td><code>Examples/Demo6 Shaped Items/Scripts/ShapedItemExampleSO.cs</code></td>
 <td><code>ShapedItemExampleSO</code></td>
-<td>Definición ScriptableObject base para shaped items rectangulares mediante width/height.</td>
+<td>ScriptableObject base para shaped items: nombre e icono. Cuánto espacio ocupa el item lo deciden las subclases.</td>
 </tr>
 <tr>
-<td><code>Examples/Demo6 Shaped Items/ComplexShapedItemExampleSO.cs</code></td>
+<td><code>Examples/Demo6 Shaped Items/Scripts/RectShapedItemExampleSO.cs</code></td>
+<td><code>RectShapedItemExampleSO</code></td>
+<td>Item que cubre un rectángulo definido por width/height. Un inventario hex deriva su propio footprint de ese tamaño.</td>
+</tr>
+<tr>
+<td><code>Examples/Demo6 Shaped Items/Scripts/ComplexShapedItemExampleSO.cs</code></td>
 <td><code>ComplexShapedItemExampleSO</code></td>
-<td>Definición ScriptableObject para un footprint no rectangular mediante una máscara bool de celdas ocupadas.</td>
+<td>Item con footprint no rectangular dibujado por lattice: una máscara para grids cuadrados y otra para hex.</td>
 </tr>
 <tr>
-<td><code>Examples/Demo6 Shaped Items/Adapters/ShapedItemAdapter.cs</code></td>
+<td><code>Examples/Demo6 Shaped Items/Scripts/FootprintMask.cs</code></td>
+<td><code>FootprintMask</code>, <code>SquareFootprintMask</code>, <code>HexFootprintMask</code></td>
+<td>Máscara de celdas ocupadas sobre una hoja Columns × Rows más correcciones de ángulo y padding del sprite. Solo datos.</td>
+</tr>
+<tr>
+<td><code>Examples/Demo6 Shaped Items/Scripts/Adapters/ShapedItemAdapter.cs</code></td>
 <td><code>ShapedItemAdapter</code></td>
-<td>Adapter que implementa <code>IItemPlacementShapeProvider</code> y expone un <code>ComplexPlacementShape</code>.</td>
+<td>Adapter que implementa <code>IItemPlacementShapeProvider</code>: elige la máscara para la topología destino, la convierte en <code>IPlacementShape</code> y la cachea.</td>
 </tr>
 <tr>
-<td><code>Examples/Demo6 Shaped Items/DataBindings/ShapedItemsInventoryDataBinding.cs</code></td>
+<td><code>Examples/Demo6 Shaped Items/Scripts/DataBindings/ShapedItemsInventoryDataBinding.cs</code></td>
 <td><code>ShapedPlacementSeed</code>, <code>ShapedItemsInventoryDataBinding</code></td>
 <td>Binding placement-aware que guarda item, anchor index y orientation.</td>
 </tr>
 <tr>
-<td><code>Examples/Demo6 Shaped Items/Editor/ComplexShapedItemExampleSOEditor.cs</code></td>
-<td><code>ComplexShapedItemExampleSOEditor</code></td>
-<td>Inspector personalizado con grid clickable para editar un footprint complejo sobre el icon sprite.</td>
+<td><code>Examples/Demo6 Shaped Items/Scripts/Editor/FootprintMaskDrawer.cs</code></td>
+<td><code>FootprintMaskDrawer</code></td>
+<td>Property drawer común de la máscara: tamaño de la hoja, correcciones del sprite y grid de celdas clickable sobre el icono.</td>
+</tr>
+<tr>
+<td><code>Examples/Demo6 Shaped Items/Scripts/Editor/SquareFootprintMaskDrawer.cs</code></td>
+<td><code>SquareFootprintMaskDrawer</code></td>
+<td>Hoja de footprint para grids cuadrados.</td>
+</tr>
+<tr>
+<td><code>Examples/Demo6 Shaped Items/Scripts/Editor/HexFootprintMaskDrawer.cs</code></td>
+<td><code>HexFootprintMaskDrawer</code></td>
+<td>Hoja de footprint para grids hex, con la misma disposición que <code>HexGridLayoutGroup</code>.</td>
+</tr>
+<tr>
+<td><code>Examples/Demo6 Shaped Items/Scripts/Editor/HexFootprintGUI.cs</code></td>
+<td><code>HexFootprintGUI</code></td>
+<td>Helpers IMGUI para dibujar hexágonos y detectar clics sobre ellos en el inspector.</td>
 </tr>
 </tbody>
 </table>

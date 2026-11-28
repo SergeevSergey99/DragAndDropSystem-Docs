@@ -295,7 +295,7 @@
     
     
       <li class="md-tabs__item">
-        <a href="../../architecture/data-binding/" class="md-tabs__link">
+        <a href="../../architecture/ownership/" class="md-tabs__link">
           
   
   
@@ -337,7 +337,7 @@
     
     
       <li class="md-tabs__item">
-        <a href="../../reference/optional-interfaces/" class="md-tabs__link">
+        <a href="../../reference/upgrading/" class="md-tabs__link">
           
   
   
@@ -837,6 +837,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../../architecture/ownership/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Qué asume el asset
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../architecture/data-binding/" class="md-nav__link">
         
   
@@ -1041,6 +1069,34 @@
     
   
     Drop Areas (DropAreaBase)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../architecture/custom-topologies/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Rejillas propias
   
 
     
@@ -1430,6 +1486,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#slots-dentro-de-un-scrollrect" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Slots dentro de un ScrollRect
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#referencia-de-clases" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1464,6 +1531,34 @@
     
   
     3D World
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../grids/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Rejillas y objetos de forma compleja
   
 
     
@@ -1565,6 +1660,34 @@
 
           </label>
           <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/upgrading/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Actualización
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
             
               
                 
@@ -2046,6 +2169,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#slots-dentro-de-un-scrollrect" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Slots dentro de un ScrollRect
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#referencia-de-clases" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2297,6 +2431,15 @@ Si una escena permanece intencionadamente en <code>StandaloneInputModule</code>,
 <li>Cuando queda 1 solo item, Shift+Click ejecuta un <code>CompleteDrag</code> normal.</li>
 </ol>
 <p>Si el slot destino está ocupado y no puede aceptar el item, la operación se revierte — el stack permanece sin cambios.</p>
+<hr />
+<h2 id="slots-dentro-de-un-scrollrect">Slots dentro de un ScrollRect</h2>
+<p>Los slots pueden estar dentro del objeto content de un <code>ScrollRect</code> (por ejemplo, una lista larga o un grid con scroll) sin configuración extra:</p>
+<ul>
+<li>Pulsar sobre un item y arrastrar lo levanta; la lista no se desplaza.</li>
+<li>Arrastrar desde un slot vacío, o desde un item que las reglas de drag no permiten levantar, desplaza la lista.</li>
+<li>Un drag ya iniciado con press-and-hold se queda con el item.</li>
+</ul>
+<p><code>SlotInputAdapter</code> gestiona todo el gesto de drag de uGUI (<code>IInitializePotentialDragHandler</code>, <code>IBeginDragHandler</code>, <code>IDragHandler</code>, <code>IEndDragHandler</code>) y lo pasa al handler más cercano por encima del slot solo cuando no se levantó nada.</p>
 <hr />
 <h2 id="referencia-de-clases">Referencia de clases</h2>
 <table>

@@ -297,7 +297,7 @@
     
     
       <li class="md-tabs__item">
-        <a href="../../architecture/data-binding/" class="md-tabs__link">
+        <a href="../../architecture/ownership/" class="md-tabs__link">
           
   
   
@@ -337,7 +337,7 @@
     
     
       <li class="md-tabs__item">
-        <a href="../../reference/optional-interfaces/" class="md-tabs__link">
+        <a href="../../reference/upgrading/" class="md-tabs__link">
           
   
   
@@ -554,6 +554,17 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
+  <a href="#antes-de-empezar-que-vas-a-construir" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Antes de empezar: qué vas a construir
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#paso-1-preparar-la-escena" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -602,17 +613,6 @@
     <span class="md-ellipsis">
       
         Paso 5. Rellenar datos iniciales
-      
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#que-ocurre-internamente" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Qué ocurre internamente
       
     </span>
   </a>
@@ -964,6 +964,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../../architecture/ownership/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Qué asume el asset
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../architecture/data-binding/" class="md-nav__link">
         
   
@@ -1168,6 +1196,34 @@
     
   
     Drop Areas (DropAreaBase)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../architecture/custom-topologies/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Rejillas propias
   
 
     
@@ -1417,6 +1473,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../../systems/grids/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Rejillas y objetos de forma compleja
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../systems/free-form-layout/" class="md-nav__link">
         
   
@@ -1498,6 +1582,34 @@
 
           </label>
           <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/upgrading/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Actualización
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
             
               
                 
@@ -1846,6 +1958,17 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
+  <a href="#antes-de-empezar-que-vas-a-construir" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Antes de empezar: qué vas a construir
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#paso-1-preparar-la-escena" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1901,17 +2024,6 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#que-ocurre-internamente" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Qué ocurre internamente
-      
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
   <a href="#errores-comunes-del-primer-proyecto" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1949,6 +2061,22 @@ tus datos. En esta guía será:</p>
 <li><code>ItemSOAdapter</code> como representación para el sistema de inventario</li>
 <li><code>SimpleBinding</code> como puente entre la UI y tu lista de datos</li>
 </ul>
+<h2 id="antes-de-empezar-que-vas-a-construir">Antes de empezar: qué vas a construir</h2>
+<p>Los pasos 1 y 2 son configuración uGUI corriente: un canvas, un panel, un layout group. Lo que
+importa conceptualmente son los pasos 3 y 4, y siempre son las mismas dos clases:</p>
+<ul>
+<li><strong>el adaptador</strong> dice <em>«así se muestra uno de mis objetos»</em> — un id, un icono, un nombre</li>
+<li><strong>el DataBinding</strong> dice <em>«aquí viven mis objetos, y esto hay que hacer cuando uno se mueve»</em></li>
+</ul>
+<p>Todo lo demás — arrastrar, apilar, intercambiar, transferir entre inventarios — ocurre entre esas
+dos clases, y tus datos siguen siendo tuyos:</p>
+<pre class="mermaid"><code>flowchart LR
+    A["El jugador arrastra un item"] --&gt; B["&lt;b&gt;UniversalInventory&lt;/b&gt; procesa la transferencia"]
+    B --&gt; C["Se llaman métodos en &lt;b&gt;DataBinding&lt;/b&gt;"]
+    C --&gt; D["Tu List&amp;lt;ItemSO&amp;gt; se actualiza"]</code></pre>
+<p>Aquí <code>ItemSO</code> es un <code>ScriptableObject</code> solo porque es lo más corto de escribir en una guía. Sirve
+cualquier tipo: una clase C# normal, un modelo runtime, una entrada de tu propio sistema de
+inventario. Nada de lo que sigue cambia si lo sustituyes.</p>
 <h2 id="paso-1-preparar-la-escena">Paso 1. Preparar la escena</h2>
 <p>Los inventarios son uGUI normal, así que viven en un canvas de UI.</p>
 <ol>
@@ -2188,11 +2316,6 @@ se implementa este patrón.</p>
 <li>las listas de datos se actualizan automáticamente durante la transferencia</li>
 </ul>
 <hr />
-<h2 id="que-ocurre-internamente">Qué ocurre internamente</h2>
-<pre class="mermaid"><code>flowchart LR
-    A["El jugador arrastra un item"] --&gt; B["&lt;b&gt;UniversalInventory&lt;/b&gt; procesa la transferencia"]
-    B --&gt; C["Se llaman métodos en &lt;b&gt;DataBinding&lt;/b&gt;"]
-    C --&gt; D["Tu List&lt;ItemSO&gt; se actualiza"]</code></pre>
 <h2 id="errores-comunes-del-primer-proyecto">Errores comunes del primer proyecto</h2>
 <ul>
 <li>el inventario se creó como objeto 2D o de escena normal en lugar de UI dentro de un <code>Canvas</code>: el Inspector muestra un <code>Transform</code> en vez de un <code>RectTransform</code></li>

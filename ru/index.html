@@ -295,7 +295,7 @@
     
     
       <li class="md-tabs__item">
-        <a href="architecture/data-binding/" class="md-tabs__link">
+        <a href="architecture/ownership/" class="md-tabs__link">
           
   
   
@@ -335,7 +335,7 @@
     
     
       <li class="md-tabs__item">
-        <a href="reference/optional-interfaces/" class="md-tabs__link">
+        <a href="reference/upgrading/" class="md-tabs__link">
           
   
   
@@ -527,7 +527,7 @@
   <a href="#_2" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Что это за ассет
+        Как это устроено
       
     </span>
   </a>
@@ -538,7 +538,7 @@
   <a href="#_3" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Зависимости
+        Что это за ассет
       
     </span>
   </a>
@@ -549,7 +549,7 @@
   <a href="#_4" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Базовая модель
+        Зависимости
       
     </span>
   </a>
@@ -929,6 +929,34 @@
   
   
     <li class="md-nav__item">
+      <a href="architecture/ownership/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Что берёт на себя ассет
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="architecture/data-binding/" class="md-nav__link">
         
   
@@ -1133,6 +1161,34 @@
     
   
     Зоны дропа (DropAreaBase)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="architecture/custom-topologies/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Свои решётки
   
 
     
@@ -1382,6 +1438,34 @@
   
   
     <li class="md-nav__item">
+      <a href="systems/grids/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Сетки и предметы сложной формы
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="systems/free-form-layout/" class="md-nav__link">
         
   
@@ -1463,6 +1547,34 @@
 
           </label>
           <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="reference/upgrading/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Обновление
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
             
               
                 
@@ -1814,7 +1926,7 @@
   <a href="#_2" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Что это за ассет
+        Как это устроено
       
     </span>
   </a>
@@ -1825,7 +1937,7 @@
   <a href="#_3" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Зависимости
+        Что это за ассет
       
     </span>
   </a>
@@ -1836,7 +1948,7 @@
   <a href="#_4" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Базовая модель
+        Зависимости
       
     </span>
   </a>
@@ -1886,7 +1998,35 @@
 <li>работа с предметами сложной формы</li>
 </ul>
 <p>Он подходит и как для простых UI-инвентарей и сценариев вроде экипировки, так и для реализации сложной логики вроде торговли и поддержки серверных проверок.</p>
-<h2 id="_2">Что это за ассет</h2>
+<h2 id="_2">Как это устроено</h2>
+<p>Ваш проект связывают с ассетом два небольших класса, и работа между ними делится так:</p>
+<ul>
+<li><strong>адаптер</strong> говорит <em>«вот как показать мой предмет»</em></li>
+<li><strong>DataBinding</strong> говорит <em>«вот где лежат мои предметы и что делать, когда один из них переехал»</em></li>
+<li><strong>всё, что между ними</strong> — перетаскивание, стакинг, swap, переносы, правила, события — берёт на себя ассет</li>
+</ul>
+<p>Ваши данные остаются на месте. Ассет не забирает их себе и не требует хранить предметы в своём формате: ваш список, словарь, сейв или ответ сервера остаётся единственным источником правды, а <code>DataBinding</code> — двусторонний мост к нему.</p>
+<pre class="mermaid"><code>flowchart LR
+    Inventory@{ shape: rounded, label: "&lt;b&gt;Universal Inventory&lt;/b&gt;\nзанимается обработкой UI состояний, переносов и распределением предметов по слотам" }
+
+    Slot@{ shape: rounded, label: "&lt;b&gt;Universal Slot&lt;/b&gt;\nСодержит адаптер и количество предметов в слоте" }
+
+    Adapter@{ shape: rounded, label: "&lt;b&gt;IItem Adapter&lt;/b&gt;\nХранит ссылку на предмет с данными" }
+    style Adapter fill:#FF44
+
+    Binding@{ shape: rounded, label: "&lt;b&gt;Data Binding&lt;/b&gt;&lt;br/&gt;синхронизирует ваши данные с UI" }
+    style Binding fill:#FF44
+
+    Data@{ shape: rounded, label: "Ваши модели данных" }
+
+    Inventory --&gt; Slot
+    Slot --&gt; Adapter
+    Binding &lt;--&gt; Data
+    Inventory &lt;--&gt; Binding</code></pre>
+<p>!!! info Обязательно ли использовать ScriptableObject?
+    Нет. Во всех демо предметы описаны через <code>ScriptableObject</code> только потому, что это самый простой способ положить пример в поставку, а не потому, что этого требует система. Подойдёт обычный C#-класс, runtime-модель, строка из ответа сервера — что угодно, лишь бы адаптер мог отдать системе идентификатор, иконку и имя.</p>
+<p>Оба класса разобраны по шагам в <a href="getting-started/quick-start/">Быстром старте</a> и подробнее в <a href="architecture/data-binding/">Привязке данных</a>.</p>
+<h2 id="_3">Что это за ассет</h2>
 <p>Это не просто набор UI-слотов, а система, которая, в отличие от многих альтернативных решений, требующих чтобы ваши данные соответствовали определенному типу, позволяет визуализировать в инвентаре практически любые ваши данные:</p>
 <ul>
 <li><code>ScriptableObject</code></li>
@@ -1906,19 +2046,10 @@
 <p>То есть ассет рассчитан не только на быстрый старт, но и на дальнейшее масштабирование без полного переписывания инвентарной логики.</p>
 <div class="admonition warning цена гибкости">
 <p class="admonition-title">Warning</p>
-<p>Для своих типов данных обычно нужно написать немного интеграционного кода.</p>
+<p>Раз ассет принимает любые данные, он не может догадаться, как читать именно ваши. Для своих типов вы пишете те самые два класса: обычно небольшой адаптер и один <code>DataBinding</code>. Чем сложнее модель данных, тем толще этот слой — но drag &amp; drop, swap, стакинг, переносы и event flow остаются работой ассета.</p>
 </div>
-<p>Важно сразу понимать и цену этой гибкости: для своих типов данных обычно нужно написать немного интеграционного кода.</p>
-<p>Это нужно чтобы система поняла:</p>
-<ul>
-<li>как и какие данные получить из ваших классов</li>
-<li>как представить ваши данные в слотах инвентаря</li>
-<li>как записать изменения от UI взаимодействий обратно в ваши модели данных</li>
-</ul>
-<p>Чтобы любой тип мог отображаться в слотах инвентаря нужно написать специальный переходник для него от данных к слоту - адаптер.</p>
-<p>Обычно это небольшой адаптер и один <code>DataBinding</code>. Чем более сложная у вас модель данных, тем толще будет этот слой интеграции, но сам drag &amp; drop, swap, stacking, переносы и event flow уже берёт на себя ассет.</p>
-<p>Для некоторых распространенных вариантов уже есть шаблонные классы <code>DataBinding</code> с которыми будет проще настроить большинство вариантов.</p>
-<h2 id="_3">Зависимости</h2>
+<p>Для распространённых форм данных — список, список с запоминанием позиций, фиксированный набор именованных слотов, количество в строке — уже есть шаблонный <code>DataBinding</code>, и привязка сводится к четырём коротким переопределениям. См. <a href="architecture/binding-templates/">Шаблоны DataBinding</a>.</p>
+<h2 id="_4">Зависимости</h2>
 <ul>
 <li>Обязательный пакет: <code>Unity.ugui</code></li>
 <li>Опциональный пакет: <code>com.unity.inputsystem</code></li>
@@ -1926,30 +2057,6 @@
 <p>Базовая часть ассета компилируется и работает без <code>com.unity.inputsystem</code>.
 Новый Input System нужен только для функций, построенных вокруг <code>InputAction</code>.
 Отслеживание pointer/navigation-модальности тоже работает в проектах на legacy input.</p>
-<h2 id="_4">Базовая модель</h2>
-<p>Для большинства проектов полезно держать в голове ровно эту схему:</p>
-<pre class="mermaid"><code>flowchart LR
-    Inventory@{ shape: rounded, label: "&lt;b&gt;Universal Inventory&lt;/b&gt;\nзанимается обработкой UI состояний, переносов и распределением предметов по слотам" }
-
-    Slot@{ shape: rounded, label: "&lt;b&gt;Universal Slot&lt;/b&gt;\nСодержит адаптер и количество предметов в слоте" }
-
-    Adapter@{ shape: rounded, label: "&lt;b&gt;IItem Adapter&lt;/b&gt;\nХранит ссылку на предмет с данными" }
-    style Adapter fill:#FF44
-
-    Binding@{ shape: rounded, label: "&lt;b&gt;Data Binding&lt;/b&gt;&lt;br/&gt;синхронизирует ваши данные с UI" }
-    style Binding fill:#FF44
-
-    Data@{ shape: rounded, label: "Ваши модели данных" }
-
-    Inventory --&gt; Slot    
-    Slot --&gt; Adapter
-    Binding &lt;--&gt; Data    
-    Inventory &lt;--&gt; Binding
-</code></pre>
-<ul>
-<li><code>IItemAdapter</code> нужно определить чтобы слот корректно хранил данные</li>
-<li><code>DataBinding</code> нужно определить чтобы корректно редактировал данные в соответствии с изменениями в UI</li>
-</ul>
 <h2 id="_5">Подсистемы</h2>
 <table>
 <thead>
@@ -2008,6 +2115,14 @@
 <td><a href="examples/demo5-containers/">Demo5 Containers</a></td>
 </tr>
 <tr>
+<td>Сеточные инвентари, многоклеточные и гекс-предметы</td>
+<td><a href="systems/grids/">Сетки и предметы сложной формы</a></td>
+</tr>
+<tr>
+<td>Своя форма ячеек</td>
+<td><a href="architecture/custom-topologies/">Свои решётки</a></td>
+</tr>
+<tr>
 <td>Пример предметов сложной формы</td>
 <td><a href="examples/demo6-shaped-items/">Demo6 Shaped Items</a></td>
 </tr>
@@ -2016,8 +2131,10 @@
 <p>См. также:</p>
 <ul>
 <li><a href="getting-started/quick-start/">Быстрый старт</a> — первый рабочий инвентарь</li>
+<li><a href="architecture/ownership/">Что берёт на себя ассет</a> — что остаётся вашим, а что делает система</li>
 <li><a href="examples/">Примеры</a> — обзор всех 6 демо и их архитектуры</li>
 <li><a href="architecture/data-binding/">Привязка данных</a> — где писать sync, rules и business hooks</li>
+<li><a href="reference/upgrading/">Обновление</a> — что изменилось в 1.1 и что с этим делать</li>
 <li><a href="more/feedback/">Обратная связь</a> — куда писать о багах, идеях и проблемах интеграции</li>
 </ul>
 

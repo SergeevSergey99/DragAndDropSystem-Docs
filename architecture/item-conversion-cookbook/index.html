@@ -297,7 +297,7 @@
     
     
       <li class="md-tabs__item md-tabs__item--active">
-        <a href="../data-binding/" class="md-tabs__link">
+        <a href="../ownership/" class="md-tabs__link">
           
   
   
@@ -337,7 +337,7 @@
     
     
       <li class="md-tabs__item">
-        <a href="../../reference/optional-interfaces/" class="md-tabs__link">
+        <a href="../../reference/upgrading/" class="md-tabs__link">
           
   
   
@@ -840,6 +840,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../ownership/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    What The Asset Owns
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../data-binding/" class="md-nav__link">
         
   
@@ -1045,6 +1073,28 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#rules-see-the-converted-item" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Rules See The Converted Item
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#conversion-runs-during-preview" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Conversion Runs During Preview
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#what-a-converter-must-preserve" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1094,6 +1144,28 @@
     <span class="md-ellipsis">
       
         Wrong Item Type Appears After Transfer
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#the-target-refuses-everything-from-another-inventory" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The Target Refuses Everything From Another Inventory
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#a-partial-transfer-behaves-oddly" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        A Partial Transfer Behaves Oddly
       
     </span>
   </a>
@@ -1218,6 +1290,34 @@
     
   
     Drop Areas (DropAreaBase)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../custom-topologies/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Custom Lattices
   
 
     
@@ -1467,6 +1567,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../../systems/grids/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Grids And Shaped Items
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../systems/free-form-layout/" class="md-nav__link">
         
   
@@ -1548,6 +1676,34 @@
 
           </label>
           <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../reference/upgrading/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Upgrading
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
             
               
                 
@@ -1929,6 +2085,28 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#rules-see-the-converted-item" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Rules See The Converted Item
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#conversion-runs-during-preview" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Conversion Runs During Preview
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#what-a-converter-must-preserve" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1978,6 +2156,28 @@
     <span class="md-ellipsis">
       
         Wrong Item Type Appears After Transfer
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#the-target-refuses-everything-from-another-inventory" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The Target Refuses Everything From Another Inventory
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#a-partial-transfer-behaves-oddly" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        A Partial Transfer Behaves Oddly
       
     </span>
   </a>
@@ -2074,6 +2274,29 @@ target inventory understands.</p>
 <a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a>  -&gt; target inventory adapter
 </code></pre></div>
 <p>The converter's main job is to keep the meaning of the item when it crosses from one data model to another.</p>
+<h2 id="rules-see-the-converted-item">Rules See The Converted Item</h2>
+<p>The target inventory's checks run <strong>after</strong> conversion. <code>CanDrop</code>, the inventory's rules and the
+slot's rules all receive the item as it will exist once it is inside — already in the target
+inventory's adapter type.</p>
+<p>This is what makes typed bindings work across data models. A binding declared as
+<code>MappedSlotInventoryDataBinding&lt;TradableItemModel, TradableItemAdapterModelAdapter&gt;</code> receives its own
+adapter type even when the item is dragged in from a merchant that stores <code>ScriptableObject</code>s:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="n">canDrop</span><span class="p">:</span><span class="w"> </span><span class="n">adapter</span><span class="w"> </span><span class="o">=&gt;</span><span class="w"> </span><span class="n">adapter</span><span class="p">.</span><span class="n">Item</span><span class="p">.</span><span class="n">originalSO</span><span class="p">.</span><span class="n">ItemType</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="n">ItemType</span><span class="p">.</span><span class="n">Weapon</span>
+<a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a><span class="w">    </span><span class="o">?</span><span class="w"> </span><span class="n">RuleResult</span><span class="p">.</span><span class="n">Success</span><span class="p">()</span>
+<a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a><span class="w">    </span><span class="p">:</span><span class="w"> </span><span class="n">RuleResult</span><span class="p">.</span><span class="n">Failure</span><span class="p">(</span><span class="s">&quot;Only weapons can be placed in this slot&quot;</span><span class="p">)</span>
+</code></pre></div>
+<p>You never call the converter yourself inside a rule. If you do, you create a second object that is
+not the one the transfer will store, and you pay for it on every hover frame.</p>
+<p><code>CanStartDrag</code>, by contrast, runs on the source side and sees the source inventory's adapter.</p>
+<h2 id="conversion-runs-during-preview">Conversion Runs During Preview</h2>
+<p>A converter is called while the player is only hovering, long before anything is dropped. Two
+consequences:</p>
+<p><strong>The converter must be a pure factory.</strong> No registering the new item anywhere, no taking an id from
+a counter, no spawning objects. A hover the player abandons must leave no trace. Do that work in
+<code>ITransferDomainHandler.OnTransferSucceeded</code>, which only runs after a committed transfer.</p>
+<p><strong>The object you build during preview is the object that gets stored.</strong> Conversions are resolved
+once per drag and reused, so the adapter validated by <code>CanDrop</code> is the same instance that ends up in
+the target slot. You do not need to make the conversion cheap by cutting corners — it happens once.</p>
 <h2 id="what-a-converter-must-preserve">What A Converter Must Preserve</h2>
 <p>If items are unique, the converter must preserve more than icon and name.</p>
 <p>Check that it preserves:</p>
@@ -2088,10 +2311,13 @@ target inventory understands.</p>
 <h2 id="swap-between-different-inventories">Swap Between Different Inventories</h2>
 <p>Swap between different inventory types is not a simple exchange of two stacks.</p>
 <p>Each item must be converted to the model of the inventory it is entering:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>item A -&gt; inventory B model
-<a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>item B -&gt; inventory A model
+<div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>item A -&gt; inventory B model
+<a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>item B -&gt; inventory A model
 </code></pre></div>
 <p>If you simply swap two adapters, the next drag/drop may break because a slot stores an item in the wrong format.</p>
+<p>Both directions are also checked against the rules of the inventory they land in. The item coming
+back from the target must be allowed to leave its slot and to enter the source slot, exactly as if
+you had dropped it there. A swap is not a way around a rule that would refuse a plain drop.</p>
 <h2 id="when-to-return-null">When To Return <code>null</code></h2>
 <p>A converter may return <code>null</code> if the item cannot be safely converted to the required model.</p>
 <p>That is appropriate when:</p>
@@ -2102,6 +2328,8 @@ target inventory understands.</p>
 </ul>
 <p>Do not use <code>null</code> for temporary blocks such as “not enough money” or “shop is closed”.
 Use rules or <code>ITransferDomainHandler</code> for that.</p>
+<p>Returning <code>null</code> refuses the drop the same way a rule does: the slot shows the refusal while the
+player is still hovering, instead of the drag ending with nothing happening.</p>
 <h2 id="common-mistakes">Common Mistakes</h2>
 <h3 id="wrong-item-type-appears-after-transfer"><code>Wrong Item Type</code> Appears After Transfer</h3>
 <p>Check:</p>
@@ -2110,6 +2338,22 @@ Use rules or <code>ITransferDomainHandler</code> for that.</p>
 <li>whether the converter returns the target inventory adapter</li>
 <li>whether the source inventory adapter remained in the slot</li>
 </ul>
+<h3 id="the-target-refuses-everything-from-another-inventory">The Target Refuses Everything From Another Inventory</h3>
+<p>If a slot with a typed check rejects every item coming from an inventory with a different data
+model, the converter is the thing to look at — not the rule. The rule already receives the converted
+item, so a rejection means the conversion did not produce the expected adapter type.</p>
+<p>Check:</p>
+<ul>
+<li>whether the target binding overrides <code>CreateItemConverter()</code></li>
+<li>whether <code>TryConvertIncoming</code> handles the source adapter type at all (a <code>switch</code> with no matching
+  case returning <code>null</code> refuses the drop)</li>
+<li>whether the converter preserves the fields the rule reads</li>
+</ul>
+<h3 id="a-partial-transfer-behaves-oddly">A Partial Transfer Behaves Oddly</h3>
+<p>Dragging part of a stack moves the <strong>last</strong> items of that stack. If your own code builds a stack to
+predict what will move, build it the same way (<code>stack.CreateCopy(count)</code>), otherwise your prediction
+and the actual transfer refer to different item instances — which only shows up on partial moves,
+never on full ones.</p>
 <h3 id="first-swap-works-second-swap-breaks">First Swap Works, Second Swap Breaks</h3>
 <p>Check:</p>
 <ul>
@@ -2129,8 +2373,11 @@ Use rules or <code>ITransferDomainHandler</code> for that.</p>
 <li>source and target inventories really use different adapter types</li>
 <li>binding overrides <code>CreateItemConverter()</code></li>
 <li>converter creates the adapter type expected by the target inventory</li>
+<li>converter is a pure factory: no registration, no id counters, no spawning</li>
+<li>converter preserves the fields the target's rules read (<code>ItemId</code>, type, price, …)</li>
 <li>each unique item keeps its own state</li>
 <li>swap is tested in both directions</li>
+<li>partial transfer is tested, not only full-stack moves</li>
 <li>after transfer, the next drag/drop from the target slot works</li>
 </ul>
 <p>See also:</p>
