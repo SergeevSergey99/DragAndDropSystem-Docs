@@ -17,7 +17,11 @@ namespace UDND.Examples.Containers
         // IItemAdapter
         public string ItemId => Instance is ContainerItemInstance
             ? $"container:{Instance.GetHashCode()}"
+#if UNITY_6000_3_OR_NEWER
+            : $"itemAdapter:{Instance.GetItem().GetEntityId()}";
+#else
             : $"itemAdapter:{Instance.GetItem().GetInstanceID()}";
+#endif
         public Sprite Icon => Instance.GetItem().Icon;
         public string DisplayName => Instance.GetItem().DisplayName;
     }

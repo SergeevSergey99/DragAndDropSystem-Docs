@@ -18,7 +18,11 @@ namespace UDND.Examples
         }
 
         // IItemAdapter implementation
+#if UNITY_6000_3_OR_NEWER
+        public string ItemId => item.GetEntityId().ToString();
+#else
         public string ItemId => item.GetInstanceID().ToString();
+#endif
         public Sprite Icon => item.Icon;
         public string DisplayName => item.ItemName;
 

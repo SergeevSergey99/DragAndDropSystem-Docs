@@ -409,11 +409,11 @@ namespace UDND.Tools.Inspector.Editor
 
     internal static class FoldoutGroupStateCache
     {
-        private static readonly Dictionary<string, bool> StateByKey = new Dictionary<string, bool>();
+        private static readonly Dictionary<(UnityEngine.Object, string), bool> StateByKey = new Dictionary<(UnityEngine.Object, string), bool>();
 
         public static bool Get(UnityEngine.Object target, FoldoutGroupAttribute attribute)
         {
-            string key = BuildKey(target, attribute.GroupName);
+            var key = (target, attribute.GroupName);
             bool state;
             if (StateByKey.TryGetValue(key, out state))
                 return state;
@@ -424,14 +424,7 @@ namespace UDND.Tools.Inspector.Editor
 
         public static void Set(UnityEngine.Object target, string groupName, bool value)
         {
-            StateByKey[BuildKey(target, groupName)] = value;
-        }
-
-        private static string BuildKey(UnityEngine.Object target, string groupName)
-        {
-            int instanceId = target != null ? target.GetInstanceID() : 0;
-            string typeName = target != null ? target.GetType().FullName : "null";
-            return typeName + ":" + instanceId + ":" + groupName;
+            StateByKey[(target, groupName)] = value;
         }
     }
 
@@ -573,7 +566,7 @@ namespace UDND.Tools.Inspector.Editor
     {
         private const string ScriptPropertyName = "m_Script";
         private readonly HashSet<string> _renderedGroupNames = new HashSet<string>();
-        private static readonly Dictionary<string, bool> FixedArrayFoldouts = new Dictionary<string, bool>();
+        private static readonly Dictionary<(UnityEngine.Object, string), bool> FixedArrayFoldouts = new Dictionary<(UnityEngine.Object, string), bool>();
 
         public override void OnInspectorGUI()
         {
@@ -676,9 +669,7 @@ namespace UDND.Tools.Inspector.Editor
 
         private void DrawFixedSizeArray(SerializedProperty property)
         {
-            string key = (property.serializedObject.targetObject != null
-                ? property.serializedObject.targetObject.GetInstanceID().ToString()
-                : "0") + ":" + property.propertyPath;
+            var key = (property.serializedObject.targetObject, property.propertyPath);
 
             if (!FixedArrayFoldouts.TryGetValue(key, out bool expanded))
                 expanded = true;
@@ -2661,7 +2652,7 @@ namespace UDND.Tools.Inspector.Editor
     public sealed class FixedArraySizePropertyDrawer : PropertyDrawer
     {
         private const float PickButtonWidth = 20f;
-        private static readonly Dictionary<string, bool> FoldoutStates = new Dictionary<string, bool>();
+        private static readonly Dictionary<(UnityEngine.Object, string), bool> FoldoutStates = new Dictionary<(UnityEngine.Object, string), bool>();
 
         public override void OnGUI(Rect position, SerializedProperty property, GUIContent label)
         {
@@ -2672,7 +2663,7 @@ namespace UDND.Tools.Inspector.Editor
                 return;
             }
 
-            string key = BuildKey(property);
+            var key = BuildKey(property);
             if (!FoldoutStates.TryGetValue(key, out bool expanded))
                 expanded = true;
 
@@ -2736,7 +2727,7 @@ namespace UDND.Tools.Inspector.Editor
             if (!property.isArray || property.propertyType == SerializedPropertyType.String)
                 return EditorGUI.GetPropertyHeight(property, label, true);
 
-            string key = BuildKey(property);
+            var key = BuildKey(property);
             if (!FoldoutStates.TryGetValue(key, out bool expanded) || !expanded)
                 return EditorGUIUtility.singleLineHeight;
 
@@ -2873,13 +2864,8 @@ namespace UDND.Tools.Inspector.Editor
             return height;
         }
 
-        private static string BuildKey(SerializedProperty property)
-        {
-            int instanceId = property.serializedObject.targetObject != null
-                ? property.serializedObject.targetObject.GetInstanceID()
-                : 0;
-            return instanceId + ":" + property.propertyPath;
-        }
+        private static (UnityEngine.Object, string) BuildKey(SerializedProperty property)
+            => (property.serializedObject.targetObject, property.propertyPath);
 
         private string GetTypeButtonLabel(SerializedProperty property, Type baseType)
         {

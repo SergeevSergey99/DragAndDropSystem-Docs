@@ -69,13 +69,22 @@ namespace UDND.UI
             base.CalculateLayoutInputHorizontal();
 
             float width = GetGridSize().x + padding.horizontal;
-            SetLayoutInputForAxis(width, width, -1, 0);
+            SetLayoutInput(width, 0);
         }
 
         public override void CalculateLayoutInputVertical()
         {
             float height = GetGridSize().y + padding.vertical;
-            SetLayoutInputForAxis(height, height, -1, 1);
+            SetLayoutInput(height, 1);
+        }
+
+        private void SetLayoutInput(float size, int axis)
+        {
+#if UDND_UGUI_LAYOUT_MAX_SIZE
+            SetLayoutInputForAxis(size, LayoutUtility.DefaultMaxSize, size, -1, axis);
+#else
+            SetLayoutInputForAxis(size, size, -1, axis);
+#endif
         }
 
         public override void SetLayoutHorizontal() => SetCellsAlongAxis(0);

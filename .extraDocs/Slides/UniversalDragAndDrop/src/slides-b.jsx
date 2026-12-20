@@ -191,7 +191,11 @@ function Slide7() {
     public readonly ItemSO Data;
     public ItemSOAdapter(ItemSO data) => Data = data;
 
+#if UNITY_6000_3_OR_NEWER
+    public string ItemId     => Data.GetEntityId().ToString();
+#else
     public string ItemId     => Data.GetInstanceID().ToString();
+#endif
     public Sprite Icon       => Data.Icon;
     public string DisplayName => Data.ItemName;
 }`;
@@ -254,7 +258,7 @@ function Slide7() {
       else if (/^(string|int|bool|Sprite|ItemSO|IItemAdapter|IReadOnlyList|List|ListInventoryDataBinding|ItemSOAdapter|BackpackBinding|SerializeField)$/.test(t)) color = '#3EC6B1';
       else if (/^".*"$/.test(t)) color = '#F5D144';
       else if (/^\/\/.*/.test(t)) color = '#8A8E96';
-      else if (/^(Data|Icon|ItemName|_items|ItemId|DisplayName|GetItems|CreateAdapter|AddToData|RemoveFromData|GetInstanceID|ToString|Add|Remove)$/.test(t)) color = '#F5A524';
+      else if (/^(Data|Icon|ItemName|_items|ItemId|DisplayName|GetItems|CreateAdapter|AddToData|RemoveFromData|GetInstanceID|GetEntityId|ToString|Add|Remove)$/.test(t)) color = '#F5A524';
       parts.push(<span key={i} style={{color}}>{t}</span>);
     });
     return parts;

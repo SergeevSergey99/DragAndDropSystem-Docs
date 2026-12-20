@@ -28,7 +28,11 @@ namespace UDND.Examples.ShapedItems
             this.item = item;
         }
 
+#if UNITY_6000_3_OR_NEWER
+        public string ItemId => item.GetEntityId().ToString();
+#else
         public string ItemId => item.GetInstanceID().ToString();
+#endif
         public Sprite Icon => item.Icon;
         public string DisplayName => string.IsNullOrEmpty(item.ItemName) ? item.name : item.ItemName;
 

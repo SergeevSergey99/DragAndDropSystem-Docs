@@ -28,6 +28,11 @@
       "name": "com.unity.ugui",
       "expression": "2.0.0",
       "define": "UDND_TMP"
+    },
+    {
+      "name": "com.unity.ugui",
+      "expression": "2.6.0",
+      "define": "UDND_UGUI_LAYOUT_MAX_SIZE"
     }
   ],
   "noEngineReferences": false

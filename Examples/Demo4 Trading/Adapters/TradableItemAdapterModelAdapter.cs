@@ -19,7 +19,11 @@ namespace UDND.Examples.Trading
         }
 
         // IItemAdapter implementation
+#if UNITY_6000_3_OR_NEWER
+        public string ItemId => Item.originalSO.GetEntityId().ToString();
+#else
         public string ItemId => Item.originalSO.GetInstanceID().ToString();
+#endif
         public string DisplayName => Item.originalSO.DisplayName;
         public Sprite Icon => Item.originalSO.Icon;
 

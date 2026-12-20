@@ -167,7 +167,11 @@ public class ItemSOAdapter : IItemAdapter
     public ItemSOAdapter(ItemSO data) => Data = data;
 
     // обязательные поля из интерфейса
+#if UNITY_6000_3_OR_NEWER
+    public string ItemId => Data.GetEntityId().ToString();
+#else
     public string ItemId => Data.GetInstanceID().ToString();
+#endif
     public Sprite Icon => Data.Icon;
     public string DisplayName => Data.ItemName;
 }
