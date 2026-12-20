@@ -21,6 +21,12 @@
     "defineConstraints": [
         "UNITY_INCLUDE_TESTS"
     ],
-    "versionDefines": [],
+    "versionDefines": [
+        {
+            "name": "com.unity.ugui",
+            "expression": "2.6.0",
+            "define": "UDND_UGUI_LAYOUT_MAX_SIZE"
+        }
+    ],
     "noEngineReferences": false
 }
