@@ -21,7 +21,7 @@ namespace CodeUtils
             {
                 if (_instance == null)
                 {
-                    _instance = FindFirstObjectByType<T>();
+                    _instance = FindAnyObjectByType<T>();
                     if (_instance != null)
                         _instance.Init();
                 }

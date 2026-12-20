@@ -64,12 +64,12 @@ namespace UDND.Examples.Loot
             // Automatically find components if they are not assigned
             if (_playerInteraction == null)
             {
-                _playerInteraction = Object.FindFirstObjectByType<PlayerInteraction>();
+                _playerInteraction = Object.FindAnyObjectByType<PlayerInteraction>();
             }
 
             if (_playerController == null)
             {
-                _playerController = Object.FindFirstObjectByType<PlayerController>();
+                _playerController = Object.FindAnyObjectByType<PlayerController>();
             }
         }
 

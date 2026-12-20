@@ -1150,7 +1150,7 @@ namespace UDND.Interaction
 
             var eventSystem = EventSystem.current;
             if (eventSystem == null)
-                eventSystem = FindFirstObjectByType<EventSystem>();
+                eventSystem = FindAnyObjectByType<EventSystem>();
 
             if (eventSystem == null)
             {

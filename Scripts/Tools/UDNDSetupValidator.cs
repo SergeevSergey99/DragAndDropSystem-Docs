@@ -26,7 +26,9 @@ namespace UDND.Tools
         /// </summary>
         public static void LogSceneSetupIssues()
         {
-#if UNITY_EDITOR || DEVELOPMENT_BUILD
+            if (!Debug.isDebugBuild)
+                return;
+
             var issues = new List<string>();
             CollectDragVisualIssues(issues);
             CollectInputIssues(issues);
@@ -44,10 +46,8 @@ namespace UDND.Tools
                 .Append(" — dropping that prefab into the scene sets up the whole system.");
 
             Debug.LogWarning(message.ToString());
-#endif
         }
 
-#if UNITY_EDITOR || DEVELOPMENT_BUILD
         private static void CollectDragVisualIssues(List<string> issues)
         {
             // AutoFindInstance, not AutoCreateInstance: asking the question must not create the
@@ -87,7 +87,11 @@ namespace UDND.Tools
         /// </summary>
         private static void CollectCanvasOrderIssues(Canvas dragCanvas, List<string> issues)
         {
+#if UNITY_6000_7_OR_NEWER
+            var canvases = Object.FindObjectsByType<Canvas>();
+#else
             var canvases = Object.FindObjectsByType<Canvas>(FindObjectsSortMode.None);
+#endif
             int dragLayerValue = SortingLayer.GetLayerValueFromID(dragCanvas.sortingLayerID);
             for (int i = 0; i < canvases.Length; i++)
             {
@@ -125,7 +129,7 @@ namespace UDND.Tools
             // The legacy path creates a missing EventSystem itself (InputEventRouter.EnsureLegacyEventSystemReady),
             // so an absent one is only a real problem when the Input System drives the UI.
             if (EventSystem.current == null &&
-                Object.FindObjectsByType<EventSystem>(FindObjectsSortMode.None).Length == 0)
+                Object.FindAnyObjectByType<EventSystem>() == null)
             {
                 issues.Add(
                     "No EventSystem in the scene. Unity delivers no pointer events at all, so nothing is " +
@@ -133,6 +137,5 @@ namespace UDND.Tools
             }
 #endif
         }
-#endif
     }
 }
