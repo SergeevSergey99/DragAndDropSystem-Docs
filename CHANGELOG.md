@@ -1,15 +1,37 @@
 # Changelog
 
-## Unreleased
+## 1.1.1 — 2026-12-21
+
+Unity 6.7 support and dragging slots inside a scroll view.
 
 ### Fixed
 
+- **Compiles on Unity 6.7.** uGUI 2.6.0 added a `totalMax` parameter to
+  `LayoutGroup.SetLayoutInputForAxis` and removed the old overload, which broke
+  `HexGridLayoutGroup`. The runtime asmdef raises `UDND_UGUI_LAYOUT_MAX_SIZE` for uGUI 2.6.0 and
+  newer, and the layout then leaves its maximum size unbounded, as the built-in layout groups do.
+  Covered by `Tests/Editor/UI/HexGridLayoutGroupTests.cs`.
+- **`Object.GetInstanceID()`, a compile error on Unity 6.7, is no longer used there.** The demo
+  adapters build `ItemId` from `GetEntityId()` on Unity 6.3 and newer, and the inspector keeps
+  foldout state per object instead of per instance ID. An adapter copied from the quick-start guide
+  has to be updated the same way; the guide shows the new version. Covered by
+  `Tests/Editor/Examples/ExampleItemIdTests.cs` and
+  `Tests/Editor/Inspector/FoldoutGroupStateCacheTests.cs`.
 - **Slots inside a `ScrollRect` can be dragged.** uGUI hands the drag gesture to the nearest
   `IDragHandler` above the pressed object; `SlotInputAdapter` had only `IBeginDragHandler`, so the
   scroll view took the gesture and scrolled while the picked-up item was dropped. The adapter now owns
   the gesture (`IInitializePotentialDragHandler`, `IDragHandler`, `IEndDragHandler`) and passes on to
   the parent only a drag that picked nothing up — an empty or filtered slot — so a list of slots still
   scrolls by dragging. Covered by `Tests/Editor/Core/SlotInputAdapterDragTests.cs`.
+
+### Changed
+
+- APIs deprecated in Unity 6.7 are replaced, so the package compiles there without obsolete-API
+  warnings: `FindFirstObjectByType` becomes `FindAnyObjectByType`, and `FindObjectsByType` is called
+  without `FindObjectsSortMode` on Unity 6.7 and newer.
+- The scene setup check behind `[UDND] Scene setup is incomplete` tests `Debug.isDebugBuild` at
+  runtime instead of the `DEVELOPMENT_BUILD` define, which Unity 6.7 deprecates. It still runs only
+  in the editor and in development builds.
 
 ## 1.1.0 — 2026-09-06
 
